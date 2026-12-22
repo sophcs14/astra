@@ -41,7 +41,7 @@ F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const
  /* amostras por peça: absoluto (ângulo contínuo, escala, alfa, ponto de giro) */
  const S=lista.map(()=>[]);const fr=po.map(p=>Math.round(p.f*r));
  for(let i=0;i<lista.length;i++){if(!ok(i)||!I0[i])continue;let ant=null;
-  po.forEach((p,k)=>{const I=lista[i].rast(p.v);if(!I){S[i].push(null);return}let a=I.a-I0[i].a;if(ant!=null)while(a-ant>180)a-=360,0;if(ant!=null)while(ant-a>180)a+=360;ant=a;S[i].push({f:fr[k],a,s:I.s/I0[i].s,al:I0[i].al?I.al/I0[i].al:I.al,px:I.x*s-x0,py:I.y*s-y0,tw:I.tw})})}
+  po.forEach((p,k)=>{const I=lista[i].rast(p.v);if(!I){S[i].push(null);return}let a=I.a-I0[i].a;if(ant!=null)while(a-ant>180)a-=360,0;if(ant!=null)while(ant-a>180)a+=360;ant=a;S[i].push({f:fr[k],a,s:I.s/I0[i].s,al:I0[i].al?I.al/I0[i].al:I.al,px:(I.x-(R.cx||0))*s-x0,py:(I.y-(R.cy||0))*s-y0,tw:I.tw})})}
  let n=0;
  for(let i=0;i<lista.length;i++){if(!ok(i)||!I0[i])continue;const q=lista[i],pi=pai(i),c=cnt.get(i)||1,ini=mapa.get(i);
   const A=S[i],AP=pi!=null?S[pi]:null,ang=[],esc=[],alf=[],xs=[],ys=[];
