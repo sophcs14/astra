@@ -1,0 +1,51 @@
+TESTE COM O MACBOOK - Eclipse 0.11.0 e Astral 1.3.0
+
+Nada daqui foi executado ainda. Cada parte precisa da sua autorização e só começa se a anterior passar.
+As duas versões precisam ser atualizadas juntas: 0.11 só conversa com 1.3.
+
+PARAR A QUALQUER MOMENTO
+  No Ally: PARAR TUDO ou Ctrl+Alt+P. No Mac: botão vermelho "Parar tudo". Fechar o Astral encerra tudo.
+
+PARTE 0 - PREPARAR (10 min)
+  [ ] Ally e MacBook no mesmo Wi-Fi de casa, marcado como rede Privada no Windows.
+  [ ] Ally: extraia Astral-1.3.0-Windows.zip em uma pasta nova. Não use a pasta "build" do projeto: o firewall
+      do Windows já bloqueia o Astral.exe de lá, e essa regra deve ficar como está.
+  [ ] Mac: extraia Eclipse-0.11.0-Mac.zip em Downloads e siga o INSTALAR.txt. A versão antiga continua lá.
+  [ ] Confira o SHA-256 dos dois arquivos com PACOTES-SHA256.txt (na pasta "pacotes").
+
+PARTE 1 - SÓ NO ALLY, SEM O MAC
+  [ ] Abra o Astral. Se o firewall perguntar, a decisão é sua: só "Redes privadas", nunca públicas.
+  [ ] Abra "Central de segurança". Esperado: nenhum item vermelho.
+  [ ] "Aceitar novos dispositivos" fica ligado por no máximo 10 minutos.
+
+PARTE 2 - PAREAR
+  [ ] Mac: Dispositivos > Procurar > "Parear e conectar".
+  [ ] Primeira vez: toque em RECUSAR no Ally. Esperado: o Mac avisa e nada conecta.
+  [ ] Segunda vez: compare as três palavras nos dois aparelhos. Só permita se forem IGUAIS.
+  [ ] Esperado: CPU, RAM e bateria aparecem no Mac, e "Aceitar novos dispositivos" se desliga sozinho.
+
+PARTE 3 - EMERGÊNCIA
+  [ ] PARAR TUDO no Ally. Esperado: o Mac mostra "PAUSADO NO ALLY" em segundos.
+  [ ] Feche e abra o Astral. Esperado: continua parado até você tocar em "Retomar conexões".
+  [ ] Retome. Esperado: o Mac volta sozinho em cerca de 10 segundos.
+
+PARTE 4 - SUSPENSÃO E QUEDAS
+  [ ] Suspenda o Ally por 1 minuto e acorde. Esperado: volta sozinho em até 30 segundos.
+  [ ] Feche a tampa do Mac por 1 minuto e abra. Esperado: volta sozinho.
+  [ ] Desligue e ligue o Wi-Fi do Ally. Esperado: volta sozinho, mesmo se o endereço mudar.
+
+PARTE 5 - TELA (só se você autorizar)
+  [ ] Feche antes tudo o que for pessoal. Peça a tela no Mac e RECUSE. Esperado: nenhuma imagem.
+  [ ] Peça de novo e permita. Esperado: selo vermelho no Ally. Toque em Parar: a imagem some na hora.
+
+PARTE 6 - PASTA DE TESTE (só se você autorizar)
+  [ ] Crie uma pasta vazia. Em "Pastas e comandos autorizados", adicione só ela, em Observação.
+  [ ] Mude para Assistido e peça uma alteração. Esperado: o Ally pergunta e mostra a mudança inteira.
+  [ ] Desfaça pelo Eclipse. Esperado: o arquivo volta ao que era.
+
+AO TERMINAR
+  [ ] Central de segurança: confira "Auditoria íntegra" e "Tentativas recusadas".
+  [ ] Feche o Astral. Para desfazer tudo: Remover o Mac no Ally e Esquecer o Ally no Mac.
+
+ANOTE SE ALGO FALHAR: a parte, o horário e a mensagem. O botão "Registro" do Astral mostra o que aconteceu.
+Qualquer alerta do Defender encerra o teste.

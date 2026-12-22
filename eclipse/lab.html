@@ -1,0 +1,8 @@
+<style>
+.lab-w{overflow-x:auto}.lab-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.lab-t th,.lab-t td{text-align:right;padding:8px 10px;border-bottom:1px solid #30334e}.lab-t th:first-child,.lab-t td:first-child{text-align:left}.lab-t th{color:#c0bfd9;font-weight:600}.lab-up{color:#72f0de;font-weight:700}.lab-down{color:#ff9eac;font-weight:700}.lab-c td{color:#ffcf9c}
+.lab-bar{height:6px;border-radius:6px;background:#ffffff14;overflow:hidden;margin:10px 0}.lab-bar i{display:block;height:100%;width:100%;transform-origin:left;background:#72f0de}
+</style>
+<article><h2>Teste medido: antes e depois</h2><p>Grava 1 minuto do jogo no Ally, com o shader e as configurações em uso. Mude uma coisa por vez e fique no mesmo lugar.</p>
+<label>Nome do teste<input id="labLabel" maxlength="60" placeholder="Ex.: Solas ligado, estábulo"></label>
+<div class="row" style="justify-content:flex-start"><label>Repetições<select id="labTimes"><option>1</option><option>3</option><option>5</option></select></label><button id="labStart" class="primary">Medir agora</button></div><div class="lab-bar"><i id="labBar" style="width:0"></i></div><p id="labStatus" class="live-note" role="status"></p>
+<div id="labPick" hidden><div class="row"><label>Antes<select id="labA"></select></label><label>Depois<select id="labB"></select></label><button id="labDelete">Excluir teste</button></div></div><div id="labResult"></div></article>

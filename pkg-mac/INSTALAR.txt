@@ -1,0 +1,53 @@
+ECLIPSE 0.11.0 (Mac)
+
+INSTALAR
+1. Extraia o ZIP em Downloads.
+2. Feche o Eclipse antigo, abra o Terminal e cole:
+
+   bash ~/Downloads/Eclipse-0.11.0-Mac/instalar.sh
+
+3. O Eclipse abre sozinho. Se o macOS perguntar sobre Rede Local, clique em Permitir.
+   A versão antiga continua em Aplicativos, como reserva (ela não conecta com o Astral 1.3).
+
+CONECTAR
+- No Ally, abra o Astral 1.3 (as versões anteriores não conectam com este Eclipse).
+- No Eclipse: Dispositivos > "Parear e conectar". Compare as três palavras e permita no Ally.
+- Não apareceu? Confira se os dois estão no mesmo Wi-Fi e toque em "Busca completa na rede".
+- "Pausado no Ally" quer dizer que alguém tocou em PARAR TUDO. Toque em "Retomar conexões" no Astral.
+
+O QUE HÁ DE NOVO NA 0.11
+- Volta sozinho quando o Mac ou o Ally acorda, e quando a rede cai.
+- Pedidos de conexão agora levam prova da chave, e cada um só vale uma vez.
+- Se o Ally recusar este Mac, o pareamento não some: toque em Conectar para decidir.
+
+JÁ NA 0.10
+- Frametime, VRAM, shader em uso e o impacto do próprio Astral, em Dispositivos e no Monitor.
+- Monitor > "Diagnosticar agora": mostra o que limita o jogo e sugere o que testar, com a evidência.
+- Comparar > "Medir agora": grava 1 minuto de jogo e compara antes e depois. Se a diferença for
+  menor que a oscilação normal, ele diz que não há diferença clara.
+- Travamentos indicam o que estava em execução quando a imagem parou (precisa do medidor 1.1 no Ally).
+- Astra: relaciona a imagem às medições do mesmo momento. Pede autorização no Ally.
+  Para imagens, o Ollama precisa de um modelo com visão:  ollama pull gemma3:4b
+- Opcional: guardar a imagem de cada travamento enquanto a tela é transmitida. Fica só neste Mac.
+- Projetos: vários projetos separados, com tarefas, arquivos do Ally, editor de código, documentos,
+  memória, versões e histórico de alterações com "Desfazer".
+- Projetos > Tarefa da Astra: ela planeja, executa e testa em uma pasta que você autorizou no Ally.
+  Modos: Observação, Assistido, Experimental (em uma cópia) e Autônomo. Dá para pausar, cancelar e
+  continuar depois. O botão vermelho "Parar tudo" encerra comandos remotos e a conexão.
+- Comparar > Laboratório: acompanha programas do Ally, procura vazamentos de memória e grava testes longos.
+- Astra > "Quem responde pela Astra": Ollama, outro servidor local ou um provedor configurado no Ally.
+- Astra agora se move, pisca e muda de expressão conforme o que está fazendo de verdade.
+- Projetos: editor de textura sem internet (tamanho, cores, fundo, repetição) e envio do PNG ao Ally.
+  Com um provedor configurado no Ally, dá para usar uma imagem sua como referência.
+
+USAR A ASTRA EM UM PROJETO
+1. No Ally: Astral > "Pastas e comandos autorizados" > adicione só a pasta do projeto, escolha o modo
+   e, se quiser, os comandos permitidos (ex.: gradlew.bat build).
+2. No Eclipse: Projetos > escolha a pasta, descreva a tarefa e toque em Começar.
+   Modelos pequenos erram mais em tarefas longas. Prefira pedidos curtos e confira o resultado.
+
+BOM SABER
+- "Possível causa" e "Hipótese" são indícios baseados nas medições, não certezas.
+- O botão "Escolher arquivos" pode não abrir neste app. Arraste os arquivos para a área tracejada.
+- Ainda não há envio de arquivos do Ally para o Mac.
+- Se o Mac dormir, o monitoramento pausa e volta sozinho quando ele acordar.

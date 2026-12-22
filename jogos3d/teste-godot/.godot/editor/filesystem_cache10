@@ -1,0 +1,9 @@
+6d3b77f294a95ad2bb592a87da89201d
+::res://::1797814998
+foto.gd::GDScript::4971738301766322162::1797814990::0::1::::<>Node3D<><>0<>0<><>::
+foto.png::CompressedTexture2D::1776653651260591953::1797814998::1797815024::1::::<><><>0<>0<>47beddfd073caf7555632e78113b7cfa<>res://.godot/imported/foto.png-35a7291abeb92db86313f45929688543.ctex::
+foto.tscn::PackedScene::-1::1797814990::0::1::::<><><>0<>0<><>::res://foto.gd
+main.gd::GDScript::7664034097698480707::1797814971::0::1::::<>Node3D<><>0<>0<><>::
+main.tscn::PackedScene::-1::1797814971::0::1::::<><><>0<>0<><>::res://main.gd
+::res://modelos/::1797814975
+personagem.glb::PackedScene::3441921174629919442::1797815021::1797815024::1::::<><><>0<>0<>287a76709919a609802a2a3d0e5680aa<>res://.godot/imported/personagem.glb-212d1436c106c7790fdc1556cd493277.scn::

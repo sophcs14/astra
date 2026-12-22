@@ -1,0 +1,501 @@
+<roblox version="4">
+  <Item class="Players" referent="0">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">false</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Compartilhado</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Mapa</string>
+          <string name="Source"><![CDATA[--!strict
+-- Mapa do jogo: descreve as peças a partir da Config. Não usa a API do Roblox,
+-- por isso roda e é testado fora do Studio (testes/rodar.luau). O servidor transforma cada peça em Part.
+local Mapa = {}
+
+export type Peca = {
+	nome: string,
+	tipo: string, -- "chao" | "parede" | "plataforma" | "nascer" | "moeda"
+	tamanho: { number },
+	posicao: { number },
+	cor: { number },
+	material: string,
+	equipe: string?,
+}
+
+export type Config = {
+	semente: number,
+	tamanhoChao: number,
+	plataformas: number,
+	moedas: number,
+	alturaMaxima: number,
+	equipes: { string },
+}
+
+-- Mude aqui para criar outro mapa (ou peça à Astra: "mapa maior, com 20 plataformas").
+Mapa.Config = {
+	semente = 7,
+	tamanhoChao = 200,
+	plataformas = 12,
+	moedas = 20,
+	alturaMaxima = 24,
+	equipes = { "Azul", "Vermelho" },
+} :: Config
+
+Mapa.CoresEquipe = {
+	Azul = { 40, 110, 230 },
+	Vermelho = { 220, 50, 50 },
+	Verde = { 40, 170, 80 },
+	Amarelo = { 240, 200, 40 },
+} :: { [string]: { number } }
+
+-- Gerador simples e repetível: a mesma semente sempre gera o mesmo mapa.
+local function sorteador(semente: number)
+	local s = semente % 2147483647
+	if s <= 0 then
+		s += 2147483646
+	end
+	return function(a: number, b: number): number
+		s = (s * 16807) % 2147483647
+		return a + (s % (b - a + 1))
+	end
+end
+
+local function sobrepoe(a: Peca, b: Peca, folga: number): boolean
+	for i = 1, 3 do
+		if math.abs(a.posicao[i] - b.posicao[i]) >= (a.tamanho[i] + b.tamanho[i]) / 2 + folga then
+			return false
+		end
+	end
+	return true
+end
+
+function Mapa.gerar(config: Config?): { Peca }
+	local c: Config = config or Mapa.Config
+	local r = sorteador(c.semente)
+	local metade = c.tamanhoChao / 2
+	local pecas: { Peca } = {}
+
+	table.insert(pecas, { nome = "Chao", tipo = "chao", tamanho = { c.tamanhoChao, 2, c.tamanhoChao }, posicao = { 0, -1, 0 }, cor = { 90, 160, 80 }, material = "Grass" })
+	for i, d in { { 0, metade }, { 0, -metade }, { metade, 0 }, { -metade, 0 } } do
+		local largoX = d[1] == 0
+		table.insert(pecas, {
+			nome = "Parede" .. i,
+			tipo = "parede",
+			tamanho = largoX and { c.tamanhoChao, 20, 2 } or { 2, 20, c.tamanhoChao },
+			posicao = { d[1], 10, d[2] },
+			cor = { 120, 120, 130 },
+			material = "Concrete",
+		})
+	end
+
+	-- Um ponto de nascer por equipe, em volta do centro.
+	local nascer: { Peca } = {}
+	for i, equipe in c.equipes do
+		local ang = 2 * math.pi * (i - 1) / #c.equipes
+		local raio = metade - 15
+		local p: Peca = {
+			nome = "Nascer" .. equipe,
+			tipo = "nascer",
+			tamanho = { 8, 1, 8 },
+			posicao = { math.floor(math.cos(ang) * raio + 0.5), 0.5, math.floor(math.sin(ang) * raio + 0.5) },
+			cor = Mapa.CoresEquipe[equipe] or { 200, 200, 200 },
+			material = "SmoothPlastic",
+			equipe = equipe,
+		}
+		table.insert(nascer, p)
+		table.insert(pecas, p)
+	end
+
+	-- Plataformas sem encostar umas nas outras nem nos pontos de nascer.
+	local plataformas: { Peca } = {}
+	local tentativas = 0
+	while #plataformas < c.plataformas and tentativas < c.plataformas * 50 do
+		tentativas += 1
+		local p: Peca = {
+			nome = "Plataforma" .. (#plataformas + 1),
+			tipo = "plataforma",
+			tamanho = { r(10, 20), 2, r(10, 20) },
+			posicao = { r(-(metade - 20), metade - 20), r(4, c.alturaMaxima), r(-(metade - 20), metade - 20) },
+			cor = { r(150, 230), r(120, 200), r(60, 140) },
+			material = "Wood",
+		}
+		local livre = true
+		for _, o in plataformas do
+			if sobrepoe(p, o, 4) then
+				livre = false
+				break
+			end
+		end
+		for _, o in nascer do
+			if livre and sobrepoe(p, o, 12) then
+				livre = false
+			end
+		end
+		if livre then
+			table.insert(plataformas, p)
+			table.insert(pecas, p)
+		end
+	end
+
+	-- Moedas: metade em cima das plataformas, o resto no chão.
+	for i = 1, c.moedas do
+		local pos: { number }
+		if #plataformas > 0 and i % 2 == 0 then
+			local p = plataformas[r(1, #plataformas)]
+			pos = { p.posicao[1], p.posicao[2] + p.tamanho[2] / 2 + 3, p.posicao[3] }
+		else
+			pos = { r(-(metade - 10), metade - 10), 3, r(-(metade - 10), metade - 10) }
+		end
+		table.insert(pecas, { nome = "Moeda" .. i, tipo = "moeda", tamanho = { 2, 2, 2 }, posicao = pos, cor = { 255, 200, 0 }, material = "Neon" })
+	end
+	return pecas
+end
+
+-- Confere o mapa; devolve a lista de problemas (vazia = ok).
+function Mapa.validar(pecas: { Peca }, config: Config?): { string }
+	local c: Config = config or Mapa.Config
+	local problemas = {}
+	local nomes: { [string]: boolean } = {}
+	local conta: { [string]: number } = {}
+	for _, p in pecas do
+		if nomes[p.nome] then
+			table.insert(problemas, "nome repetido: " .. p.nome)
+		end
+		nomes[p.nome] = true
+		conta[p.tipo] = (conta[p.tipo] or 0) + 1
+		if math.abs(p.posicao[1]) > c.tamanhoChao / 2 + 1 or math.abs(p.posicao[3]) > c.tamanhoChao / 2 + 1 then
+			table.insert(problemas, p.nome .. " está fora do mapa")
+		end
+		if p.tipo == "moeda" and p.posicao[2] > c.alturaMaxima + 6 then
+			table.insert(problemas, p.nome .. " está alta demais para pegar")
+		end
+	end
+	if (conta.nascer or 0) ~= #c.equipes then
+		table.insert(problemas, "precisa de um ponto de nascer por equipe")
+	end
+	if (conta.moeda or 0) ~= c.moedas then
+		table.insert(problemas, "número de moedas diferente da Config")
+	end
+	if (conta.plataforma or 0) < c.plataformas then
+		table.insert(problemas, "só coube " .. (conta.plataforma or 0) .. " de " .. c.plataformas .. " plataformas; aumente tamanhoChao")
+	end
+	return problemas
+end
+
+return Mapa
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Regras</string>
+          <string name="Source"><![CDATA[--!strict
+-- Regras do multiplayer: equipes, moedas, placar e fim da rodada.
+-- Só o servidor chama estas funções (o cliente nunca decide pontos). Testadas em testes/rodar.luau.
+local Regras = {}
+
+Regras.META = 10 -- pontos para a equipe vencer a rodada
+Regras.PONTOS_MOEDA = 1
+
+export type Partida = {
+	equipes: { string },
+	jogadores: { [number]: { nome: string, equipe: string, pontos: number } },
+	pontos: { [string]: number },
+	pegas: { [string]: boolean },
+	vencedor: string?,
+}
+
+function Regras.novaPartida(equipes: { string }): Partida
+	assert(#equipes >= 1, "precisa de pelo menos uma equipe")
+	local pontos = {}
+	for _, e in equipes do
+		pontos[e] = 0
+	end
+	return { equipes = equipes, jogadores = {}, pontos = pontos, pegas = {}, vencedor = nil }
+end
+
+local function tamanho(p: Partida, equipe: string): number
+	local n = 0
+	for _, j in p.jogadores do
+		if j.equipe == equipe then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Coloca o jogador na equipe com menos gente (empate: a primeira da lista).
+function Regras.entrar(p: Partida, id: number, nome: string): string
+	local atual = p.jogadores[id]
+	if atual then
+		return atual.equipe
+	end
+	local melhor = p.equipes[1]
+	for _, e in p.equipes do
+		if tamanho(p, e) < tamanho(p, melhor) then
+			melhor = e
+		end
+	end
+	p.jogadores[id] = { nome = nome, equipe = melhor, pontos = 0 }
+	return melhor
+end
+
+function Regras.sair(p: Partida, id: number)
+	p.jogadores[id] = nil
+end
+
+-- Devolve (true, nil) se contou o ponto, ou (false, motivo).
+function Regras.coletar(p: Partida, id: number, moeda: string): (boolean, string?)
+	local j = p.jogadores[id]
+	if not j then
+		return false, "jogador fora da partida"
+	end
+	if p.vencedor then
+		return false, "a rodada já terminou"
+	end
+	if p.pegas[moeda] then
+		return false, "moeda já pega"
+	end
+	p.pegas[moeda] = true
+	j.pontos += Regras.PONTOS_MOEDA
+	p.pontos[j.equipe] += Regras.PONTOS_MOEDA
+	if p.pontos[j.equipe] >= Regras.META then
+		p.vencedor = j.equipe
+	end
+	return true, nil
+end
+
+-- Placar em ordem: mais pontos primeiro.
+function Regras.placar(p: Partida): { { equipe: string, pontos: number } }
+	local l: { { equipe: string, pontos: number } } = {}
+	for _, e in p.equipes do
+		table.insert(l, { equipe = e, pontos = p.pontos[e] })
+	end
+	table.sort(l, function(a: { equipe: string, pontos: number }, b: { equipe: string, pontos: number }): boolean
+		return a.pontos > b.pontos
+	end)
+	return l
+end
+
+function Regras.textoPlacar(p: Partida): string
+	local partes = {}
+	for _, x in Regras.placar(p) do
+		table.insert(partes, x.equipe .. ": " .. x.pontos)
+	end
+	local t = table.concat(partes, "   ")
+	if p.vencedor then
+		t ..= "   |   " .. p.vencedor .. " venceu!"
+	end
+	return t
+end
+
+-- Nova rodada com os mesmos jogadores e equipes.
+function Regras.recomecar(p: Partida)
+	for e in p.pontos do
+		p.pontos[e] = 0
+	end
+	for _, j in p.jogadores do
+		j.pontos = 0
+	end
+	p.pegas = {}
+	p.vencedor = nil
+end
+
+return Regras
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="5">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="6">
+      <Properties>
+        <string name="Name">Servidor</string>
+      </Properties>
+      <Item class="Script" referent="7">
+        <Properties>
+          <string name="Name">Partida</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Servidor: monta o mapa, cuida das equipes e das moedas. Só o servidor decide pontos (anti-trapaça).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Teams = game:GetService("Teams")
+
+local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
+local Mapa = require(Compartilhado:WaitForChild("Mapa"))
+local Regras = require(Compartilhado:WaitForChild("Regras"))
+
+local config = Mapa.Config
+local pecas = Mapa.gerar(config)
+local problemas = Mapa.validar(pecas, config)
+for _, x in problemas do
+	warn("[Mapa] " .. x)
+end
+
+-- Equipes do Roblox (cor e ponto de nascer)
+for _, nome in config.equipes do
+	local t = Instance.new("Team")
+	t.Name = nome
+	local c = Mapa.CoresEquipe[nome] or { 200, 200, 200 }
+	t.TeamColor = BrickColor.new(Color3.fromRGB(c[1], c[2], c[3]))
+	t.AutoAssignable = false
+	t.Parent = Teams
+end
+
+local placar = Instance.new("RemoteEvent")
+placar.Name = "Placar"
+placar.Parent = ReplicatedStorage
+
+local pasta = Instance.new("Folder")
+pasta.Name = "Mapa"
+pasta.Parent = workspace
+
+local partida = Regras.novaPartida(config.equipes)
+local moedas = {}
+
+local function avisar()
+	placar:FireAllClients(Regras.textoPlacar(partida))
+end
+
+local function criar(p)
+	local parte
+	if p.tipo == "nascer" then
+		parte = Instance.new("SpawnLocation")
+		parte.TeamColor = Teams[p.equipe].TeamColor
+		parte.AllowTeamChangeOnTouch = false
+		parte.Neutral = false
+	else
+		parte = Instance.new("Part")
+	end
+	parte.Name = p.nome
+	parte.Size = Vector3.new(p.tamanho[1], p.tamanho[2], p.tamanho[3])
+	parte.Position = Vector3.new(p.posicao[1], p.posicao[2], p.posicao[3])
+	parte.Color = Color3.fromRGB(p.cor[1], p.cor[2], p.cor[3])
+	parte.Material = Enum.Material[p.material]
+	parte.Anchored = true
+	if p.tipo == "moeda" then
+		parte.Shape = Enum.PartType.Ball
+		parte.CanCollide = false
+		moedas[p.nome] = parte
+		parte.Touched:Connect(function(outro)
+			local jogador = Players:GetPlayerFromCharacter(outro.Parent)
+			if not jogador or parte.Transparency > 0 then
+				return
+			end
+			local ok = Regras.coletar(partida, jogador.UserId, p.nome)
+			if ok then
+				parte.Transparency = 1
+				local ls = jogador:FindFirstChild("leaderstats")
+				if ls then
+					ls.Moedas.Value += Regras.PONTOS_MOEDA
+				end
+				avisar()
+				if partida.vencedor then
+					task.delay(5, function()
+						Regras.recomecar(partida)
+						for _, m in moedas do
+							m.Transparency = 0
+						end
+						for _, j in Players:GetPlayers() do
+							local l = j:FindFirstChild("leaderstats")
+							if l then
+								l.Moedas.Value = 0
+							end
+							j:LoadCharacter()
+						end
+						avisar()
+					end)
+				end
+			end
+		end)
+	end
+	parte.Parent = pasta
+end
+
+for _, p in pecas do
+	criar(p)
+end
+
+Players.PlayerAdded:Connect(function(jogador)
+	local equipe = Regras.entrar(partida, jogador.UserId, jogador.Name)
+	jogador.Team = Teams[equipe]
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local v = Instance.new("IntValue")
+	v.Name = "Moedas"
+	v.Parent = ls
+	ls.Parent = jogador
+	jogador:LoadCharacter()
+	avisar()
+end)
+
+Players.PlayerRemoving:Connect(function(jogador)
+	Regras.sair(partida, jogador.UserId)
+	avisar()
+end)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="8">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="9">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="10">
+        <Properties>
+          <string name="Name">Cliente</string>
+        </Properties>
+        <Item class="LocalScript" referent="11">
+          <Properties>
+            <string name="Name">Placar</string>
+            <string name="Source"><![CDATA[-- Cliente: só mostra o placar que o servidor manda. Não decide nada.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local tela = Instance.new("ScreenGui")
+tela.Name = "Placar"
+tela.ResetOnSpawn = false
+local texto = Instance.new("TextLabel")
+texto.Size = UDim2.new(0.6, 0, 0, 40)
+texto.Position = UDim2.new(0.2, 0, 0, 10)
+texto.BackgroundTransparency = 0.4
+texto.BackgroundColor3 = Color3.fromRGB(20, 16, 38)
+texto.TextColor3 = Color3.fromRGB(255, 255, 255)
+texto.TextScaled = true
+texto.Font = Enum.Font.GothamBold
+texto.Text = "Pegue as moedas para a sua equipe!"
+texto.Parent = tela
+tela.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+ReplicatedStorage:WaitForChild("Placar").OnClientEvent:Connect(function(t)
+	texto.Text = t
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Teams" referent="12">
+    <Properties>
+      <string name="Name">Teams</string>
+    </Properties>
+  </Item>
+</roblox>

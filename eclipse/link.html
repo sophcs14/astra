@@ -1,0 +1,63 @@
+<style>
+.elk{--elk-a:#72f0de;--elk-b:#9b8cff;--elk-card:rgba(255,255,255,.045);--elk-line:rgba(255,255,255,.09);--elk-mut:#a9a3c2;position:relative}
+.elk h2{display:flex;align-items:center;gap:10px}
+.elk-chip{font-size:11px;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:rgba(114,240,222,.12);color:var(--elk-a);font-weight:700}
+.elk-chip.off{background:rgba(255,255,255,.07);color:var(--elk-mut)}
+.elk-chip.warn{background:rgba(255,120,140,.14);color:#ff8fa0}
+.elk-radar{position:relative;height:150px;border-radius:18px;background:radial-gradient(circle at 50% 100%,rgba(114,240,222,.10),transparent 70%);overflow:hidden;margin:6px 0 12px}
+.elk-radar i{position:absolute;left:50%;bottom:-120px;width:240px;height:240px;margin-left:-120px;border-radius:50%;border:1px solid rgba(114,240,222,.35);opacity:0}
+.elk-radar.on i{animation:elkPulse 2.6s ease-out infinite}.elk-radar.on i:nth-child(2){animation-delay:.85s}.elk-radar.on i:nth-child(3){animation-delay:1.7s}
+@keyframes elkPulse{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.elk-radar b{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--elk-a),var(--elk-b));box-shadow:0 0 28px rgba(114,240,222,.45);display:grid;place-items:center;color:#061617;font-weight:800}
+.elk-radar span{position:absolute;left:0;right:0;top:12px;text-align:center;color:var(--elk-mut);font-size:13px}
+.elk-devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.elk-dev{border:1px solid var(--elk-line);background:var(--elk-card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:transform .2s,border-color .2s}
+.elk-dev:hover{transform:translateY(-2px);border-color:rgba(114,240,222,.4)}
+.elk-dev.live{border-color:rgba(114,240,222,.65);box-shadow:0 0 0 1px rgba(114,240,222,.25),0 10px 30px rgba(114,240,222,.08)}
+.elk-dev header{display:flex;gap:10px;align-items:center}
+.elk-ico{width:40px;height:40px;border-radius:12px;background:rgba(155,140,255,.16);display:grid;place-items:center;flex:none}
+.elk-ico svg{width:24px;height:24px;stroke:#cfc8ff;fill:none;stroke-width:1.6}
+.elk-dev strong{display:block;font-size:15px}.elk-dev small{color:var(--elk-mut)}
+.elk-dev button{flex:none}
+.elk-sheet{border:1px solid rgba(114,240,222,.35);border-radius:18px;padding:16px;margin:12px 0;background:linear-gradient(160deg,rgba(114,240,222,.08),rgba(155,140,255,.06))}
+.elk-words{font-size:22px;font-weight:800;letter-spacing:.02em;color:var(--elk-a);text-align:center;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);margin:10px 0}
+.elk-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0}
+.elk-tile{border-radius:14px;background:var(--elk-card);border:1px solid var(--elk-line);padding:10px}
+.elk-tile small{color:var(--elk-mut);font-size:11px;letter-spacing:.06em}.elk-tile div{font-size:20px;font-weight:700;margin-top:2px}.elk-tile em{display:block;font-style:normal;color:var(--elk-mut);font-size:11px}
+.elk-screen{width:100%;border-radius:14px;background:#000;display:block;margin-top:8px}
+.elk-drop{border:1.5px dashed rgba(114,240,222,.4);border-radius:14px;padding:14px;text-align:center;color:var(--elk-mut);margin-top:8px}
+.elk-drop.over{background:rgba(114,240,222,.08);color:var(--elk-a)}
+.elk-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}.elk-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--elk-a),var(--elk-b));transition:width .2s}
+.elk-log{font:12px ui-monospace,Menlo,monospace;color:var(--elk-mut);max-height:120px;overflow:auto;white-space:pre-wrap;margin:6px 0 0}
+.elk-trusted li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--elk-line)}
+.elk-trusted{list-style:none;padding:0;margin:6px 0}
+.elk-tile div{font-variant-numeric:tabular-nums}
+#elkScreenBox.wide{position:fixed;inset:0;z-index:20;background:#05040c;display:grid;place-content:center;padding:12px}
+#elkScreenBox.wide canvas{max-width:100%;max-height:86vh;width:auto;margin:auto}
+#elkReport textarea{min-height:150px}
+.elk details summary{cursor:pointer;color:var(--elk-mut);margin-top:6px}
+</style>
+<article class="elk" id="elk"><h2>Eclipse Link <span class="elk-chip off" id="elkChip">PROCURANDO</span></h2>
+<p id="elkStatus">Procurando dispositivos com o Astral na rede local…</p>
+<div class="elk-radar on" id="elkRadar"><i></i><i></i><i></i><span id="elkRadarText">Procurando na rede local</span><b>Ⓔ</b></div>
+<div class="elk-devs" id="elkDevices"></div>
+<div class="row"><button id="elkScan">Procurar de novo</button><button id="elkDeep">Busca completa na rede</button></div>
+<div class="elk-sheet" id="elkSheet" hidden></div>
+<div id="elkPanel" hidden>
+<h3 id="elkPanelTitle">Ally</h3>
+<div class="elk-tiles"><div class="elk-tile"><small>CPU</small><div id="elkCpu">–</div></div><div class="elk-tile"><small>RAM</small><div id="elkRam">–</div><em id="elkRamTotal"></em></div><div class="elk-tile"><small>GPU 3D</small><div id="elkGpu">–</div></div><div class="elk-tile"><small>VRAM</small><div id="elkVram">–</div><em id="elkVramNote"></em></div><div class="elk-tile"><small>TEMPERATURA</small><div id="elkTemp">–</div><em id="elkTempNote"></em></div><div class="elk-tile"><small>BATERIA</small><div id="elkBat">–</div></div><div class="elk-tile"><small>FPS</small><div id="elkFps">–</div><em id="elkFpsNote"></em></div><div class="elk-tile"><small>FRAMETIME</small><div id="elkFt">–</div><em id="elkFtNote"></em></div><div class="elk-tile"><small>TPS</small><div id="elkTps">–</div><em id="elkTpsNote"></em></div><div class="elk-tile"><small>MINECRAFT</small><div id="elkGame">–</div><em id="elkGameNote"></em></div><div class="elk-tile"><small>IMPACTO DO ASTRAL</small><div id="elkSelf">–</div><em id="elkSelfNote"></em></div></div>
+<p class="live-note"><span id="elkSince"></span> <span id="elkMode"></span></p>
+<label><input type="checkbox" id="deviceContext" style="width:auto"> Permitir que a Astra use as últimas métricas nas conversas</label>
+<div class="row"><button id="elkScreenBtn" class="primary">Ver a tela do Ally</button><select id="elkQuality" aria-label="Qualidade da transmissão"><option value="auto">Qualidade automática</option><option value="eco">Econômica</option><option value="balanced">Equilibrada</option><option value="high">Alta</option></select><button id="elkDiag">Relatório do Ally</button><button id="elkDisconnect">Desconectar</button></div>
+<div id="elkScreenBox" hidden><canvas id="elkScreen" class="elk-screen" role="img" aria-label="Tela do Ally"></canvas><div class="row"><span id="elkScreenInfo" class="live-note"></span><button id="elkScreenFull">Ampliar</button></div></div>
+<div class="elk-drop" id="elkDrop">Arraste até 20 arquivos aqui para enviar ao Ally<br><small>ou</small> <input type="file" id="elkFile" multiple style="width:auto"></div>
+<div class="elk-bar" id="elkBarWrap" hidden><i id="elkBar"></i></div><div class="row"><span id="elkFileStatus" class="live-note"></span><button id="elkFileCancel" hidden>Cancelar envio</button></div>
+<div id="elkReport" hidden><textarea id="elkReportText" readonly aria-label="Relatório de diagnóstico"></textarea><button id="elkReportCopy">Copiar relatório</button></div>
+</div>
+<details><summary>Dispositivos confiáveis e diagnóstico</summary>
+<label>Nome deste Mac no Eclipse Link<input id="elkMyName" maxlength="40"></label>
+<label><input type="checkbox" id="elkAuto" style="width:auto" checked> Reconectar automaticamente aos dispositivos confiáveis</label>
+<ul class="elk-trusted" id="elkTrusted"></ul>
+<div class="elk-log" id="elkLog"></div>
+</details>
+</article>

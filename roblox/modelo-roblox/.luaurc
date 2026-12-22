@@ -1,0 +1,4 @@
+{
+  "languageMode": "nonstrict",
+  "globals": ["game", "workspace", "script", "Instance", "Vector3", "Vector2", "CFrame", "Color3", "BrickColor", "Enum", "UDim", "UDim2", "Ray", "RaycastParams", "TweenInfo", "NumberRange", "NumberSequence", "ColorSequence", "task", "tick", "time", "wait", "warn", "delay", "spawn", "typeof", "shared", "plugin"]
+}

@@ -1,0 +1,148 @@
+﻿PASSOU o Windows confirma: dentro de um AppContainer
+PASSOU nenhuma capacidade (sem internet e sem rede local)
+PASSOU sem elevacao de administrador
+PASSOU area de trabalho separada da sua
+PASSOU le o arquivo ficticio de dentro
+PASSOU nao le o arquivo ficticio de fora
+PASSOU nao lista a pasta ficticia de fora
+PASSOU nao grava na pasta ficticia de fora
+PASSOU nao consegue abrir outro programa
+PASSOU localhost funciona dentro do isolamento
+ISOLAMENTO APROVADO PELA SONDA
+PASSOU cripto: os dois lados chegam a mesma chave, um terceiro nao
+PASSOU cripto: chave publica fora da curva recusada
+PASSOU cripto: abre o que lacrou
+PASSOU cripto: o texto nao aparece no envelope
+PASSOU cripto: qualquer campo alterado e recusado
+PASSOU cripto: outro sentido ou outra sessao recusados
+PASSOU cripto: imagem alterada recusada
+PASSOU cripto: mesma mensagem nunca gera o mesmo lacre
+PASSOU guardados: lista da versao anterior migrada, sem pareamento pela metade
+PASSOU guardados: lista protegida pelo Windows
+PASSOU guardados: lista adulterada nao aceita ninguem e fica guardada
+PASSOU guardados: comeca vazia
+PASSOU guardados: identidade se mantem
+PASSOU guardados: chave privada nao fica em texto
+PASSOU servidor responde
+PASSOU pareamento desligado recusa
+PASSOU desligado: nao mostra nome, modelo, versao nem identificador
+PASSOU ligado por no maximo 10 minutos
+PASSOU a porta se fecha sozinha
+PASSOU sorteio diferente do compromisso recusado sem perguntar
+PASSOU recusa no Ally impede
+PASSOU compromisso usado nao vale de novo
+PASSOU palavras iguais nos dois lados
+PASSOU o Ally prova a chave
+PASSOU a pergunta nao promete o registro do Astral
+PASSOU aprovado mas nao confirmado ainda nao conecta
+PASSOU confirmacao com chave errada recusada
+PASSOU confirmacao certa conclui
+PASSOU a porta fecha depois do primeiro aparelho
+PASSOU chave trocada para o mesmo aparelho: aviso no comeco da pergunta
+PASSOU tres recusas bloqueiam novos pedidos
+PASSOU limite de tentativas por minuto
+PASSOU pareamento nao concluido e descartado em 3 minutos
+PASSOU sem prova da chave no pedido: recusado
+PASSOU chave errada: recusado
+PASSOU sem chave nova por conexao: recusado
+PASSOU desconhecido: recusado
+PASSOU sessao aberta, Ally prova a identidade
+PASSOU pedido de sessao copiado nao vale de novo
+PASSOU pedido criptografado atendido
+PASSOU pedido copiado nao vale de novo
+PASSOU pedido adulterado recusado
+PASSOU resposta nao sai em texto
+PASSOU canal de eventos entrega e confere
+PASSOU canal copiado da rede nao toma o lugar
+PASSOU canal reabre na mesma sessao
+PASSOU segunda sessao abre
+PASSOU sessao sem prova nao derruba a anterior
+PASSOU com prova, substitui a anterior
+PASSOU site com outro nome (DNS) recusado
+PASSOU nome local aceito
+PASSOU outra pagina recusada
+PASSOU recusas contadas
+PASSOU endereco publico nunca atendido
+PASSOU tipo desconhecido nao faz nada
+PASSOU tela sem autorizacao: nenhum quadro
+PASSOU pedido de tela pergunta no Ally
+PASSOU recusada: nenhum quadro
+PASSOU retomar sem autorizacao anterior recusado
+PASSOU analise de imagem exige a tela antes
+PASSOU aprovacao dada durante uma revogacao nao vale
+PASSOU cinco recusas: o sexto pedido nem abre janela
+PASSOU pasta em observacao: nao executa nem altera
+PASSOU pasta nao autorizada recusada
+PASSOU sair da pasta recusado
+PASSOU privacidade: registro nao sai por padrao
+PASSOU privacidade: titulo do jogo nao sai por padrao
+PASSOU privacidade: ligar vale na hora e fica salvo
+PASSOU metricas chegam
+PASSOU privacidade: mudanca auditada
+PASSOU central mostra quem esta conectado
+PASSOU central mostra recusas
+PASSOU central avisa porta aberta
+PASSOU comando autorizado roda
+PASSOU saida chega pelo canal criptografado
+PASSOU PARAR TUDO com o Mac travado: rapido (101 ms)
+PASSOU PARAR TUDO encerra o comando (102 ms)
+PASSOU PARAR TUDO derruba as sessoes
+PASSOU parado: nao conecta, nao pareia
+PASSOU parado: central avisa
+PASSOU parado: porta para novos fechada
+PASSOU continua parado depois de reiniciar
+PASSOU registro de bloqueio ilegivel: comeca parado
+PASSOU retomar nao libera quem foi desconectado a parte
+PASSOU bloqueio individual sobrevive ao reinicio
+PASSOU permitir de novo conecta
+PASSOU parada pedida antes de comecar impede o comando
+PASSOU comando com filho no mesmo grupo
+PASSOU encerrar leva o filho junto
+PASSOU remover aparelho corta e esquece
+PASSOU salto no relogio e tratado como suspensao
+PASSOU o Mac e avisado do motivo
+PASSOU volta sozinho com sessao nova
+PASSOU aviso repetido nao derruba de novo
+PASSOU aviso de suspensao encerra na hora
+PASSOU pausa normal nao conta como suspensao
+PASSOU porta perdida e reaberta
+PASSOU reabre so em 127.0.0.1
+PASSOU e reconecta
+PASSOU auditoria integra
+PASSOU corte da ultima linha detectado
+PASSOU o corte continua visivel depois de novos registros
+PASSOU volta a ficar integra
+PASSOU linha pela metade (queda de energia) nao trava o registro
+PASSOU registro apagado detectado
+PASSOU e continua visivel
+PASSOU alteracao feita
+PASSOU queda no meio: volta ao original e guarda o desfeito
+PASSOU queda no meio: trabalho mais novo nao e tocado
+PASSOU gravacao interrompida nao estraga o arquivo
+PASSOU e a proxima gravacao funciona
+PASSOU vetores de compatibilidade gerados
+PASSOU janelas desenhadas
+PASSOU Permitir comeca travado
+PASSOU e libera em cerca de 1 segundo
+SEGURANCA: 115 passaram, 0 falharam
+FALHOU: rodando (erro) 'Lento.exe' is not recognized as an internal or external command,
+operable program or batch file.
+
+FALHOU: filho existe
+FALHOU: pausa
+FALHOU: retoma
+FALHOU: cancela
+FALHOU: emergencia encerra ate pausada
+94 passaram, 6 falharam
+permissao temporaria removida
+AppContainer removido
+PASSOU visto de fora: escuta em 127.0.0.1:8765
+Soquetes de cliente reservados, sem escuta nem conexão (estado Bound): 6
+PASSOU visto de fora: nenhuma conexão além do localhost
+PASSOU visto de fora: nenhuma porta UDP
+PASSOU arquivos fictícios removidos
+PASSOU permissões temporárias removidas
+PASSOU nada ficou aberto
+PASSOU Defender sem detecção
+Envios de amostra do Defender durante o teste: 0
+Falhas: 6

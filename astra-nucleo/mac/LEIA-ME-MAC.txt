@@ -1,0 +1,22 @@
+ASTRA 1.0.0 PARA MAC (preparada no Windows em 21/12/2026, AINDA NAO TESTADA EM UM MAC)
+
+Como montar (uma vez, no Mac):
+1. Copie a pasta inteira deste pacote para o Mac e abra o Terminal nela.
+2. Se ainda nao tiver: xcode-select --install   (ferramentas gratuitas da Apple)
+3. bash astra-nucleo/mac/montar-mac.sh
+   Gera astra-nucleo/mac/saida/Astra.app e Astra-1.0.0.dmg.
+4. Abra o .dmg e arraste a Astra para Aplicativos. Na primeira vez: botao direito > Abrir (o app e assinado so localmente).
+
+Precisa (instalacao sua, com autorizacao):
+- PowerShell 7 para macOS, da Microsoft (gratuito, site oficial learn.microsoft.com/powershell). Sem ele a Astra avisa e nao abre.
+- Opcional: Ollama para Mac (IA local). A Astra funciona sem ele, so sem as respostas da IA.
+
+Como funciona:
+- Janela nativa do Mac (WebKit do sistema), sem navegador. So abre http://localhost:8737 (este Mac).
+- Projetos e dados ficam em ~/Library/Application Support/Astra. Comeca sem projetos.
+- Fechar a janela desliga o servidor. Se o servidor cair com a janela aberta, ele volta sozinho.
+- Salvar e Exportar video perguntam onde guardar (comeca em Downloads).
+
+O que funciona no Mac nesta versao: Inicio, Conversar, Arquivos, Alteracoes, Animation Studio 2D, Central (com Astral e
+funcoes remotas bloqueados), Configuracoes. Minecraft Studio compila se o projeto tiver gradlew e Java configurados.
+Pendente no Mac: Game Studio 3D (Blender e Godot do Mac), Image e Video Studio (suspensos), Astral (suspenso).

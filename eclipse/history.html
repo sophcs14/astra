@@ -1,0 +1,20 @@
+<style>
+.hist-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:12px 0}
+.hist-p{margin:0;background:#191c32;border-radius:14px;padding:12px}.hist-p figcaption{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#c0bfd9}.hist-p b{color:#fff;font-variant-numeric:tabular-nums}
+.hist-p canvas{width:100%;height:76px;display:block;margin-top:6px}
+#histEvents{max-height:320px;overflow:auto}.hist-e{padding:10px 0;border-bottom:1px solid #30334e;display:grid;grid-template-columns:1fr auto;gap:2px 12px}.hist-e p{grid-column:1/-1;margin:0;font-size:14px}.hist-e b{color:#ff9eac}.hist-e time{color:#a2a2c2;font-size:13px}
+.hist-e button{grid-column:1/-1;justify-self:start;padding:6px 10px;font-size:13px;margin-top:6px}
+.diag-r{background:#191c32;border-radius:14px;padding:14px;margin:10px 0}.diag-r b{display:block;color:#fff}.diag-r p{margin:6px 0 0;font-size:14px}.diag-r button{margin-top:10px;padding:8px 12px;font-size:14px}
+#diagOut h3{margin:12px 0 4px;max-width:60ch}#astraShot{display:block;max-width:min(420px,100%);border-radius:12px;margin-top:12px}#astraShot[hidden]{display:none}
+#astraOut{white-space:pre-line;color:#f1eefc;min-height:24px;max-width:70ch}
+</style>
+<article><div class="row"><h2>Histórico de desempenho</h2><select id="histRange" aria-label="Período"><option value="900000">15 minutos</option><option value="3600000">1 hora</option><option value="21600000">6 horas</option><option value="86400000">24 horas</option><option value="604800000">7 dias</option></select></div>
+<p>Medições do Ally, guardadas neste Mac por 30 dias. Os pontos claros marcam os extremos; as faixas vermelhas, as ocorrências.</p>
+<div class="hist-g" id="histCharts"></div>
+<div class="row"><h2>Travamentos e picos</h2><span id="histCount" class="live-note"></span></div><div id="histEvents" aria-live="polite"></div>
+<label><input type="checkbox" id="histShots" style="width:auto"> Guardar a imagem de cada travamento enquanto a tela é transmitida (fica só neste Mac)</label>
+<div class="row"><span id="histNote" class="live-note"></span><button id="histClear">Apagar histórico</button></div></article>
+<article><div class="row"><h2>Diagnóstico</h2><button id="diagRun" class="primary">Diagnosticar agora</button></div><p>Encontra o que limita o jogo nos últimos 5 minutos, usando só as medições. Cada sugestão pode ser testada antes e depois.</p><div id="diagOut" aria-live="polite"></div></article>
+<article><h2>Análise da Astra</h2><p>A análise roda no Ollama deste Mac. A Astra usa o período escolhido acima e, se você autorizar no Ally, a imagem da transmissão.</p>
+<div class="row" style="justify-content:flex-start"><button id="astraAnalyze" class="primary">Analisar desempenho</button><button id="astraLook">Analisar a imagem do jogo</button><select id="astraVision" aria-label="Modelo com visão"><option value="">Verificando modelos…</option></select><button id="astraStop" hidden>Parar</button></div>
+<img id="astraShot" alt="Imagem analisada" hidden><div id="astraOut" role="status"></div></article>

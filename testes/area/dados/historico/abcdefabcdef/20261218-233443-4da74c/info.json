@@ -1,0 +1,1 @@
+{"id":"20261218-233443-4da74c","t":"2026-12-18T23:34:43","who":"Teste","why":"levar o experimento 4b26f921c009 para a pasta original","lab":null,"state":"revertida","ops":[{"op":"write","path":"a.txt","to":null,"before":"fd8a3380166bc23830f7f06416b7f1108a7e0ffe57c3dea24f7123def352554e","after":"06a1ad637e7f4fbad56e29164490368f0526f429ee39a31dd1180c3722af1e4e"}]}

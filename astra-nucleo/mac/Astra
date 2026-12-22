@@ -1,0 +1,47 @@
+#!/bin/bash
+# Astra para Mac: liga o servidor local (PowerShell 7, so localhost) e abre a janela nativa. Ao fechar a janela, desliga o servidor.
+# Os projetos e dados ficam em ~/Library/Application Support/Astra (fora do app, para o app continuar assinado e inalterado).
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+R="$AQUI/../Resources/EclipseLink"
+D="$HOME/Library/Application Support/Astra"
+PORTA="${ASTRA_PORTA:-8737}"
+mkdir -p "$D/dados"
+[ -f "$D/projetos.json" ] || echo '[]' > "$D/projetos.json"
+
+PW="$(command -v pwsh)"
+[ -z "$PW" ] && for c in /usr/local/bin/pwsh /opt/homebrew/bin/pwsh /usr/local/microsoft/powershell/7/pwsh; do [ -x "$c" ] && PW="$c" && break; done
+if [ -z "$PW" ]; then
+  osascript -e 'display alert "Astra" message "A Astra precisa do PowerShell 7 da Microsoft para Mac (gratuito). Veja o LEIA-ME-MAC.txt que veio com a Astra."'
+  exit 1
+fi
+
+responde() { curl -s -o /dev/null --max-time 1 "http://localhost:$PORTA/favicon.ico"; }
+SRV=""
+if ! responde; then
+  "$PW" -NoProfile -File "$R/astra-nucleo/servidor.ps1" -Porta "$PORTA" -Minutos 0 -Pai $$ -Projetos "$D/projetos.json" -Dados "$D/dados" >>"$D/dados/servidor-mac.txt" 2>&1 &
+  SRV=$!
+  for i in $(seq 1 130); do responde && break; sleep 0.3; done
+  if ! responde; then
+    osascript -e 'display alert "Astra" message "O servidor da Astra nao respondeu. Veja ~/Library/Application Support/Astra/dados/servidor-mac.txt"'
+    kill "$SRV" 2>/dev/null; exit 3
+  fi
+fi
+
+# servico automatico: se o servidor cair com a janela aberta, volta sozinho (ate 5 vezes)
+if [ -n "$SRV" ]; then
+  ( n=0; while sleep 2; do
+      kill -0 $$ 2>/dev/null || exit 0
+      if ! kill -0 "$(cat "$D/dados/.servidor.pid" 2>/dev/null || echo $SRV)" 2>/dev/null && ! responde && [ $n -lt 5 ]; then
+        n=$((n+1)); "$PW" -NoProfile -File "$R/astra-nucleo/servidor.ps1" -Porta "$PORTA" -Minutos 0 -Pai $$ -Projetos "$D/projetos.json" -Dados "$D/dados" >>"$D/dados/servidor-mac.txt" 2>&1 &
+        echo $! > "$D/dados/.servidor.pid"
+      fi
+    done ) &
+  VIGIA=$!
+fi
+
+ASTRA_PORTA="$PORTA" "$AQUI/AstraJanela"
+
+[ -n "$VIGIA" ] && kill "$VIGIA" 2>/dev/null
+[ -n "$SRV" ] && kill "$SRV" 2>/dev/null
+[ -f "$D/dados/.servidor.pid" ] && kill "$(cat "$D/dados/.servidor.pid")" 2>/dev/null; rm -f "$D/dados/.servidor.pid"
+exit 0

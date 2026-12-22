@@ -1,0 +1,19 @@
+﻿PASSOU o Windows confirma: dentro de um AppContainer
+PASSOU nenhuma capacidade (sem internet e sem rede local)
+PASSOU sem elevacao de administrador
+PASSOU area de trabalho separada da sua
+PASSOU le o arquivo ficticio de dentro
+PASSOU nao le o arquivo ficticio de fora
+PASSOU nao lista a pasta ficticia de fora
+PASSOU nao grava na pasta ficticia de fora
+PASSOU nao consegue abrir outro programa
+PASSOU localhost funciona dentro do isolamento
+ISOLAMENTO APROVADO PELA SONDA
+permissao temporaria removida
+AppContainer removido
+PASSOU arquivos fictícios removidos
+PASSOU permissões temporárias removidas
+PASSOU nada ficou aberto
+PASSOU Defender sem detecção
+Envios de amostra do Defender durante o teste: 1
+Falhas: 0

@@ -1,0 +1,10 @@
+﻿PASSOU recusar impede o pareamento
+FALHOU permitir completa o pareamento -> Astral 1.3.1
+palavras: Radar · Jade · Panda
+ERRO HTTP 403 {"error":"denied"}
+
+PASSOU nenhuma conexão além deste aparelho
+PASSOU nenhum programa filho
+PASSOU nada ficou aberto
+PASSOU Defender sem detecção
+Falhas: 1

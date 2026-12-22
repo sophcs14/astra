@@ -1,0 +1,92 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="chave" content="__CHAVE__"><title>Astra</title><link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark;--f:#0d0b16;--p:#15121f;--c:#1c1829;--c2:#231e33;--l:#332c4a;--t:#eeeaf7;--s:#a79fc0;--a:#a77bff;--a2:#5ee0c8;--r:#ff8a8a;--o:#ffcf70;--raio:12px}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--f);color:var(--t);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:232px 1fr;overflow:hidden}
+button,select,input,textarea{font:inherit;color:var(--t);background:var(--c2);border:1px solid var(--l);border-radius:9px;padding:7px 12px;min-height:36px}button{cursor:pointer;transition:border-color .15s,background .15s}button:hover{border-color:var(--s)}button.p{background:var(--a);border-color:var(--a);color:#1a0d33;font-weight:650}button.x{color:var(--r);border-color:#5a2f3c}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--a2);outline-offset:2px}textarea{width:100%;resize:vertical}
+nav{background:var(--p);border-right:1px solid var(--l);display:flex;flex-direction:column;padding:16px 12px;gap:4px;overflow:auto}
+.marca{display:flex;align-items:center;gap:10px;margin:0 6px 14px}.orbe{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 6%,#c9a8ff 14%,#7b4dff 48%,#2a1660 80%);box-shadow:0 0 18px #8b5cff88;animation:pulso 4s ease-in-out infinite}@keyframes pulso{50%{box-shadow:0 0 28px #a77bffcc;transform:scale(1.05)}}@media (prefers-reduced-motion:reduce){.orbe{animation:none}}.marca b{font-size:19px;letter-spacing:.02em}
+nav select{width:100%;margin-bottom:8px}nav .grupo{color:var(--s);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 8px 4px}
+nav button.v{background:none;border:0;text-align:left;padding:8px 10px;border-radius:9px;color:var(--s);display:flex;gap:10px;align-items:center}nav button.v:hover{background:var(--c);color:var(--t)}nav button.v.on{background:var(--c2);color:var(--t);box-shadow:inset 3px 0 0 var(--a)}nav button.v span{width:18px;text-align:center}[hidden]{display:none!important}
+nav .rodape{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:12px}#rec{font-size:12px;color:var(--s)}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}header{display:flex;gap:12px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--l)}header h1{font-size:18px;margin:0;flex:1;font-weight:650}#st{color:var(--s);font-size:13px;max-width:55%;text-align:right}
+.vista{flex:1;overflow:auto;padding:22px;display:none}.vista.on{display:block}.vista.chat.on{display:flex;flex-direction:column;padding:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.card{background:var(--c);border:1px solid var(--l);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:8px}.card h3{margin:0;font-size:16px}.card.sel{border-color:var(--a)}.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--c2);color:var(--s);border:1px solid var(--l)}.tag.godot{color:#8fd8ff}.tag.mod{color:#ffcf70}
+section.bloco{background:var(--c);border:1px solid var(--l);border-radius:var(--raio);padding:16px;margin-bottom:14px}section.bloco h2{font-size:15px;margin:0 0 10px}.s{color:var(--s);font-size:13px}.lin{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lin+.lin{margin-top:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f0c18;border:1px solid var(--l);border-radius:9px;padding:12px;max-height:460px;overflow:auto;margin:10px 0 0;font:12.5px/1.5 ui-monospace,Consolas,monospace}pre:empty{display:none}
+#msgs{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px}.msg{max-width:min(820px,92%);padding:12px 15px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.eu{align-self:flex-end;background:#3a2a66;border-bottom-right-radius:4px}.msg.ia{align-self:flex-start;background:var(--c);border:1px solid var(--l);border-bottom-left-radius:4px}.msg.ia small{display:block;color:var(--s);margin-top:6px;font-size:12px}.msg pre{max-height:320px}
+.entrada{border-top:1px solid var(--l);padding:14px 22px;display:grid;grid-template-columns:1fr auto;gap:10px;background:var(--p)}.entrada textarea{min-height:52px;max-height:200px}.entrada .lin{grid-column:1/3}
+.arqs{display:grid;grid-template-columns:280px 1fr;gap:14px;height:100%}.arqs>div{min-height:0;display:flex;flex-direction:column;gap:8px}#arqLista{flex:1;overflow:auto;background:var(--c);border:1px solid var(--l);border-radius:var(--raio);padding:6px}#arqLista button{display:block;width:100%;text-align:left;background:none;border:0;min-height:0;padding:4px 8px;border-radius:6px;font:12.5px ui-monospace,Consolas,monospace;color:var(--s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#arqLista button:hover,#arqLista button.on{background:var(--c2);color:var(--t)}#ed{flex:1;font:13px/1.5 ui-monospace,Consolas,monospace;tab-size:4;min-height:300px;resize:none;white-space:pre}
+.h{display:flex;gap:8px;align-items:center;border-top:1px solid var(--l);padding:8px 0}.h p{margin:0;flex:1;overflow-wrap:anywhere}
+label.k{display:flex;gap:6px;align-items:center;color:var(--s)}.vista.quadro.on{display:block;padding:0}.quadro iframe{border:0;width:100%;height:100%;display:block;background:var(--f)}label.k input{min-height:0}
+</style><style id="toque">@media (any-pointer:coarse){nav button{min-height:44px;font-size:15px}button,select,input:not([type=checkbox]){min-height:40px}}</style></head><body data-app="1">
+<nav aria-label="Astra">
+<div class="marca"><div class="orbe" aria-hidden="true"></div><b>Astra</b></div>
+<select id="proj" aria-label="Projeto"></select>
+<button class="v on" data-v="inicio"><span>⌂</span>Início</button>
+<div class="grupo">Projeto</div>
+<button class="v" data-v="chat"><span>✦</span>Conversar</button>
+<button class="v" data-v="arquivos"><span>▤</span>Arquivos</button>
+<button class="v" data-v="mod" data-tipo="mod"><span>⚒</span>Minecraft Studio</button>
+<button class="v" data-v="jogo" data-tipo="godot"><span>▶</span>Game Studio 3D</button> <button class="v" data-v="roblox" data-tipo="roblox"><span>◆</span>Roblox Studio</button>
+<button class="v" data-v="alteracoes"><span>⇄</span>Alterações</button>
+<div class="grupo">Estúdios</div>
+<button class="v" data-v="anim"><span>✎</span>Animation Studio 2D</button>
+<button class="v" data-v="imagem"><span>◐</span>Image Studio</button>
+<button class="v" data-v="video"><span>▣</span>Video Studio</button>
+<div class="grupo">Astra</div>
+<button class="v" data-v="controle"><span>◎</span>Controle autônomo</button>
+<button class="v" data-v="central"><span>☾</span>Central</button>
+<button class="v" data-v="config"><span>⚙</span>Configurações</button>
+<div class="rodape"><button id="parar" class="x">Parar tudo</button><div id="rec" role="status">Verificando…</div></div>
+</nav>
+<main><header><h1 id="titulo">Início</h1><div id="st" role="status"></div></header>
+
+<div class="vista on" id="v-inicio">
+<section class="bloco"><h2>Projetos</h2><div class="cards" id="cards"></div></section>
+<section class="bloco"><h2>Novo projeto de jogo</h2><div class="lin"><input id="npNome" placeholder="Nome do jogo" style="flex:1;min-width:220px" maxlength="40"><select id="npTipo" aria-label="Tipo"><option value="godot">Jogo 3D (Godot + Blender)</option><option value="roblox">Jogo Roblox (Luau, multiplayer)</option></select><button id="npCriar" class="p">Criar</button></div><p class="s">O jogo novo começa do modelo testado (andar, pular, coletar, plataformas), com teste automático. A ideia do jogo vai em DOCUMENTO.md.</p></section>
+<section class="bloco"><h2>Economia de tokens</h2><div class="s" id="eco">Escolha um projeto.</div></section>
+</div>
+
+<div class="vista chat" id="v-chat"><div id="msgs" aria-live="polite"></div>
+<div class="entrada"><button id="cop" hidden style="grid-column:1/3;justify-self:start"></button><textarea id="q" aria-label="Mensagem" placeholder="Pergunte sobre o projeto ou peça uma mudança. Enter envia; Shift+Enter quebra a linha."></textarea><button id="env" class="p">Enviar</button>
+<div class="lin"><select id="modo" aria-label="Modo"><option value="perguntar">Perguntar (IA local)</option><option value="fazer">Fazer na cópia (IA local)</option><option value="achar">Achar trechos (sem IA)</option></select><label class="k" id="compBox"><input type="checkbox" id="comp" checked> Compilar para conferir</label><span class="s" id="modoInfo"></span></div></div></div>
+
+<div class="vista" id="v-arquivos"><div class="arqs"><div><input id="arqFiltro" placeholder="Filtrar arquivos" aria-label="Filtrar arquivos"><div id="arqLista"></div></div>
+<div><div class="lin"><b id="arqNome" style="flex:1">Escolha um arquivo</b><button id="arqSalvar" class="p" disabled>Salvar na cópia</button></div><textarea id="ed" spellcheck="false" aria-label="Conteúdo do arquivo" readonly></textarea><p class="s" id="arqInfo"></p></div></div></div>
+
+<div class="vista" id="v-jogo"><section class="bloco"><h2>Game Studio 3D</h2><div class="lin"><button id="jJogar" class="p">▶ Jogar</button><button id="jTestar">Testar</button><button id="jGerar">Gerar modelos no Blender</button><button id="jEditor">Abrir no editor do Godot</button><button id="jRoblox">Exportar para Roblox</button><button id="jExportar">Exportar .exe (Windows)</button></div>
+<p class="s">Tudo roda na cópia de trabalho do projeto. Antes de executar, a Astra confere os scripts (.gd e .py) e bloqueia quem tentar executar programas, usar a rede ou apagar arquivos. "Gerar" guarda os modelos atuais em backup. Para levar o que mudou ao projeto: Alterações › Revisar e aplicar.</p><pre id="jOut"></pre></section></div>
+
+<div class="vista" id="v-roblox"><section class="bloco"><h2>Roblox Studio</h2><div class="lin"><button id="rStudio" class="p">▶ Abrir no Roblox Studio</button><button id="rVer">Verificar (análise + testes)</button><button id="rMontar">Montar arquivo .rbxlx</button></div>
+<p class="s">Tudo roda na cópia de trabalho. Verificar confere os scripts .luau (bloqueia HttpService, loadstring e compras), checa tipos com o luau-analyze e roda testes/rodar.luau (mapa e regras multiplayer). O mapa sai de src/compartilhado/Mapa.luau. Para testar o multiplayer no Studio: Testar › Clientes e servidores › 2 ou 3 jogadores › Iniciar. Publicar no Roblox é com você, no Studio.</p><pre id="rOut"></pre></section></div>
+
+<div class="vista" id="v-mod"><section class="bloco"><h2>Minecraft Studio · ferramentas sem IA</h2><p class="s">Para programar com autonomia e autocorreção, use Conversar › Fazer: a Astra muda a cópia, compila e corrige; você revisa em Alterações.</p><div class="lin"><button id="mConf">Conferir projeto</button><button id="mDes">Procurar lentidão</button><button id="mSeg">Revisar segurança</button></div>
+<details style="margin-top:10px"><summary>Analisar um log do Gradle ou do Minecraft</summary><textarea id="log" rows="5" aria-label="Log"></textarea><div class="lin"><button id="logGo">Analisar</button></div></details><pre id="mOut"></pre></section></div>
+
+<div class="vista" id="v-alteracoes"><section class="bloco"><h2>Cópia de trabalho</h2><p class="s" id="ar"></p><div class="lin"><button id="area" class="p">Criar cópia</button><button id="hist">Mudanças da Astra</button><button id="rev">Revisar e aplicar ao projeto</button><button id="apl">Aplicações feitas</button></div><div id="hl"></div><div id="rl"></div></section>
+<section class="bloco"><h2>Memória do projeto</h2><div class="lin"><input id="mem" placeholder="Uma decisão ou regra do projeto" style="flex:1;min-width:220px" aria-label="Decisão"><button id="memGo">Guardar</button></div><div id="ml"></div></section></div>
+
+<div class="vista quadro" id="v-anim"><iframe id="fAnim" title="Animation Studio 2D"></iframe></div>
+<div class="vista" id="v-imagem"><section class="bloco"><h2>Image Studio</h2><p class="s" id="imEstado">Abrindo…</p>
+<div class="lin"><button id="imLigar" class="p">Ligar motor de imagens</button><button id="imDesligar">Desligar e liberar memória</button></div>
+<textarea id="imTexto" rows="3" aria-label="Descrição da imagem" placeholder="Descreva a imagem. Em inglês costuma sair melhor: cute purple dragon mascot, game art, clean background"></textarea>
+<details><summary>Ajustes</summary><div class="lin"><label>Modelo <select id="imModelo"></select></label><label>Tamanho <select id="imTam"><option value="1024x1024">1024 × 1024 quadrada</option><option value="832x1216">832 × 1216 retrato</option><option value="1216x832">1216 × 832 paisagem</option><option value="768x768">768 × 768 rápida</option></select></label><label>Passos <input id="imPassos" type="number" min="4" max="50" value="20" style="width:70px"></label><label>Semente <input id="imSemente" type="number" min="0" placeholder="aleatória" style="width:120px"></label></div>
+<textarea id="imNeg" rows="2" aria-label="O que evitar">blurry, low quality, deformed, watermark, text</textarea></details>
+<div class="lin"><button id="imGerar" class="p" disabled>Gerar imagem</button></div><pre id="imOut"></pre>
+<img id="imImg" alt="" style="max-width:100%;border-radius:10px"><div class="lin"><a id="imSalvar" hidden>Salvar imagem</a></div>
+<h3>Últimas imagens</h3><div id="imGal" class="lin"></div>
+<p class="s">Tudo local: ComfyUI só neste computador, sem internet, sem créditos. Modelo SDXL 1.0 (Stability AI, licença OpenRAIL++, permite uso comercial respeitando as restrições de uso). Ao ligar, a IA de texto solta a memória; ao fechar a Astra, o motor desliga. Gerar imagens esquenta o Ally: prefira na tomada.</p></section></div>
+<div class="vista" id="v-video"><section class="bloco"><h2>Video Studio</h2><p class="s"><b>Suspenso por decisão sua (21/12/2026)</b>: sem desenvolvimento nem downloads de geração de vídeo com IA. Nada foi baixado.</p><p class="s">Continua funcionando: o Animation Studio 2D exporta vídeo (MP4/WebM) com áudio, sem IA.</p></section></div>
+<div class="vista quadro" id="v-central"><iframe id="fCentral" title="Central: Astra, Monitor, Comparar, Distribuir, Projetos e Dispositivos"></iframe></div>
+<div class="vista" id="v-controle"><section class="bloco"><h2>Emergência</h2><div class="lin"><button id="cEmerg" class="x" style="font-size:16px;padding:10px 22px">■ PARAR AGORA</button><button id="cLiberar">Liberar depois da parada</button><span class="s" id="cEstado">Lendo…</span></div>
+<p class="s">Também param tudo: o botão "Parar tudo", a tecla Ctrl+Alt+Pause (ou Ctrl+Alt+End) e o arquivo dados\controle\PARAR. A parada fecha só os programas que a Astra abriu e cancela a autorização.</p></section>
+<section class="bloco"><h2>Permissões</h2><div class="lin"><label class="k"><input type="checkbox" id="cpG" checked> Godot</label><label class="k"><input type="checkbox" id="cpM"> Minecraft</label><label class="k"><input type="checkbox" id="cpR"> Roblox Studio</label><label class="k">por <input id="cpMin" type="number" min="5" max="120" value="30" style="width:70px"> min</label><label class="k"><input type="checkbox" id="cpE"> Mouse e teclado</label><button id="cAut" class="p">Autorizar</button><button id="cRev">Revogar</button></div>
+<p class="s">Sem autorização a Astra não captura janela nenhuma nem mexe no mouse/teclado. Ela só olha e controla a janela do app autorizado, e só trabalha na cópia do projeto.</p></section>
+<section class="bloco"><h2>Ações no projeto escolhido (cópia de trabalho)</h2><div class="lin"><button id="cJogar" class="p">▶ Jogar e procurar bugs</button><button id="cCiclo">Ciclo: testar → corrigir com IA → repetir</button><button id="cAbrir">Abrir no app</button><button id="cTela">Ver tela (sem IA)</button><button id="cVisao">Visão com IA local</button><button id="cMine">Abrir Minecraft</button></div>
+<p class="s">Integração direta primeiro (testes, logs, FPS do motor); a imagem só vai para a IA local quando você pede. A IA de correção precisa do modelo ligado e não roda com o Minecraft aberto.</p></section>
+<section class="bloco"><h2>Ao vivo</h2><pre id="cVivo">—</pre><h2>Saída da tarefa</h2><pre id="cSaida">—</pre><h2>Registro de ações</h2><pre id="cLog">—</pre></section></div><div class="vista" id="v-config">
+<section class="bloco"><h2>Economia de tokens</h2><div class="lin"><label class="k">Por pedido <input id="lp" type="number" min="0" style="width:110px"></label><label class="k">Por dia <input id="ld" type="number" min="0" style="width:110px"></label><label class="k">Por mês <input id="lm" type="number" min="0" style="width:120px"></label></div>
+<div class="lin"><label class="k"><input type="checkbox" id="le"> Permitir IA externa dentro dos limites</label></div><p class="s">Sem IA externa, pedidos grandes viram um "pedido compacto" para você copiar e colar onde quiser; nada é enviado sozinho.</p></section>
+<section class="bloco"><h2>Monitoramento deste aparelho</h2><pre id="sis">Lendo…</pre></section>
+<section class="bloco"><h2>Segurança</h2><p class="s">Tudo roda só neste aparelho (localhost). A Astra muda apenas cópias; o projeto só muda quando você revisa e aplica, com backup. Scripts de jogo são conferidos antes de rodar. Suspensos até a validação e a sua autorização: Astral, transmissão de tela, microfone e conexão com outros aparelhos.</p></section></div></main>
+<script src="nucleo.js"></script><script src="forja.js"></script><script src="executor.js"></script><script src="painel.js"></script><script src="app.js"></script></body></html>

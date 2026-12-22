@@ -1,0 +1,40 @@
+﻿PASSOU o Windows confirma: dentro de um AppContainer
+PASSOU nenhuma capacidade (sem internet e sem rede local)
+PASSOU sem elevacao de administrador
+PASSOU area de trabalho separada da sua
+PASSOU le o arquivo ficticio de dentro
+PASSOU nao le o arquivo ficticio de fora
+PASSOU nao lista a pasta ficticia de fora
+PASSOU nao grava na pasta ficticia de fora
+PASSOU nao consegue abrir outro programa
+PASSOU localhost funciona dentro do isolamento
+ISOLAMENTO APROVADO PELA SONDA
+PID_ASTRAL 8160
+PASSOU Astral responde em 127.0.0.1
+PASSOU quatro marcas, sem repeticao entre consultas
+PASSOU pagina de outro site recusada
+PASSOU pagina do Eclipse aceita
+PASSOU sessao de aparelho nao pareado recusada
+PASSOU pedido sem sessao recusado
+PASSOU /events sem sessao recusado
+PASSOU /frame sem sessao recusado
+PASSOU /blob sem sessao recusado
+PASSOU pareamento sem o primeiro passo recusado
+PASSOU confirmacao de desconhecido recusada
+PASSOU limite de 10 tentativas por minuto
+PASSOU corpo grande sem autenticacao recusado
+PASSOU continua respondendo depois das recusas
+PASSOU registro confirma o modo de teste
+permissao temporaria removida
+AppContainer removido
+PASSOU visto de fora: escuta em 127.0.0.1:8765
+Soquetes de cliente reservados, sem escuta nem conexão (estado Bound): 0
+PASSOU visto de fora: nenhuma conexão além do localhost
+PASSOU visto de fora: nenhuma porta UDP
+PASSOU visto de fora: nenhum programa filho
+PASSOU arquivos fictícios removidos
+PASSOU permissões temporárias removidas
+PASSOU nada ficou aberto
+PASSOU Defender sem detecção
+Envios de amostra do Defender durante o teste: 0
+Falhas: 0

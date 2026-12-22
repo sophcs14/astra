@@ -1,0 +1,64 @@
+ASTRAL 1.3 - Eclipse Link para Windows (ROG Ally)
+
+USAR
+1. Feche o Astral antigo, extraia o ZIP e abra Astral.exe. Os pareamentos são mantidos.
+   A lista antiga é guardada; para voltar à versão 1.2, será preciso parear de novo.
+2. Se o Firewall do Windows perguntar, marque só "Redes privadas".
+3. No Mac, abra o Eclipse 0.11.0 > Dispositivos > "Parear e conectar".
+   Compare as três palavras e toque em Permitir aqui. O Eclipse anterior não conecta com esta versão.
+   "Aceitar novos dispositivos" se desliga sozinho em 10 minutos.
+
+PARAR NA HORA
+- PARAR TUDO, ou Ctrl+Alt+P: encerra tela, arquivos e conexões, recusa pedidos abertos e bloqueia
+  novas conexões até você tocar em "Retomar conexões", mesmo que o Astral seja fechado e aberto.
+- Enquanto a tela é compartilhada, um selo vermelho com o botão "Parar" fica no canto da tela.
+- Na lista: "Desconectar" bloqueia só aquele aparelho; "Revogar permissões" encerra tela, análise de
+  imagem e arquivos, mantendo as métricas; "Remover" desfaz o pareamento.
+- As mesmas ações estão no ícone perto do relógio.
+- O selo e o atalho podem não aparecer ou funcionar em jogos em tela cheia exclusiva.
+
+PASTAS E COMANDOS DA ASTRA (opcional; nada vem liberado)
+- Toque em "Pastas e comandos autorizados" e adicione só a pasta do projeto. Só esta janela muda a lista.
+- Observação: só lê. Assistido: pergunta antes de cada ação e mostra a mudança inteira. Experimental:
+  trabalha em uma cópia. Autônomo: edita e usa os comandos da lista sem perguntar.
+- Comandos fora da lista e mudanças em scripts, programas e arquivos de build sempre perguntam.
+- Toda alteração guarda o original e pode ser desfeita no Eclipse, em Projetos > Alterações.
+- "Auditoria" mostra o que foi pedido, aprovado e recusado, e avisa se o registro foi alterado.
+- Recusados sempre: antivírus, firewall, registro, serviços, contas e execução como administrador.
+- Atenção: um comando autorizado roda com as suas permissões. A cópia experimental separa os arquivos,
+  mas não impede um programa executado de mexer fora dela. Autorize só comandos em que você confia.
+
+MEDIDOR DO MINECRAFT (opcional)
+- Feche o jogo, toque em "Medidor FPS/TPS do Minecraft", escolha o perfil e instale.
+  Se já tinha o medidor, instale de novo para receber a versão 1.1.
+- O Eclipse Meter serve para Forge 1.20.1. Lê FPS, frametime, TPS, shader, distâncias, dimensão,
+  contagem de chunks, entidades e mods, e o que estava em execução em um travamento.
+  Não lê chat nem conta, e só fala com este computador.
+- O TPS aparece em mundos abertos neste aparelho. Em servidores de outras pessoas, só o FPS.
+
+IMAGENS DE REFERÊNCIA (opcional)
+- Toque em "Provedor de imagens". Serve uma API compatível com OpenAI ou o Stable Diffusion WebUI local.
+- A chave fica criptografada neste Ally. O provedor pode cobrar por imagem.
+
+SEGURANÇA
+- "Central de segurança" mostra o que está aberto agora, o que merece atenção e as tentativas recusadas.
+- O registro do Astral e o título da janela do jogo só vão para o Mac se você ligar isso na Central.
+- Depois de 5 recusas em 5 minutos, novos pedidos são recusados sem abrir janela.
+- Comunicação criptografada, com chaves novas a cada conexão.
+- Tela, análise de imagem pela Astra e arquivos pedem a sua autorização.
+- A tela só volta sozinha depois de uma queda de até 2 minutos. Depois disso, pede de novo.
+- Comandos remotos só funcionam em pastas que você autorizou, e nunca com o Astral como administrador.
+- Ver os programas abertos (laboratório do Eclipse) pede a sua autorização em cada conexão.
+
+DESEMPENHO
+- O Astral roda com prioridade reduzida e mostra no Eclipse quanta CPU e memória ele mesmo usa.
+- Com o jogo aberto, lê a cada 3 s e limita a transmissão.
+- O Ally não suspende enquanto a tela é transmitida. Na tomada, também não suspende durante o
+  monitoramento; para desligar isso, desmarque "Não suspender durante o monitoramento".
+
+BOM SABER
+- A temperatura é a da zona mais quente informada pelo aparelho, não a de um núcleo específico.
+- VRAM é a memória dedicada em uso em todo o aparelho.
+- Jogos em tela cheia exclusiva podem aparecer pretos. Use "tela cheia sem bordas".
+- O programa não tem assinatura digital; o código está em "codigo-fonte".
+- Registro: %APPDATA%\EclipseLink\astral.log

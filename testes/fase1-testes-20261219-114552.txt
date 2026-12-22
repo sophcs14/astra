@@ -1,0 +1,69 @@
+﻿PASSOU o Windows confirma: dentro de um AppContainer
+PASSOU nenhuma capacidade (sem internet e sem rede local)
+PASSOU sem elevacao de administrador
+PASSOU area de trabalho separada da sua
+PASSOU le o arquivo ficticio de dentro
+PASSOU nao le o arquivo ficticio de fora
+PASSOU nao lista a pasta ficticia de fora
+PASSOU nao grava na pasta ficticia de fora
+PASSOU nao consegue abrir outro programa
+PASSOU localhost funciona dentro do isolamento
+ISOLAMENTO APROVADO PELA SONDA
+PASSOU cripto: os dois lados chegam a mesma chave, um terceiro nao
+PASSOU cripto: chave publica fora da curva recusada
+PASSOU cripto: abre o que lacrou
+PASSOU cripto: o texto nao aparece no envelope
+PASSOU cripto: qualquer campo alterado e recusado
+PASSOU cripto: outro sentido ou outra sessao recusados
+PASSOU cripto: imagem alterada recusada
+PASSOU cripto: mesma mensagem nunca gera o mesmo lacre
+PASSOU guardados: lista da versao anterior migrada, sem pareamento pela metade
+PASSOU guardados: lista protegida pelo Windows
+PASSOU guardados: lista adulterada nao aceita ninguem e fica guardada
+PASSOU guardados: comeca vazia
+PASSOU guardados: identidade se mantem
+PASSOU guardados: chave privada nao fica em texto
+PASSOU servidor responde
+PASSOU pareamento desligado recusa
+PASSOU desligado: nao mostra nome, modelo, versao nem identificador
+PASSOU ligado por no maximo 10 minutos
+PASSOU a porta se fecha sozinha
+PASSOU sorteio diferente do compromisso recusado sem perguntar
+PASSOU recusa no Ally impede
+PASSOU compromisso usado nao vale de novo
+PASSOU palavras iguais nos dois lados
+PASSOU o Ally prova a chave
+PASSOU a pergunta nao promete o registro do Astral
+PASSOU aprovado mas nao confirmado ainda nao conecta
+PASSOU confirmacao com chave errada recusada
+FALHOU confirmacao certa conclui
+FALHOU a porta fecha depois do primeiro aparelho
+PASSOU chave trocada para o mesmo aparelho: aviso no comeco da pergunta
+PASSOU tres recusas bloqueiam novos pedidos
+PASSOU limite de tentativas por minuto
+FALHOU execucao de Pareamento -> System.UnauthorizedAccessException: Access to the path is denied.    at System.IO.__Error.WinIOError(Int32 errorCode, String maybeFullPath)    at System.IO.File.InternalReplace(String sourceFileName, String destinationFileName, String destinationBackupFileName, Boolean ignoreMetadataErrors)    at EclipseLink.Trust.Upsert(TrustedDevice dev)    at TesteSeguranca.Pareamento()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Sessao -> System.NullReferenceException: Object reference not set to an instance of an object.    at TesteSeguranca.Sessao()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Permissoes -> System.NullReferenceException: Object reference not set to an instance of an object.    at TesteSeguranca.Permissoes()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Privacidade -> System.NullReferenceException: Object reference not set to an instance of an object.    at TesteSeguranca.Privacidade()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Emergencia -> System.NullReferenceException: Object reference not set to an instance of an object.    at TesteSeguranca.Emergencia()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Suspensao -> System.NullReferenceException: Object reference not set to an instance of an object.    at TesteSeguranca.Suspensao()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Auditoria -> EclipseLink.WorkError: auditoria_indisponivel    at EclipseLink.Audit.Add(String who, String action, String detail, Boolean ok)    at TesteSeguranca.Auditoria()    at TesteSeguranca.Main(String[] a)
+FALHOU execucao de Queda -> System.NullReferenceException: Object reference not set to an instance of an object.    at TesteSeguranca.Queda()    at TesteSeguranca.Main(String[] a)
+PASSOU vetores de compatibilidade gerados
+PASSOU janelas desenhadas
+PASSOU Permitir comeca travado
+PASSOU e libera em cerca de 1 segundo
+SEGURANCA: 34 passaram, 10 falharam
+FALHOU: ler
+FALHOU: segredo
+permissao temporaria removida
+AppContainer removido
+PASSOU visto de fora: escuta em 127.0.0.1:8765
+PASSOU visto de fora: nenhuma conexão além do localhost
+PASSOU visto de fora: nenhuma porta UDP
+PASSOU arquivos fictícios removidos
+PASSOU permissões temporárias removidas
+PASSOU nada ficou aberto
+PASSOU Defender sem detecção
+Envios de amostra do Defender durante o teste: 0
+Falhas: 12

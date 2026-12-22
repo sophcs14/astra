@@ -1,0 +1,11 @@
+{
+  "name": "Jogo Roblox",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Compartilhado": { "$path": "src/compartilhado" } },
+    "ServerScriptService": { "Servidor": { "$path": "src/servidor" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Cliente": { "$path": "src/cliente" } } },
+    "Teams": { "$className": "Teams" },
+    "Players": { "$properties": { "CharacterAutoLoads": false } }
+  }
+}

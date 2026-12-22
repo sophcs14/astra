@@ -1,0 +1,52 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'self' data: http://127.0.0.1:11434 http://localhost:11434; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Estúdio 2D</title>
+<style>
+:root{color-scheme:dark;--f:#10131c;--c:#181d2a;--c2:#1f2536;--l:#2e3650;--t:#e9ecf5;--s:#9aa4bf;--a:#ffb84d;--a2:#5fd3c6;--r:#ff8080}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--f);color:var(--t);font:13px/1.4 system-ui,-apple-system,sans-serif;display:grid;grid-template:auto 1fr auto/52px 1fr 300px;overflow:hidden}
+header{grid-column:1/4;display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--c);border-bottom:1px solid var(--l);flex-wrap:wrap}header h1{font-size:15px;margin:0 10px 0 2px}header .esp{flex:1}
+button,select,input,textarea{font:inherit;color:var(--t);background:var(--c2);border:1px solid var(--l);border-radius:6px;padding:4px 8px;min-height:28px}button{cursor:pointer}button:hover{border-color:var(--s)}button.on,button.p{background:var(--a);color:#231400;border-color:var(--a);font-weight:600}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--a2);outline-offset:1px}
+input[type=number]{width:72px}input[type=color]{padding:0 2px;width:40px}textarea{width:100%;resize:vertical}label{display:flex;gap:6px;align-items:center}
+#ferr{grid-row:2;display:flex;flex-direction:column;gap:6px;padding:8px 6px;background:var(--c);border-right:1px solid var(--l)}#ferr button{width:40px;height:40px;padding:0;font-size:17px}
+#palcoBox{grid-row:2;position:relative;overflow:hidden;background:#0b0d13;display:grid;place-items:center}#palco{background:#fff;box-shadow:0 0 0 1px #000,0 8px 30px #0008;touch-action:none}
+aside{grid-row:2/4;grid-column:3;background:var(--c);border-left:1px solid var(--l);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+aside section{border:1px solid var(--l);border-radius:8px;padding:8px;background:var(--c2)}aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--s);margin:0 0 6px}
+.g{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}.g input,.g select{width:100%}.lin{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.s{color:var(--s);font-size:12px}.lista{display:flex;flex-direction:column;gap:3px;max-height:180px;overflow:auto}.lista>div{display:flex;gap:4px;align-items:center}.lista>div span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{grid-column:1/3;grid-row:3;background:var(--c);border-top:1px solid var(--l);display:flex;flex-direction:column;min-height:0}
+#tlBarra{display:flex;gap:6px;align-items:center;padding:5px 8px;flex-wrap:wrap}#tl{display:block;width:100%;height:190px;cursor:pointer}#tlRolo{width:100%;margin:0}
+#aviso{position:fixed;left:50%;bottom:230px;transform:translateX(-50%);background:#000c;border:1px solid var(--l);padding:8px 14px;border-radius:8px;max-width:70vw;pointer-events:none;opacity:0;transition:opacity .2s}#aviso.v{opacity:1}
+dialog{background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:10px;max-width:640px}dialog::backdrop{background:#0009}
+</style><style id="toque">/* Ally e telas de toque: alvos maiores */@media (any-pointer:coarse){button,select,input:not([type=checkbox]):not([type=range]){min-height:40px;font-size:15px}input[type=checkbox]{width:22px;height:22px}input[type=range]{height:28px}#ferr button,.ferr button{min-width:44px;min-height:44px}}</style></head><body>
+<header><h1>Estúdio 2D</h1>
+<button id="bNovo" title="Projeto novo">Novo</button><button id="bAbrir">Abrir</button><button id="bSalvar" title="Salvar arquivo (Ctrl+S)">Salvar</button><input type="file" id="arqProj" accept=".json,application/json" hidden>
+<button id="bDesf" title="Desfazer (Ctrl+Z)">↶</button><button id="bRef" title="Refazer (Ctrl+Y)">↷</button>
+<select id="cenaSel" aria-label="Cena"></select><button id="bCenaMais" title="Nova cena">+ cena</button><button id="bCenaDup">Duplicar</button><button id="bCenaRen">Renomear</button><button id="bCenaDel">Apagar cena</button>
+<span class="esp"></span><span class="s" id="salvoEm"></span><button id="bDesemp">Teste de desempenho</button><button id="bExport" class="p">Exportar vídeo</button><button id="bAjuda">Ajuda</button></header>
+<nav id="ferr" aria-label="Ferramentas">
+<button id="tSel" class="on" title="Selecionar e posar (V)">➚</button><button id="tPincel" title="Pincel (B)">✎</button>
+<button id="aBoneco" title="Adicionar boneco">☺</button><button id="aRet" title="Adicionar retângulo">▭</button><button id="aElip" title="Adicionar elipse">◯</button><button id="aTexto" title="Adicionar texto">T</button><button id="aImg" title="Importar imagem">🖼</button><input type="file" id="arqImg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<button id="aAudio" title="Áudio da cena">♪</button><input type="file" id="arqAudio" accept="audio/*" hidden></nav>
+<main id="palcoBox"><canvas id="palco" width="1280" height="720" aria-label="Palco"></canvas></main>
+<aside>
+<section><h2>Projeto</h2><div class="g"><span>Nome</span><input id="pNome"><span>Tamanho</span><select id="pTam"><option value="1280x720">1280×720</option><option value="1920x1080">1920×1080</option><option value="1080x1920">1080×1920 (vertical)</option><option value="1080x1080">1080×1080</option></select><span>Quadros/s</span><select id="pFps"><option>12</option><option>24</option><option>30</option></select><span>Cena (s)</span><input id="cDur" type="number" min="0.5" step="0.5"><span>Fundo</span><input id="cFundo" type="color"></div></section>
+<section id="secObj"><h2>Objeto</h2><div id="objVazio" class="s">Clique em algo no palco ou adicione pela barra da esquerda.</div><div id="objCampos" hidden>
+<div class="g"><span>Nome</span><input id="oNome"><span>X</span><input id="o_x" type="number"><span>Y</span><input id="o_y" type="number"><span>Giro °</span><input id="o_rot" type="number"><span>Escala</span><input id="o_esc" type="number" step="0.05"><span>Opacidade</span><input id="o_opac" type="number" step="0.05" min="0" max="1"><span>Espelhado</span><input id="o_esp" type="checkbox"></div>
+<div id="oExtra" class="g" style="margin-top:6px"></div>
+<div class="lin"><button id="bChave" title="Chave em tudo neste quadro (K)">◆ Chave</button><button id="bSobe" title="Para frente">▲</button><button id="bDesce" title="Para trás">▼</button><button id="bDup">Duplicar</button><button id="bDel">Apagar</button></div></div></section>
+<section id="secBoneco" hidden><h2>Boneco</h2><div class="g"><span>Parte</span><select id="bParte"></select><span>Giro °</span><input id="bRot" type="number"><span>Cor</span><input id="bCor" type="color"><span>Largura</span><input id="bLarg" type="number" min="2"><span>Olhos</span><input id="o_olhos" type="number" step="0.1" min="0" max="1"><span>Boca</span><input id="o_boca" type="number" step="0.1" min="0" max="1"><span>Sorriso</span><input id="o_sorriso" type="number" step="0.1" min="-1" max="1" title="-1 triste, 1 feliz"><span>Sobrancelhas</span><input id="o_sobr" type="number" step="0.1" min="-1" max="1" title="-1 brava, 1 surpresa"></div>
+<div class="lin"><button id="bParteImg">Desenho da parte: imagem</button><input type="file" id="arqParte" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button id="bParteOsso">Voltar ao traço</button></div>
+<p class="s">Arraste mãos e pés para posar (cinemática inversa). Arraste outras partes para girar. Shift + arrastar move o boneco.</p>
+<h2>Poses</h2><div class="lin"><input id="poseNome" placeholder="Nome da pose" style="flex:1"><button id="bPose">Guardar</button></div><div id="poseLista" class="lista"></div></section>
+<section><h2>Chave selecionada</h2><div id="chInfo" class="s">Nenhuma. Clique num losango na linha do tempo.</div><div class="lin"><select id="chEase" aria-label="Curva"><option value="suave">Suave</option><option value="linear">Linear</option><option value="entrada">Acelera</option><option value="saida">Desacelera</option><option value="degrau">Segura (sem meio-termo)</option></select><button id="bChDel">Apagar chave</button></div></section>
+<section><h2>Assistente (opcional)</h2><textarea id="cmd" rows="3" placeholder="Ex.: Ana anda 400 px para a direita em 3 s; depois acena por 2 s; Ana pisca"></textarea>
+<div class="lin"><button id="bCmd">Entender (sem IA)</button><button id="bIA">Pedir à IA local</button></div><div id="cmdPrev" class="lista" style="margin-top:6px"></div><div class="lin"><button id="bCmdOk" class="p" hidden>Aplicar</button></div>
+<p class="s">Sem IA, entende andar, acenar, pular, piscar, mover, virar e falar. A IA local (Ollama, se estiver aberto neste aparelho) só escolhe entre essas mesmas ações; você vê a lista antes de aplicar.</p></section>
+</aside>
+<footer><div id="tlBarra"><button id="bIni" title="Início (Home)">⏮</button><button id="bAnt" title="Quadro anterior (←)">◀</button><button id="bPlay" title="Tocar (espaço)">▶</button><button id="bProx" title="Próximo quadro (→)">▶|</button>
+<span>Quadro <input id="qAtual" type="number" min="0" style="width:64px"> <span id="qTempo" class="s"></span></span>
+<label><input type="checkbox" id="autoCh" checked> Chave automática</label><label><input type="checkbox" id="cebola"> Papel vegetal</label><label><input type="checkbox" id="laco" checked> Repetir</label>
+<label>Zoom <input type="range" id="tlZoom" min="2" max="24" value="8"></label><button id="bAbrirEsp" title="Inserir quadros vazios aqui">+ espaço</button><button id="bFecharEsp" title="Remover quadros aqui">− espaço</button><span class="s" id="tlInfo"></span></div>
+<canvas id="tl" aria-label="Linha do tempo"></canvas><input type="range" id="tlRolo" min="0" max="0" value="0" aria-label="Rolar linha do tempo"></footer>
+<div id="aviso" role="status"></div>
+<dialog id="dlg"><div id="dlgTxt"></div><div class="lin" style="justify-content:flex-end"><button id="dlgOk">Fechar</button></div></dialog>
+<script src="nucleo2d.js"></script><script src="magia2d.js"></script><script src="fla2d.js"></script><script src="estudio.js"></script><script src="magia-ui.js"></script></body></html>

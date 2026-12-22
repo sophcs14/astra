@@ -1,0 +1,47 @@
+[
+    {
+        "id":  "swemgenetics",
+        "tipo":  "mod",
+        "nome":  "SWEM Genetics",
+        "pasta":  "C:\\Users\\rgsar\\Downloads\\SWEMGenetics",
+        "pacote":  "com.swemgenetics",
+        "contexto":  "Addon de SWEM 1.6.6 e SWEM Addendum 1.3.1, com GeckoLib 4.8.6 e Mixin.",
+        "copiar":  [
+                       "src",
+                       "libs",
+                       "gradle",
+                       "build.gradle",
+                       "settings.gradle",
+                       "gradle.properties",
+                       "gradlew",
+                       "gradlew.bat"
+                   ],
+        "compilar":  {
+                         "java":  "C:\\Users\\rgsar\\Downloads\\SWEMGenetics\\tools\\jdk-17.0.21.1+2",
+                         "programa":  "gradlew.bat",
+                         "args":  "--offline --no-daemon --console=plain compileJava"
+                     }
+    },
+    {
+        "id":  "jogo-minimo",
+        "tipo":  "godot",
+        "nome":  "Jogo mínimo 3D",
+        "pasta":  "C:\\Users\\rgsar\\Downloads\\EclipseLink-src\\jogos3d\\jogo-minimo",
+        "pacote":  "",
+        "contexto":  "Jogo 3D em Godot 4.8 (GDScript): pegar moedas pulando entre plataformas. Modelos gerados por blender\\gerar_jogo.py.",
+        "copiar":  [
+                       "*"
+                   ]
+    },
+    {
+        "id":  "pulseira-roxa",
+        "nome":  "Pulseira Roxa",
+        "tipo":  "godot",
+        "pasta":  "C:\\Users\\rgsar\\Downloads\\EclipseLink-src\\projetos\\pulseira-roxa",
+        "pacote":  "",
+        "contexto":  "Jogo 3D em Godot 4.8 (GDScript). Modelos 3D gerados por scripts do Blender em blender\\*.py. Veja DOCUMENTO.md.",
+        "copiar":  [
+                       "*"
+                   ]
+    }
+]

@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="eclipsemeter"
+version="1.1.0"
+displayName="Eclipse Meter"
+displayTest="IGNORE_ALL_VERSION"
+description='''Mede FPS e TPS reais e envia ao Astral neste mesmo computador (127.0.0.1). Nao acessa a internet.'''
+[[dependencies.eclipsemeter]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,15 @@
+ferramentas/
+teste-real/
+astra-nucleo/dados/
+build/
+backup/
+puppets-baixados/
+pacotes/
+*.exe
+*.dll
+*.zip
+*.7z
+*.safetensors
+*.log
+node_modules/
+.env*

@@ -1,0 +1,31 @@
+ECLIPSE 0.11.0 E ASTRAL 1.3.0 - RELATÓRIO DE TESTES (19/12/2026)
+
+O relatório das versões 1.2.0 e 0.10.0 está em backup\antes-da-1.3.0-20261219.
+
+A) EXECUTADO NESTE ALLY, DENTRO DO ISOLAMENTO DO WINDOWS (só 127.0.0.1, sem rede, sem administrador)
+- Segurança: 115 de 115. O código do Astral contra um Mac simulado: criptografia, pareamento, sessão,
+  repetição e adulteração de mensagens, permissões, privacidade, PARAR TUDO, suspensão, porta perdida,
+  auditoria, arquivo danificado e queda no meio de uma alteração.
+  PARAR TUDO levou cerca de 0,1 s com o Mac simulado travado e um comando rodando.
+- Pastas e comandos: 100 de 100, com arquivos e programas verdadeiros em pasta de teste.
+- Astral 1.3.0 aberto em modo de teste: 15 de 15 no cliente e todas as observações externas.
+- Nas execuções finais: Defender sem detecção, nada ficou aberto, permissões temporárias removidas.
+- As autorizações foram respondidas pelo teste, não por uma pessoa. Nenhuma tela foi capturada.
+
+B) EXECUTADO NO NAVEGADOR DESTE ALLY (página do Eclipse)
+- Compatibilidade: 8 de 8. A página conferiu chaves, palavras, provas e mensagens geradas pelo Astral.
+- Sessão, reconexão e recusa: 11 de 11, com um Ally falso. Pareamento: 10 de 10, com um Ally falso.
+- Astra: 53 de 53, com respostas de modelo falsas. Não mede a qualidade de um modelo real.
+
+C) AINDA NÃO VALIDADO
+- Qualquer conexão com o MacBook de verdade. O roteiro está em TESTE-COM-O-MACBOOK.txt.
+- Aprovação feita por uma pessoa, botão e atalho de emergência tocados à mão, tela e arquivos reais.
+- Suspensão real do Ally e do Mac. O teste simulou o salto do relógio e os avisos.
+- Descoberta pela rede local e troca de Wi-Fi: o isolamento não tem rede.
+- Medidor dentro do Minecraft, provedores externos e testes de horas.
+
+D) LIMITES
+- Os programas não têm assinatura digital. O Defender pode enviar uma cópia de cada versão nova à Microsoft.
+- Um programa malicioso que já rode na sua conta do Windows alcança os arquivos do Astral.
+- Um comando autorizado roda com as suas permissões.
+- Quem está na mesma rede pode atrapalhar a conexão, mas não ler nem alterar o conteúdo.

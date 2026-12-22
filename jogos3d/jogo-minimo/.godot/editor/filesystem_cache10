@@ -1,0 +1,11 @@
+6d3b77f294a95ad2bb592a87da89201d
+::res://::1797817766
+foto.png::CompressedTexture2D::5083297831244426929::1797816684::1797816792::1::::<><><>0<>0<>b9b5bbb86aa7b5681bdbb6ef46025b07<>res://.godot/imported/foto.png-35a7291abeb92db86313f45929688543.ctex::
+main.gd::GDScript::5270818433068181523::1797816748::0::1::::<>Node3D<><>0<>0<><>::
+main.tscn::PackedScene::-1::1797816574::0::1::::<><><>0<>0<><>::res://main.gd
+::res://blender/::1797817766
+::res://modelos/::1797816792
+arvore.glb::PackedScene::8088602502788160422::1797816789::1797816577::1::::<><><>0<>0<>58d9a4da4cede3a8c615444cf583646b<>res://.godot/imported/arvore.glb-f133a9b73ed58b34d82ec5b0f363f1c2.scn::
+moeda.glb::PackedScene::5053922651667099360::1797816789::1797816667::1::::<><><>0<>0<>20041339f92a076cb9fc4f5f26e06156<>res://.godot/imported/moeda.glb-aa58e1f78aa715947a3c051cd05bc0eb.scn::
+personagem.glb::PackedScene::6433687890155066996::1797816789::1797816792::1::::<><><>0<>0<>06fcc3700f524a3b0564d6b9dc5179ab<>res://.godot/imported/personagem.glb-212d1436c106c7790fdc1556cd493277.scn::
+plataforma.glb::PackedScene::7475776340135725427::1797816789::1797816577::1::::<><><>0<>0<>eb450c09838020b2246d7091e55d4a0a<>res://.godot/imported/plataforma.glb-5692cd3182b183aefe6f007273617d09.scn::

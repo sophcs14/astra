@@ -1,0 +1,9 @@
+﻿PASSOU permitir completa o pareamento
+PASSOU métricas chegam ao cliente pareado
+PASSOU PARAR TUDO corta a conexão
+PASSOU depois de PARAR TUDO ninguém reconecta
+PASSOU nenhuma conexão além deste aparelho
+PASSOU nenhum programa filho
+PASSOU nada ficou aberto
+PASSOU Defender sem detecção
+Falhas: 0
