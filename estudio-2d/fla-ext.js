@@ -100,10 +100,17 @@ F.lzma=(inp,pos,props,outSize)=>{let d=props[0];const lc=d%9;d=(d/9)|0;const lp=
  return out};
 /* leitor de bits do SWF */
 const bits=(u,p0)=>{let p=p0,b=0,n=0;const o={u,get p(){return p},ler(k){let r=0;while(k-->0){if(!n){b=u[p++];n=8}n--;r=r*2+((b>>n)&1)}return r},sin(k){if(!k)return 0;const v=o.ler(k);return v>=2**(k-1)?v-2**k:v},alinhar(){n=0},u8(){o.alinhar();return u[p++]},u16(){o.alinhar();const v=u[p]|u[p+1]<<8;p+=2;return v},mat(){o.alinhar();const m=[1,0,0,1,0,0];if(o.ler(1)){const k=o.ler(5);m[0]=o.sin(k)/65536;m[3]=o.sin(k)/65536}if(o.ler(1)){const k=o.ler(5);m[1]=o.sin(k)/65536;m[2]=o.sin(k)/65536}const k=o.ler(5);m[4]=o.sin(k)/20;m[5]=o.sin(k)/20;o.alinhar();return[m[0],m[1],m[2],m[3],m[4],m[5]]},rgb(a){const r=o.u8(),g=o.u8(),bl=o.u8(),al=a?o.u8():255;return{c:'#'+[r,g,bl].map(x=>x.toString(16).padStart(2,'0')).join(''),a:al/255}}};return o};
+let uidG=0;
+const grad=(B,t,v)=>{const m=B.mat();B.alinhar();const sp=B.u8(),ng=sp&15,st=[];for(let g=0;g<ng;g++){const r=B.u8(),c=B.rgb(v>=3);st.push({o:Math.round(r/255*1000)/1000,c:c.c,a:c.a})}let fo=0;if(t===0x13){const q=B.u16();fo=(q>=32768?q-65536:q)/256}
+ const id='sg'+(++uidG),M=m.join(' '),R=16384/20,stops=st.map(x=>`<stop offset="${x.o}" stop-color="${x.c}"${x.a<1?` stop-opacity="${x.a}"`:''}/>`).join('');
+ const def=t===0x10?`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${-R}" y1="0" x2="${R}" y2="0" gradientTransform="matrix(${M})">${stops}</linearGradient>`:`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${R}" fx="${fo*R}" fy="0" gradientTransform="matrix(${M})">${stops}</radialGradient>`;
+ return{c:st[0]?st[0].c:'#888888',a:1,def,ref:`url(#${id})`}};
+const bmpFill=(B,t)=>{const id=B.u16(),m=B.mat(),pid='sb'+(++uidG),M=[m[0]/20,m[1]/20,m[2]/20,m[3]/20,m[4],m[5]].join(' ');
+ return{c:'#888888',a:1,def:`<pattern id="${pid}" patternUnits="userSpaceOnUse" width="@@W:${id}@@" height="@@H:${id}@@" patternTransform="matrix(${M})"><image href="@@U:${id}@@" width="@@W:${id}@@" height="@@H:${id}@@"/></pattern>`,ref:`url(#${pid})`,bmp:id}};
 const estilos=(B,v)=>{const F0=[],L0=[];let n=B.u8();if(n===255&&v>=2)n=B.u16();
- for(let i=0;i<n;i++){const t=B.u8();let f={c:'#888888',a:1};if(t===0)f=B.rgb(v>=3);else if(t>=0x10&&t<=0x13){B.mat();B.alinhar();if(v>=4&&t===0x13){}const sp=B.u8(),ng=sp&15;let pr=null;for(let g=0;g<ng;g++){B.u8();const c=B.rgb(v>=3);if(!pr)pr=c}if(t===0x13)B.u16();f=pr||f}else if(t>=0x40){B.u16();B.mat();f={c:'#888888',a:.6}}F0.push(f)}
+ for(let i=0;i<n;i++){const t=B.u8();let f={c:'#888888',a:1};if(t===0)f=B.rgb(v>=3);else if(t===0x10||t===0x12||t===0x13)f=grad(B,t===0x12?0x12:t,v);else if(t>=0x40)f=bmpFill(B,t);F0.push(f)}
  n=B.u8();if(n===255&&v>=2)n=B.u16();
- for(let i=0;i<n;i++){if(v>=4){const w=B.u16(),fl=B.u16();if(((fl>>4)&3)===2)B.u16();let c={c:'#000000',a:1};if(fl&8){const t=B.u8();if(t===0)c=B.rgb(true);else{if(t<=0x13){B.mat();B.alinhar();const ng=B.u8()&15;let pr=null;for(let g=0;g<ng;g++){B.u8();const c2=B.rgb(true);if(!pr)pr=c2}if(t===0x13)B.u16();c=pr||c}else{B.u16();B.mat()}}}else c=B.rgb(true);L0.push({w:w/20,...c})}else{const w=B.u16(),c=B.rgb(v>=3);L0.push({w:w/20,...c})}}
+ for(let i=0;i<n;i++){if(v>=4){const w=B.u16(),fl=B.u16();if(((fl>>4)&3)===2)B.u16();let c={c:'#000000',a:1};if(fl&8){const t=B.u8();if(t===0)c=B.rgb(true);else if(t===0x10||t===0x12||t===0x13){const g=grad(B,t===0x12?0x12:t,true);c={c:g.c,a:1}}else{B.u16();B.mat()}}else c=B.rgb(true);L0.push({w:w/20,...c})}else{const w=B.u16(),c=B.rgb(v>=3);L0.push({w:w/20,...c})}}
  return[F0,L0]};
 /** DefineShape (v1..4) → fragmento SVG em px (sem <svg>); '' se vazio */
 F.formaSWF=(d,v)=>{const B=bits(d,2);{const nb=B.ler(5);for(let i=0;i<4;i++)B.sin(nb);B.alinhar();if(v>=4){const n2=B.ler(5);for(let i=0;i<4;i++)B.sin(n2);B.alinhar();B.u8()}}
@@ -119,7 +126,7 @@ F.formaSWF=(d,v)=>{const B=bits(d,2);{const nb=B.ler(5);for(let i=0;i<4;i++)B.si
  for(const s of seg){if(s.f1)(fs.get(s.f1)||fs.set(s.f1,[]).get(s.f1)).push(s);if(s.f0)(fs.get(s.f0)||fs.set(s.f0,[]).get(s.f0)).push(inv(s));if(s.l)(ls.get(s.l)||ls.set(s.l,[]).get(s.l)).push(s)}
  const ord=m=>[...m.keys()].sort((a,b)=>{const[p,q]=a.split(':').map(Number),[r,t]=b.split(':').map(Number);return p-r||q-t});let o='';
  /* f0 e f1 usam o mesmo conjunto: as arestas invertidas perdem as chaves, mas já foram agrupadas acima */
- for(const k of ord(fs)){const st=tabF.get(k)||{c:'#888888',a:1};o+=`<path d="${cad(fs.get(k))}" fill="${st.c}"${st.a<1?` fill-opacity="${st.a}"`:''} fill-rule="evenodd"/>`}
+ for(const k of ord(fs)){const st=tabF.get(k)||{c:'#888888',a:1};if(st.def)o+=st.def;o+=`<path d="${cad(fs.get(k))}" fill="${st.ref||st.c}"${st.a<1&&!st.ref?` fill-opacity="${st.a}"`:''} fill-rule="evenodd"/>`}
  for(const k of ord(ls)){const st=tabL.get(k)||{w:1,c:'#000000',a:1};o+=`<path d="${cad(ls.get(k))}" fill="none" stroke="${st.c}" stroke-width="${Math.max(st.w,.5)}" stroke-linecap="round" stroke-linejoin="round"${st.a<1?` stroke-opacity="${st.a}"`:''}/>`}
  return o};
 F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u[1],u[2]);if(!/^[FCZ]WS$/.test(sig))throw Error('arquivo não é um .swf válido');const ver=u[3],tam=new DataView(u.buffer,u.byteOffset).getUint32(4,true);if(tam>200*2**20)throw Error('swf grande demais');
@@ -141,9 +148,13 @@ F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u
     else for(let i=0;i<w*h2;i++){const A=a?z[i*4]:255,q=i*4;let R=z[q+1],G=z[q+2],Bl=z[q+3];if(a&&A&&A<255){R=Math.min(255,R*255/A);G=Math.min(255,G*255/A);Bl=Math.min(255,Bl*255/A)}im.data[q]=R;im.data[q+1]=G;im.data[q+2]=Bl;im.data[q+3]=A}
     cx.putImageData(im,0,0);info.bitmaps.push({id,canvas:cv})}catch(e){info.avisos.push('imagem '+id+' ilegível')}}}};
  await corre(p,u.length,{disp:info.disp},true);
+ /* preenchimentos com bitmap: troca os marcadores por data URL e tamanho reais */
+ const urlBmp=async id=>{const b=info.bitmaps.find(x=>x.id===id);if(!b)return null;let url;if(b.canvas)url=b.canvas.toDataURL('image/png');else url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b.blob)});
+  const d=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=url});return d?{url,w:d[0],h:d[1]}:null};
+ for(const[sid,frag]of info.shapes){if(!frag||!frag.includes('@@U:'))continue;let out=frag;for(const id of new Set([...frag.matchAll(/@@U:(\d+)@@/g)].map(m=>+m[1]))){const u=await urlBmp(id);out=out.replace(new RegExp('@@U:'+id+'@@','g'),u?u.url:'').replace(new RegExp('@@W:'+id+'@@','g'),u?u.w:1).replace(new RegExp('@@H:'+id+'@@','g'),u?u.h:1)}info.shapes.set(sid,out)}
  /* camadas do 1º quadro, com sprites abertos: [{nome,svg(fragmento),m}] */
  info.camadas=[];const abrir=(disp,M,pre,prof)=>{for(const dep of [...disp.keys()].sort((a,b)=>a-b)){const it=disp.get(dep);if(it.id==null)continue;const m=F.mult(M,it.m),nome=pre+'camada '+dep;if(info.shapes.has(it.id)){if(info.shapes.get(it.id))info.camadas.push({nome,svg:info.shapes.get(it.id),m})}else if(info.sprs.has(it.id)&&prof<8)abrir(info.sprs.get(it.id),m,nome+' ► ',prof+1)}};
  abrir(info.disp,[1,0,0,1,0,0],'',0);
  if(info.formas&&!info.camadas.length)info.avisos.push('formas definidas mas não exibidas no 1º quadro');
- if(info.bitmaps.some(b=>b.blob))info.avisos.push('transparência de JPEG+alfa não aplicada');if(info.scripts)info.avisos.push('ActionScript ignorado (nunca é executado)');return info};
+ if(info.scripts)info.avisos.push('ActionScript ignorado (nunca é executado)');return info};
 })();

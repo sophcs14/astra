@@ -97,11 +97,11 @@ try:
   # 9b SWF: formas vetoriais + sprite + LZMA
   for comp in ('raw','zlib','lzma'):
     bb=list(swf(comp))
-    r=pg.evaluate("async b=>{const I=await Fla2D.swf(new Uint8Array(b).buffer);return {c:I.camadas.map(c=>[c.nome,c.m[4],c.m[5],c.svg.includes('#FF0000')||c.svg.includes('#ff0000')?'v':c.svg.includes('#0000ff')?'a':'?']),f:I.formas,s:I.sprites,sc:I.scripts,w:I.larg}}",bb)
-    ok('SWF '+comp+': 2 formas, 1 sprite, camadas com posição e cor',r['f']==2 and r['s']==1 and len(r['c'])==2 and r['c'][0][1]==50 and r['c'][1][1]==200 and r['c'][1][3]=='a' and r['c'][0][3]=='v' and r['w']==550 and r['sc']==1,r)
+    r=pg.evaluate("async b=>{const I=await Fla2D.swf(new Uint8Array(b).buffer);return {g:I.camadas.some(c=>/<linearGradient/.test(c.svg)&&/url\(#sg/.test(c.svg)),bm:I.camadas.some(c=>/<pattern/.test(c.svg)&&/data:image\/png/.test(c.svg)&&!/@@/.test(c.svg)),c:I.camadas.slice(0,2).map(c=>[c.nome,c.m[4],c.m[5],c.svg.includes('#FF0000')||c.svg.includes('#ff0000')?'v':c.svg.includes('#0000ff')?'a':'?']),f:I.formas,s:I.sprites,sc:I.scripts,w:I.larg}}",bb)
+    ok('SWF '+comp+': formas, sprite, gradiente e bitmap como preenchimento',r['f']==4 and r['s']==1 and len(r['c'])==2 and r['g'] and r['bm'] and r['c'][0][1]==50 and r['c'][1][1]==200 and r['c'][1][3]=='a' and r['c'][0][3]=='v' and r['w']==550 and r['sc']==1,r)
   bb=list(swf('zlib'))
   r=pg.evaluate("async b=>{const f=new File([new Uint8Array(b)],'x.swf'),n0=__estudio.cena().objetos.length;const o=await __estudioSWF('Swf',new Uint8Array(b).buffer);return {n:__estudio.cena().objetos.length-n0,p:o?o.partes.length:0}}",bb)
-  ok('SWF vira puppet com 2 partes no palco',r['n']==1 and r['p']==3,r)
+  ok('SWF vira puppet com 4 partes no palco',r['n']==1 and r['p']==5,r)
   ok('sem erros no console',not errs,errs[:3])
   # 10 testes unitários existentes
   pg.goto('http://localhost:8765/testes.html');pg.wait_for_timeout(2500);t=pg.inner_text('#r')

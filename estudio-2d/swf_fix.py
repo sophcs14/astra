@@ -13,10 +13,10 @@ def rect(x0,x1,y0,y1,n=16):
     w=BW();w.u(n,5);[w.s_(v,n) for v in (x0,x1,y0,y1)];return w.by()
 def mat(tx,ty,n=14):
     w=BW();w.u(0,1);w.u(0,1);w.u(n,5);w.s_(tx,n);w.s_(ty,n);return w.by()
-def shape(id,cor,w,h,x=0,y=0):
+def shape(id,cor,w,h,x=0,y=0,fill=None):
     b=BW();b.al()
     d=struct.pack('<H',id)+rect(0,w,0,h)
-    d+=bytes([1,0,*cor])+bytes([0])  # 1 fill solid RGB, 0 line styles
+    d+=bytes([1])+(fill if fill is not None else bytes([0,*cor]))+bytes([0])
     b.u(1,4);b.u(0,4)
     b.u(0,1);b.u(0b00101,5);b.u(12,5);b.s_(x,12);b.s_(y,12);b.u(1,1)  # moveTo + fill1=1
     for dx,dy in((w,0),(0,h),(-w,0),(0,-h)):
@@ -29,7 +29,13 @@ def swf(comp):
     sp=struct.pack('<HH',3,1)+place(1,2,0,0)+tag(1,b'')+tag(0,b'')
     corpo=rect(0,11000,0,8000)+struct.pack('<BBH',0,24,1)
     corpo+=tag(2,shape(1,(255,0,0),2000,1200,0,0))+tag(2,shape(2,(0,0,255),800,800,0,0))+tag(39,sp)
-    corpo+=place(1,1,1000,1000)+place(2,3,4000,2000)+tag(12,bytes([0,0]))+tag(1,b'')+tag(0,b'')
+    corpo+=place(1,1,1000,1000)+place(2,3,4000,2000)+tag(12,bytes([0,0]))
+    grad=bytes([0x10])+mat(0,0)+bytes([2,0,255,0,0,255,255,0,0]) # linear: 0 vermelho -> 255 amarelo? (ratio,r,g,b)
+    grad=bytes([0x10])+mat(0,0)+bytes([2, 0,255,0,0, 255,0,0,255])
+    px=bytes([255,255,0,0, 255,0,255,0, 255,0,0,255, 255,9,9,9]);bmp=struct.pack('<HBHH',7,5,2,2)+zlib.compress(px)
+    bfill=bytes([0x40])+struct.pack('<H',7)+mat(0,0)
+    corpo+=tag(2,shape(4,(0,0,0),1000,500,0,0,grad))+tag(36,bmp)+tag(2,shape(5,(0,0,0),1000,500,0,0,bfill))+place(3,4,100,100)+place(4,5,2000,100)
+    corpo+=tag(1,b'')+tag(0,b'')
     tot=8+len(corpo)
     if comp=='zlib':return b'CWS\x09'+struct.pack('<I',tot)+zlib.compress(corpo)
     if comp=='lzma':
