@@ -114,15 +114,21 @@ async function autoRig(nome,img,credito){const W=img.naturalWidth,H=img.naturalH
   const cv=await renderiza(F.svg(q.svg.c,q.svg.defs,[0,0,W0,H0]),W,H),b=caixaAlfa(cv);if(!b)continue;mapa.set(i,pecas.length);pecas.push({nome:q.nome,url:recorte(cv,b),x:b[0],y:b[1],w:b[2],h:b[3],pai,...piv})}
  for(const x of pecas)if(typeof x.pai==='string')x.pai=mapa.get(+x.pai.slice(1))??null;if(!pecas.some(q=>q.url))throw Error('o .fla não tem nada visível nesta vista');
  /* recorta a moldura ao redor do puppet para não carregar o palco inteiro */const xs=pecas.filter(q=>q.url),x0=Math.min(...xs.map(q=>q.x)),y0=Math.min(...xs.map(q=>q.y)),x1=Math.max(...xs.map(q=>q.x+q.w)),y1=Math.max(...xs.map(q=>q.y+q.h));
- for(const q of pecas){if(q.url){q.x-=x0;q.y-=y0}if(q.px!=null){q.px-=x0;q.py-=y0}}return montar(nome,pecas,x1-x0,y1-y0)}
+ for(const q of pecas){if(q.url){q.x-=x0;q.y-=y0}if(q.px!=null){q.px-=x0;q.py-=y0}}const o=montar(nome,pecas,x1-x0,y1-y0);Object.defineProperty(o,'__rast',{value:{lista,mapa,vista},enumerable:false,configurable:true});return o}
  const o=await conv(vista,nome);const info=[];
  if(op.todas&&v.lista.length>1){o.angulos=[{nome:'vista '+vista,partes:o.partes}];for(const q of v.lista){if(q===vista)continue;try{const o2=await conv(q,nome+' v'+q),ob=E.cena().objetos,ix=ob.indexOf(o2);if(ix>=0)ob.splice(ix,1);o.angulos.push({nome:'vista '+q,partes:o2.partes})}catch(e){info.push('vista '+q+': '+e.message)}}E.sel=o.id;info.push(o.angulos.length+' ângulo(s)')}
+ if(op.animar!==false&&F.aplicarPoses&&o.__rast){try{const n=F.aplicarPoses(o,X,o.__rast,P().fps,+X.doc.getAttribute('frameRate')||24);if(n)info.push(n+' chave(s) de pose das partes')}catch(e){info.push('poses não lidas: '+e.message)}}
  if(op.animar!==false&&F.animacao){try{const ks=F.animacao(X);if(ks){const n=F.aplicarAnimacao(o,ks,o.base.esc,P().fps,+X.doc.getAttribute('frameRate')||24);info.push(n+' quadro(s)-chave de movimento do palco')}}catch(e){info.push('animação não lida: '+e.message)}}
  if(info.length)aviso(nome+': '+info.join('; ')+'.',7000);E.painel();E.desenhar();return o}
 const F2=()=>window.Fla2D;
-async function deSWF(nome,buf){const I=await F2().swf(buf);const ims=[];for(const b of I.bitmaps){let cv;if(b.canvas)cv=b.canvas;else{const u=URL.createObjectURL(b.blob);try{const im=await imgDe(u);cv=el('canvas',null,{width:im.naturalWidth,height:im.naturalHeight});cv.getContext('2d').drawImage(im,0,0)}finally{URL.revokeObjectURL(u)}}
+async function deSWF(nome,buf){const F=F2(),I=await F.swf(buf);
+ if(I.camadas.length){const W0=Math.max(1,Math.round(I.larg)),H0=Math.max(1,Math.round(I.alt)),s=Math.min(2,2600/Math.max(W0,H0)),W=Math.round(W0*s),H=Math.round(H0*s),pecas=[];
+  for(const c of I.camadas.slice(0,200)){aviso('Convertendo '+c.nome+'…',8000);const cv=await renderiza(F.svg(`<g transform="matrix(${c.m.join(' ')})">${c.svg}</g>`,[],[0,0,W0,H0]),W,H),b=caixaAlfa(cv);if(!b)continue;pecas.push({nome:c.nome.split(' ► ').pop().replace(/camada /,'camada_'),url:recorte(cv,b),x:b[0],y:b[1],w:b[2],h:b[3]})}
+  if(pecas.length){const x0=Math.min(...pecas.map(q=>q.x)),y0=Math.min(...pecas.map(q=>q.y)),x1=Math.max(...pecas.map(q=>q.x+q.w)),y1=Math.max(...pecas.map(q=>q.y+q.h));for(const q of pecas){q.x-=x0;q.y-=y0}
+   const o=montar(nome,pecas,x1-x0,y1-y0);aviso('SWF: '+pecas.length+' camada(s) vetorial(is) viraram partes (1º quadro). '+I.avisos.join('; ')+'.',9000);return o}}
+ const ims=[];for(const b of I.bitmaps){let cv;if(b.canvas)cv=b.canvas;else{const u=URL.createObjectURL(b.blob);try{const im=await imgDe(u);cv=el('canvas',null,{width:im.naturalWidth,height:im.naturalHeight});cv.getContext('2d').drawImage(im,0,0)}finally{URL.revokeObjectURL(u)}}
   ims.push(new File([await new Promise(r=>cv.toBlob(r,'image/png'))],'bitmap_'+b.id+'.png',{type:'image/png'}))}
- if(!ims.length)throw Error('SWF lido (v'+I.versao+', '+I.quadros+' quadros) mas sem imagens embutidas'+(I.formas?'; as '+I.formas+' formas vetoriais ainda não são convertidas. Use o .fla do autor':''));
+ if(!ims.length)throw Error('SWF lido (v'+I.versao+', '+I.quadros+' quadros) mas sem formas visíveis nem imagens no 1º quadro');
  await dePNGs(ims.slice(0,60));aviso('SWF: '+ims.length+' imagem(ns) importada(s) como partes. '+I.avisos.join('; ')+'.',9000)}
 async function importar(nome,tipo,conteudo,credito){
  if(tipo==='json'){const o=N.lerPersonagem(conteudo),im=N.imagensPersonagem(conteudo);Object.assign(P().recursos,im);const j=JSON.parse(conteudo);if(Array.isArray(j.creditos))for(const c of j.creditos.slice(0,10))creditar({nome:String(c.nome||'').slice(0,120),autor:String(c.autor||'').slice(0,80),licenca:String(c.licenca||'').slice(0,40),pagina:/^https:\/\//.test(c.pagina)?String(c.pagina).slice(0,300):'',fonte:String(c.fonte||'').slice(0,30)});E.novo(o);if(N.ehQuadrupede(o))o.base.y=P().altura-N.alturaPata-70;E.desenhar();aviso('Personagem '+o.nome+' importado.');return o}

@@ -1,5 +1,7 @@
 """Teste da compatibilidade FLA/XFL/SWF. Precisa de Playwright e Chrome. Uso: python teste-fla.py [chrome]"""
 import os,sys,subprocess,time
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from swf_fix import swf
 from playwright.sync_api import sync_playwright
 D=os.path.dirname(os.path.abspath(__file__));CH=sys.argv[1] if len(sys.argv)>1 else None
 srv=subprocess.Popen(['python3','-m','http.server','8765','-d',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -40,6 +42,15 @@ try:
   ok('importa 1 puppet só (vistas extras não ficam no palco)',r['n']==1,r)
   ok('todas as vistas viram ângulos',len(r['ang'])==2,r)
   ok('movimento do palco vira chaves x (com interpolação)',len(r['x'])==2 and r['x'][0][2]=='linear' and r['x'][1][1]-r['x'][0][1]>50,r)
+  # 4b poses animadas das partes
+  r=pg.evaluate("""async()=>{const f=fixXFL(),sq2=`<DOMShape><fills><FillStyle index="1"><SolidColor color="#FF0000"/></FillStyle></fills><edges><Edge fillStyle1="1" edges="!0 0|1000 0|1000 300|0 300|0 0"/></edges></DOMShape>`;
+   const br=a=>`<DOMSymbolInstance libraryItemName="Braco" symbolType="graphic"><matrix><Matrix a="${Math.cos(a)}" b="${Math.sin(a)}" c="${-Math.sin(a)}" d="${Math.cos(a)}" tx="100" ty="-100"/></matrix><transformationPoint><Point x="0" y="150"/></transformationPoint></DOMSymbolInstance>`;
+   const pony=f.pony.replace('</layers>',`<DOMLayer name="braco"><frames><DOMFrame index="0" duration="1"><elements>${br(0)}</elements></DOMFrame><DOMFrame index="1" duration="1"><elements>${br(0.5236)}</elements></DOMFrame></frames></DOMLayer></layers>`);
+   const bra=`<DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/" name="Braco"><timeline><DOMTimeline name="Braco"><layers><DOMLayer name="f"><frames><DOMFrame index="0" duration="1"><elements>${sq2}</elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timeline></DOMSymbolItem>`;
+   const z=Fla2D.zipar([['DOMDocument.xml',f.doc],['LIBRARY/Pony.xml',pony],['LIBRARY/Braco.xml',bra]]),L=await Fla2D.leitorZip(z.buffer.slice(z.byteOffset,z.byteOffset+z.length));
+   window.prompt=()=>'0';const o=await __estudioFLA('Pose',null,{leitor:L,todas:false});const k=Object.keys(o.trilhas).filter(x=>x.startsWith('p:'));
+   return {k,v:k.length?o.trilhas[k[0]].map(q=>[q.f,q.v]).slice(0,4):[]}}""")
+  ok('poses do puppet ao longo do tempo viram chaves de rotação das partes',len(r['k'])>=1 and any(abs(q[1]-30)<1 for q in r['v']),r)
   # 5 exportação: boneco com imagens
   r=pg.evaluate("""async()=>{const N=Estudio2D,P=__estudio.P,mk=c=>{const cv=document.createElement('canvas');cv.width=40;cv.height=60;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,40,60);return cv.toDataURL()};
    P.recursos.r1=mk('#c0f');P.recursos.r2=mk('#0cf');P.recursos.r3=mk('#fc0');P.recursos.r4=mk('#fff');
@@ -72,7 +83,7 @@ try:
   r=pg.evaluate("""async()=>{const out={};try{await Fla2D.swf(new Uint8Array([90,87,83,9,0,0,0,0]).buffer)}catch(e){out.lzma=e.message}
    try{await Fla2D.swf(new Uint8Array([1,2,3,4]).buffer)}catch(e){out.inv=e.message}
    try{Fla2D.recusar(new Uint8Array([0xD0,0xCF,0x11]))}catch(e){out.bin=e.message}return out}""")
-  ok('SWF LZMA recusado com explicação',r.get('lzma','').find('LZMA')>=0,r)
+  ok('SWF LZMA corrompido é recusado sem travar',bool(r.get('lzma')),r)
   ok('SWF inválido recusado',r.get('inv','').find('swf')>=0,r)
   ok('FLA binário antigo recusado',r.get('bin','').find('formato antigo')>=0,r)
   # 9 SWF sintético: 1 bitmap lossless + forma + DoAction (não executa)
@@ -83,6 +94,14 @@ try:
    const I=await Fla2D.swf(swf.buffer);return {b:I.bitmaps.length,av:I.avisos,sc:I.scripts,fps:I.fps}}""")
   ok('SWF: lê cabeçalho e extrai a imagem embutida',r['b']==1 and r['sc']==1,r)
   ok('SWF: ActionScript só contado, nunca executado',any('ActionScript' in a for a in r['av']),r)
+  # 9b SWF: formas vetoriais + sprite + LZMA
+  for comp in ('raw','zlib','lzma'):
+    bb=list(swf(comp))
+    r=pg.evaluate("async b=>{const I=await Fla2D.swf(new Uint8Array(b).buffer);return {c:I.camadas.map(c=>[c.nome,c.m[4],c.m[5],c.svg.includes('#FF0000')||c.svg.includes('#ff0000')?'v':c.svg.includes('#0000ff')?'a':'?']),f:I.formas,s:I.sprites,sc:I.scripts,w:I.larg}}",bb)
+    ok('SWF '+comp+': 2 formas, 1 sprite, camadas com posição e cor',r['f']==2 and r['s']==1 and len(r['c'])==2 and r['c'][0][1]==50 and r['c'][1][1]==200 and r['c'][1][3]=='a' and r['c'][0][3]=='v' and r['w']==550 and r['sc']==1,r)
+  bb=list(swf('zlib'))
+  r=pg.evaluate("async b=>{const f=new File([new Uint8Array(b)],'x.swf'),n0=__estudio.cena().objetos.length;const o=await __estudioSWF('Swf',new Uint8Array(b).buffer);return {n:__estudio.cena().objetos.length-n0,p:o?o.partes.length:0}}",bb)
+  ok('SWF vira puppet com 2 partes no palco',r['n']==1 and r['p']==3,r)
   ok('sem erros no console',not errs,errs[:3])
   # 10 testes unitários existentes
   pg.goto('http://localhost:8765/testes.html');pg.wait_for_timeout(2500);t=pg.inner_text('#r')

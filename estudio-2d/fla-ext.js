@@ -28,6 +28,10 @@ F.aplicarAnimacao=(o,ks,k,fps,frameRate)=>{const a=ks[0],r=fps/(frameRate||fps);
   if(ks.some(z=>Math.abs(z.rot-a.rot)>.5))N.chave(o,'rot',f,Math.round(((o.base.rot||0)+q.rot-a.rot)*10)/10,e);
   if(ks.some(z=>Math.abs(z.esc/a.esc-1)>.01))N.chave(o,'esc',f,Math.round(k*q.esc/a.esc*1000)/1000,e);n++}
  return n};
+/** poses do puppet ao longo do tempo → chaves 'p:<parte>' (rotação relativa à mãe); partes com variantes ficam de fora */
+F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const r=fps/(frameRate||fps),{lista,mapa,vista}=R,rel=(i,v)=>{const q=lista[i];if(!q||!q.rast)return null;const a=q.rast(v),a0=q.rast(vista);if(a==null||a0==null)return null;let d=a-a0;if(q.pai!=null&&lista[q.pai]){const p=rel(q.pai,v);if(p!=null)d-=p}return((d+540)%360)-180};let n=0;
+ for(let i=0;i<lista.length;i++){const q=lista[i];if(q.variantes||!q.rast||!mapa.has(i))continue;const pt=o.partes[mapa.get(i)+1];if(!pt)continue;const ks=po.map(p=>({f:Math.round(p.f*r),d:rel(i,p.v)})).filter(k=>k.d!=null);if(!ks.some(k=>Math.abs(k.d)>.5))continue;
+  for(const k of ks){N.chave(o,'p:'+pt.id,k.f,Math.round(k.d*10)/10,'degrau');n++}}return n};
 /* ---------- ZIP (sem compressão) e exportação XFL/.fla ---------- */
 const T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 F.crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
@@ -73,18 +77,73 @@ F.exportar=(o,recursos,{largura=1280,altura=720,fps=24}={})=>{
  const doc=`<?xml version="1.0" encoding="UTF-8"?>\n<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/" width="${largura}" height="${altura}" frameRate="${fps}" xflVersion="2.97" currentTimeline="1"><media>${midia.map(([n])=>`<DOMBitmapItem name="${esc(n)}" href="${esc(n)}" allowSmoothing="true"/>`).join('')}</media><symbols>${[[sim],...extra].map(([n])=>`<Include href="${esc(n)}.xml"/>`).join('')}</symbols><timelines><DOMTimeline name="Cena 1"><layers><DOMLayer name="${esc(o.nome||'Puppet')}"><frames>${quadros}</frames></DOMLayer></layers></DOMTimeline></timelines></DOMDocument>`;
  const xfl=`<flash_profiles><flash_profile version="1.0" name="Default" current="true"><publish_properties/></flash_profile></flash_profiles>`;
  return{bytes:F.zipar([['mimetype','application/vnd.adobe.xfl'],['DOMDocument.xml',doc],['PublishSettings.xml',xfl],['LIBRARY/'+sim+'.xml',simXml],...extra.map(([n,x])=>['LIBRARY/'+n+'.xml',x]),...midia.map(([n,b])=>['LIBRARY/'+n,b]),['MobileSettings.xml','<?xml version="1.0"?><mobileSettings/>']]),partes:camadas.length,semImagem:vazias,midias:midia.length,simbolo:sim}};
-/* ---------- SWF (limitado): lê o cabeçalho e extrai as imagens embutidas; formas vetoriais e ActionScript NÃO são lidos ---------- */
+/* ---------- SWF: zlib e LZMA, imagens embutidas, formas vetoriais (→ SVG) e lista de exibição do 1º quadro. ActionScript nunca é lido nem executado. ---------- */
 const inflar=async(u8,fmt)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream(fmt||'deflate'))).arrayBuffer());
-F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u[1],u[2]);if(!/^[FCZ]WS$/.test(sig))throw Error('arquivo não é um .swf válido');if(sig==='ZWS')throw Error('.swf com compressão LZMA (Flash 13+) não é suportado; exporte como SWF zlib ou use o .fla');
- const ver=u[3];if(sig==='CWS')u=new Uint8Array([...u.subarray(0,8),...await inflar(u.subarray(8))]);if(u.length>80*2**20)throw Error('swf grande demais');
- const nb=u[8]>>3,rb=Math.ceil((5+nb*4)/8);let p=8+rb;const fps=u[p+1]+u[p]/256,qd=u[p+2]|u[p+3]<<8;p+=4;const dv=new DataView(u.buffer,u.byteOffset),info={versao:ver,fps,quadros:qd,formas:0,sprites:0,scripts:0,bitmaps:[],avisos:[]};
- let guard=0;while(p+2<=u.length&&guard++<200000){const h=dv.getUint16(p,true);p+=2;let t=h>>6,l=h&63;if(l===63){l=dv.getUint32(p,true);p+=4}const d=u.subarray(p,p+l);p+=l;if(t===0)break;
-  if([2,22,32,83].includes(t))info.formas++;else if(t===39)info.sprites++;else if(t===12||t===82||t===59)info.scripts++;
-  else if(t===21||t===35){let o=2;const id=d[0]|d[1]<<8;if(t===35)o=6;const j=d.subarray(o);let k=0;if(j[0]===0xFF&&j[1]===0xD9&&j[2]===0xFF&&j[3]===0xD8)k=4;else if(j[0]===0x89)k=0;/* jpeg com cabeçalho "erroneous" ou png */
-   const mime=j[k]===0x89?'image/png':'image/jpeg';info.bitmaps.push({id,blob:new Blob([j.subarray(k)],{type:mime})})}
+/** LZMA (decodificador próprio, domínio público/sem dependências). inp[pos..] = fluxo; props = 5 bytes; devolve outSize bytes */
+F.lzma=(inp,pos,props,outSize)=>{let d=props[0];const lc=d%9;d=(d/9)|0;const lp=d%5,pb=(d/5)|0,out=new Uint8Array(outSize),mk=n=>new Uint16Array(n).fill(1024);let op=0,range=0xFFFFFFFF,code=0;pos++;for(let i=0;i<4;i++)code=((code<<8)|inp[pos++])>>>0;
+ const isM=mk(192),isR=mk(12),g0=mk(12),g1=mk(12),g2=mk(12),r0l=mk(192),slot=mk(256),pdec=mk(115),al=mk(16),lit=mk(0x300<<(lc+lp)),mkL=()=>({ch:mk(2),lo:mk(128),mi:mk(128),hi:mk(256)}),LM=mkL(),LR=mkL();
+ const nor=()=>{if(range<0x1000000){range=(range<<8)>>>0;code=((code<<8)|inp[pos++])>>>0}};
+ const bit=(P,i)=>{const p=P[i],b=((range>>>11)*p)>>>0;let r;if(code<b){range=b;P[i]=p+((2048-p)>>5);r=0}else{range=(range-b)>>>0;code=(code-b)>>>0;P[i]=p-(p>>5);r=1}nor();return r};
+ const tree=(P,o,n)=>{let m=1;for(let i=0;i<n;i++)m=(m<<1)|bit(P,o+m);return m-(1<<n)},rtree=(P,o,n)=>{let m=1,s=0;for(let i=0;i<n;i++){const b=bit(P,o+m);m=(m<<1)|b;s|=b<<i}return s};
+ const direto=n=>{let r=0;for(let i=0;i<n;i++){range>>>=1;let b=0;if(code>=range){code=(code-range)>>>0;b=1}r=(r*2)+b;nor()}return r};
+ const len=(L,ps)=>{if(!bit(L.ch,0))return tree(L.lo,ps<<3,3);if(!bit(L.ch,1))return 8+tree(L.mi,ps<<3,3);return 16+tree(L.hi,0,8)};
+ let st=0,r0=0,r1=0,r2=0,r3=0;
+ while(op<outSize){const ps=op&((1<<pb)-1);
+  if(!bit(isM,(st<<4)+ps)){const pv=op?out[op-1]:0,base=0x300*(((op&((1<<lp)-1))<<lc)+(pv>>(8-lc)));let sy=1;
+   if(st>=7){let mb=out[op-r0-1];do{const m=(mb>>7)&1;mb<<=1;const b=bit(lit,base+((1+m)<<8)+sy);sy=(sy<<1)|b;if(m!==b)break}while(sy<0x100)}
+   while(sy<0x100)sy=(sy<<1)|bit(lit,base+sy);out[op++]=sy&255;st=st<4?0:st<10?st-3:st-6;continue}
+  let n;
+  if(bit(isR,st)){if(!bit(g0,st)){if(!bit(r0l,(st<<4)+ps)){st=st<7?9:11;out[op]=out[op-r0-1];op++;continue}}else{let x;if(!bit(g1,st))x=r1;else{if(!bit(g2,st))x=r2;else{x=r3;r3=r2}r2=r1}r1=r0;r0=x}n=len(LR,ps);st=st<7?8:11}
+  else{r3=r2;r2=r1;r1=r0;n=len(LM,ps);st=st<7?7:10;const sl=tree(slot,(n<4?n:3)<<6,6);
+   if(sl<4)r0=sl;else{const nb=(sl>>1)-1;let x=(2|(sl&1))*2**nb;if(sl<14)x+=rtree(pdec,x-sl,nb);else{x+=direto(nb-4)*16;x+=rtree(al,0,4)}r0=x;if(r0===0xFFFFFFFF)break}}
+  n+=2;if(r0>=op)throw Error('LZMA inválido');while(n-->0&&op<outSize){out[op]=out[op-r0-1];op++}}
+ return out};
+/* leitor de bits do SWF */
+const bits=(u,p0)=>{let p=p0,b=0,n=0;const o={u,get p(){return p},ler(k){let r=0;while(k-->0){if(!n){b=u[p++];n=8}n--;r=r*2+((b>>n)&1)}return r},sin(k){if(!k)return 0;const v=o.ler(k);return v>=2**(k-1)?v-2**k:v},alinhar(){n=0},u8(){o.alinhar();return u[p++]},u16(){o.alinhar();const v=u[p]|u[p+1]<<8;p+=2;return v},mat(){o.alinhar();const m=[1,0,0,1,0,0];if(o.ler(1)){const k=o.ler(5);m[0]=o.sin(k)/65536;m[3]=o.sin(k)/65536}if(o.ler(1)){const k=o.ler(5);m[1]=o.sin(k)/65536;m[2]=o.sin(k)/65536}const k=o.ler(5);m[4]=o.sin(k)/20;m[5]=o.sin(k)/20;o.alinhar();return[m[0],m[1],m[2],m[3],m[4],m[5]]},rgb(a){const r=o.u8(),g=o.u8(),bl=o.u8(),al=a?o.u8():255;return{c:'#'+[r,g,bl].map(x=>x.toString(16).padStart(2,'0')).join(''),a:al/255}}};return o};
+const estilos=(B,v)=>{const F0=[],L0=[];let n=B.u8();if(n===255&&v>=2)n=B.u16();
+ for(let i=0;i<n;i++){const t=B.u8();let f={c:'#888888',a:1};if(t===0)f=B.rgb(v>=3);else if(t>=0x10&&t<=0x13){B.mat();B.alinhar();if(v>=4&&t===0x13){}const sp=B.u8(),ng=sp&15;let pr=null;for(let g=0;g<ng;g++){B.u8();const c=B.rgb(v>=3);if(!pr)pr=c}if(t===0x13)B.u16();f=pr||f}else if(t>=0x40){B.u16();B.mat();f={c:'#888888',a:.6}}F0.push(f)}
+ n=B.u8();if(n===255&&v>=2)n=B.u16();
+ for(let i=0;i<n;i++){if(v>=4){const w=B.u16(),fl=B.u16();if(((fl>>4)&3)===2)B.u16();let c={c:'#000000',a:1};if(fl&8){const t=B.u8();if(t===0)c=B.rgb(true);else{if(t<=0x13){B.mat();B.alinhar();const ng=B.u8()&15;let pr=null;for(let g=0;g<ng;g++){B.u8();const c2=B.rgb(true);if(!pr)pr=c2}if(t===0x13)B.u16();c=pr||c}else{B.u16();B.mat()}}}else c=B.rgb(true);L0.push({w:w/20,...c})}else{const w=B.u16(),c=B.rgb(v>=3);L0.push({w:w/20,...c})}}
+ return[F0,L0]};
+/** DefineShape (v1..4) → fragmento SVG em px (sem <svg>); '' se vazio */
+F.formaSWF=(d,v)=>{const B=bits(d,2);{const nb=B.ler(5);for(let i=0;i<4;i++)B.sin(nb);B.alinhar();if(v>=4){const n2=B.ler(5);for(let i=0;i<4;i++)B.sin(n2);B.alinhar();B.u8()}}
+ let[F0,L0]=estilos(B,v),set=0;const seg=[],tabF=new Map(),tabL=new Map(),reg=()=>{F0.forEach((f,i)=>tabF.set(set+':'+(i+1),f));L0.forEach((l,i)=>tabL.set(set+':'+(i+1),l))},K=i=>i?set+':'+i:null;reg();
+ let fb=B.ler(4),lb=B.ler(4),x=0,y=0,f0=0,f1=0,ln=0;
+ for(let g=0;g<400000;g++){if(B.ler(1)){const reto=B.ler(1),nb=B.ler(4)+2;let nx,ny,c=null;if(reto){if(B.ler(1)){nx=x+B.sin(nb);ny=y+B.sin(nb)}else if(B.ler(1)){nx=x;ny=y+B.sin(nb)}else{nx=x+B.sin(nb);ny=y}}else{const cx=x+B.sin(nb),cy=y+B.sin(nb);nx=cx+B.sin(nb);ny=cy+B.sin(nb);c=[cx,cy]}
+   seg.push({x0:x,y0:y,x1:nx,y1:ny,c,f0:K(f0),f1:K(f1),l:K(ln)});x=nx;y=ny}
+  else{const fl=B.ler(5);if(!fl)break;if(fl&1){const nb=B.ler(5);x=B.sin(nb);y=B.sin(nb)}if(fl&2)f0=B.ler(fb);if(fl&4)f1=B.ler(fb);if(fl&8)ln=B.ler(lb);
+   if((fl&16)&&v>=2){B.alinhar();[F0,L0]=estilos(B,v);set++;reg();fb=B.ler(4);lb=B.ler(4);f0=f1=ln=0}}}
+ const n=t=>Math.round(t/20*100)/100,pt=(X,Y)=>n(X)+' '+n(Y),cad=(es)=>{const por=new Map();es.forEach((e,i)=>{const k=e.x0+','+e.y0;(por.get(k)||por.set(k,[]).get(k)).push(i)});const usado=new Set();let dd='';
+  for(let i=0;i<es.length;i++){if(usado.has(i))continue;usado.add(i);let e=es[i];dd+='M'+pt(e.x0,e.y0);const ini=e.x0+','+e.y0;for(;;){dd+=e.c?'Q'+pt(e.c[0],e.c[1])+' '+pt(e.x1,e.y1):'L'+pt(e.x1,e.y1);const k=e.x1+','+e.y1;if(k===ini){dd+='Z';break}const prox=(por.get(k)||[]).find(j=>!usado.has(j));if(prox==null)break;usado.add(prox);e=es[prox]}}return dd};
+ const inv=e=>({x0:e.x1,y0:e.y1,x1:e.x0,y1:e.y0,c:e.c}),fs=new Map(),ls=new Map();
+ for(const s of seg){if(s.f1)(fs.get(s.f1)||fs.set(s.f1,[]).get(s.f1)).push(s);if(s.f0)(fs.get(s.f0)||fs.set(s.f0,[]).get(s.f0)).push(inv(s));if(s.l)(ls.get(s.l)||ls.set(s.l,[]).get(s.l)).push(s)}
+ const ord=m=>[...m.keys()].sort((a,b)=>{const[p,q]=a.split(':').map(Number),[r,t]=b.split(':').map(Number);return p-r||q-t});let o='';
+ /* f0 e f1 usam o mesmo conjunto: as arestas invertidas perdem as chaves, mas já foram agrupadas acima */
+ for(const k of ord(fs)){const st=tabF.get(k)||{c:'#888888',a:1};o+=`<path d="${cad(fs.get(k))}" fill="${st.c}"${st.a<1?` fill-opacity="${st.a}"`:''} fill-rule="evenodd"/>`}
+ for(const k of ord(ls)){const st=tabL.get(k)||{w:1,c:'#000000',a:1};o+=`<path d="${cad(ls.get(k))}" fill="none" stroke="${st.c}" stroke-width="${Math.max(st.w,.5)}" stroke-linecap="round" stroke-linejoin="round"${st.a<1?` stroke-opacity="${st.a}"`:''}/>`}
+ return o};
+F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u[1],u[2]);if(!/^[FCZ]WS$/.test(sig))throw Error('arquivo não é um .swf válido');const ver=u[3],tam=new DataView(u.buffer,u.byteOffset).getUint32(4,true);if(tam>200*2**20)throw Error('swf grande demais');
+ if(sig==='CWS')u=new Uint8Array([...u.subarray(0,8),...await inflar(u.subarray(8))]);
+ else if(sig==='ZWS'){if(tam<9)throw Error('swf inválido');const dv=new DataView(u.buffer,u.byteOffset);void dv;const props=u.subarray(12,17),corpo=F.lzma(u,17,props,tam-8);u=new Uint8Array(tam);u.set(buf.slice?new Uint8Array(buf).subarray(0,8):[],0);u.set(corpo,8)}
+ const B0=bits(u,8),nb=B0.ler(5),r=[0,0,0,0].map(()=>B0.sin(nb));let p=8+Math.ceil((5+nb*4)/8);const fps=u[p+1]+u[p]/256,qd=u[p+2]|u[p+3]<<8;p+=4;
+ const info={versao:ver,fps,quadros:qd,larg:(r[1]-r[0])/20,alt:(r[3]-r[2])/20,formas:0,sprites:0,scripts:0,bitmaps:[],shapes:new Map(),sprs:new Map(),disp:new Map(),avisos:[]};
+ const dv=new DataView(u.buffer,u.byteOffset);let guard=0;
+ const corre=async(p,fim,ctx,topo)=>{let q1=true;while(p+2<=fim&&guard++<400000){const h=dv.getUint16(p,true);p+=2;const t=h>>6;let l=h&63;if(l===63){l=dv.getUint32(p,true);p+=4}const d=u.subarray(p,p+l);p+=l;if(t===0)break;
+  if(t===1){q1=false;continue}
+  if([2,22,32,83].includes(t)){info.formas++;const v=t===2?1:t===22?2:t===32?3:4;try{info.shapes.set(d[0]|d[1]<<8,F.formaSWF(d,v))}catch(e){info.avisos.push('forma '+(d[0]|d[1]<<8)+' ilegível')}}
+  else if(t===39&&topo){info.sprites++;const id=d[0]|d[1]<<8,c2={disp:new Map()};await corre(p-l+4,p,c2,false);info.sprs.set(id,c2.disp)}
+  else if((t===26||t===70)&&q1){const B=bits(d,0),f=B.u8();let f2=0;if(t===70)f2=B.u8();const dep=B.u16();if(t===70&&((f2&8)||((f2&16)&&(f&2)))){while(d[B.p]!==0&&B.p<d.length)B.u8();B.u8()}
+   const it=ctx.disp.get(dep)||{id:null,m:[1,0,0,1,0,0]};if(f&2)it.id=B.u16();if(f&4)it.m=B.mat();ctx.disp.set(dep,it)}
+  else if(t===12||t===82||t===59)info.scripts++;
+  else if(t===21||t===35){let o=2;const id=d[0]|d[1]<<8;if(t===35)o=6;const j=d.subarray(o);let k=0;if(j[0]===0xFF&&j[1]===0xD9&&j[2]===0xFF&&j[3]===0xD8)k=4;const mime=j[k]===0x89?'image/png':'image/jpeg';info.bitmaps.push({id,blob:new Blob([j.subarray(k)],{type:mime})})}
   else if(t===20||t===36){const id=d[0]|d[1]<<8,fm=d[2],w=d[3]|d[4]<<8,h2=d[5]|d[6]<<8;if(w*h2>16e6)continue;let o=7,cn=0;if(fm===3){cn=d[7]+1;o=8}if(fm!==3&&fm!==5)continue;try{const z=await inflar(d.subarray(o)),cv=document.createElement('canvas');cv.width=w;cv.height=h2;const cx=cv.getContext('2d'),im=cx.createImageData(w,h2),a=t===36;
     if(fm===3){const st=Math.ceil(w/4)*4,pl=a?4:3;for(let y=0;y<h2;y++)for(let x=0;x<w;x++){const q=z[cn*pl+y*st+x]*pl,r=(y*w+x)*4;im.data[r]=z[q];im.data[r+1]=z[q+1];im.data[r+2]=z[q+2];im.data[r+3]=a?z[q+3]:255}}
-    else for(let i=0;i<w*h2;i++){const A=a?z[i*4]:255,r=i*4,q=i*4;let R=z[q+1],G=z[q+2],B=z[q+3];if(a&&A&&A<255){R=Math.min(255,R*255/A);G=Math.min(255,G*255/A);B=Math.min(255,B*255/A)}im.data[r]=R;im.data[r+1]=G;im.data[r+2]=B;im.data[r+3]=A}
-    cx.putImageData(im,0,0);info.bitmaps.push({id,canvas:cv})}catch(e){info.avisos.push('imagem '+id+' ilegível')}}}
- if(info.formas)info.avisos.push(info.formas+' forma(s) vetorial(is) não convertida(s)');if(info.bitmaps.some(b=>b.blob))info.avisos.push('transparência de JPEG+alfa não aplicada');if(info.scripts)info.avisos.push('ActionScript ignorado (nunca é executado)');return info};
+    else for(let i=0;i<w*h2;i++){const A=a?z[i*4]:255,q=i*4;let R=z[q+1],G=z[q+2],Bl=z[q+3];if(a&&A&&A<255){R=Math.min(255,R*255/A);G=Math.min(255,G*255/A);Bl=Math.min(255,Bl*255/A)}im.data[q]=R;im.data[q+1]=G;im.data[q+2]=Bl;im.data[q+3]=A}
+    cx.putImageData(im,0,0);info.bitmaps.push({id,canvas:cv})}catch(e){info.avisos.push('imagem '+id+' ilegível')}}}};
+ await corre(p,u.length,{disp:info.disp},true);
+ /* camadas do 1º quadro, com sprites abertos: [{nome,svg(fragmento),m}] */
+ info.camadas=[];const abrir=(disp,M,pre,prof)=>{for(const dep of [...disp.keys()].sort((a,b)=>a-b)){const it=disp.get(dep);if(it.id==null)continue;const m=F.mult(M,it.m),nome=pre+'camada '+dep;if(info.shapes.has(it.id)){if(info.shapes.get(it.id))info.camadas.push({nome,svg:info.shapes.get(it.id),m})}else if(info.sprs.has(it.id)&&prof<8)abrir(info.sprs.get(it.id),m,nome+' ► ',prof+1)}};
+ abrir(info.disp,[1,0,0,1,0,0],'',0);
+ if(info.formas&&!info.camadas.length)info.avisos.push('formas definidas mas não exibidas no 1º quadro');
+ if(info.bitmaps.some(b=>b.blob))info.avisos.push('transparência de JPEG+alfa não aplicada');if(info.scripts)info.avisos.push('ActionScript ignorado (nunca é executado)');return info};
 })();
