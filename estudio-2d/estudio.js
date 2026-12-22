@@ -18,11 +18,13 @@ const refaz=()=>{if(!refazer.length)return;pilha.push(foto());voltarA(refazer.po
 /* ---------- desenho ---------- */
 const palco=$('palco'),ctx=palco.getContext('2d');
 const imagem=id=>{if(!id||!P.recursos[id])return null;let i=imgs.get(id);if(!i){i=new Image();i.onload=()=>desenhar();i.src=P.recursos[id];imgs.set(id,i)}return i.complete&&i.naturalWidth?i:null};
+N.imagemDe=imagem;
 function desenharObjeto(c,o,e){c.save();c.translate(e.x,e.y);c.rotate(e.rot*D);c.scale(e.esc*(e.esp<0?-1:1),e.esc);c.globalAlpha*=Math.max(0,Math.min(1,e.opac));
  if(o.tipo==='forma'){const s=o.forma;c.fillStyle=s.cor;c.beginPath();if(s.tipo==='elipse')c.ellipse(0,0,s.w/2,s.h/2,0,0,7);else c.rect(-s.w/2,-s.h/2,s.w,s.h);c.fill();if(s.borda){c.lineWidth=s.borda;c.strokeStyle=s.corBorda||'#000';c.stroke()}}
  else if(o.tipo==='texto'){const s=o.texto;c.fillStyle=s.cor;c.font=`600 ${s.tam}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';s.t.split('\n').forEach((l,i,a)=>c.fillText(l,0,(i-(a.length-1)/2)*s.tam*1.15))}
  else if(o.tipo==='imagem'){const i=imagem(o.img.rec);if(i)c.drawImage(i,-o.img.w/2,-o.img.h/2,o.img.w,o.img.h);else{c.strokeStyle='#888';c.strokeRect(-o.img.w/2,-o.img.h/2,o.img.w,o.img.h)}}
  else if(o.tipo==='traco'){const s=o.traco,p=s.pts;c.strokeStyle=s.cor;c.lineWidth=s.esp;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2){const mx=(p[i-2]+p[i])/2,my=(p[i-1]+p[i+1])/2;c.quadraticCurveTo(p[i-2],p[i-1],mx,my)}if(p.length>2)c.lineTo(p[p.length-2],p[p.length-1]);else c.lineTo(p[0]+.1,p[1]);c.stroke()}
+ else if(o.tipo==='caminho'){if(N.desenharCaminho)N.desenharCaminho(c,o,e)}
  else if(o.tipo==='boneco'){const M=N.locais(o,e);for(const p of[...o.partes].sort((a,b)=>a.z-b.z)){const m=M[p.id],d=p.desenho;c.save();c.translate(m.x,m.y);c.rotate(m.a);if(m.s!==1)c.scale(m.s,m.s);if(m.al!==1)c.globalAlpha*=Math.max(0,Math.min(1,m.al));
    if(N.desenharParte&&N.desenharParte(c,p,d,e)){}else if(d.tipo==='imagem'){const i=imagem(d.rec);if(i)c.drawImage(i,d.ix??0,d.iy??-(d.w/2),d.iw??p.comp,d.ih??d.w)}
    else if(d.tipo==='circulo'){c.fillStyle=d.cor;c.beginPath();c.arc(p.comp/2,0,d.w/2,0,7);c.fill()}
@@ -33,14 +35,16 @@ function desenharObjeto(c,o,e){c.save();c.translate(e.x,e.y);c.rotate(e.rot*D);c
  if(e.levita>0&&N.desenharLevitacao)N.desenharLevitacao(c,caixaLocal(o,e),e.levita,o.levitaCor||'#ffb347',e.f||0,o.id);
  c.restore()}
 function desenharCena(c,cn,q,{guias=false}={}){c.save();c.fillStyle=cn.fundo;c.fillRect(0,0,P.largura,P.altura);if(N.aplicarCamera&&(!guias||tocando||window.__verCamera))N.aplicarCamera(c,cn,q,P.largura,P.altura);
- if(guias&&$('cebola').checked){for(const[d,cor]of[[-3,'#e0503a'],[3,'#2f7fe0']]){if(q+d<0)continue;c.globalAlpha=.22;for(const o of cn.objetos)desenharObjeto(c,o,N.estado(o,q+d));c.globalAlpha=1}}
+ if(guias&&N.cebolaPro&&N.cebola.ativo&&N.cebolaPro(c,cn,q,desenharObjeto,P.largura,P.altura)){}else if(guias&&$('cebola').checked){for(const[d,cor]of[[-3,'#e0503a'],[3,'#2f7fe0']]){if(q+d<0)continue;c.globalAlpha=.22;for(const o of cn.objetos)desenharObjeto(c,o,N.estado(o,q+d));c.globalAlpha=1}}
  for(const o of cn.objetos){const pr=N.antesObjeto?N.antesObjeto(c,o,cn,q):0;if(pr!==2)desenharObjeto(c,o,N.estado(o,q));if(pr===1)c.restore()}c.restore();if(N.posCena)N.posCena(c,cn,q,P.largura,P.altura)}
 /** Caixa do objeto no espaço dele. */
 function caixaLocal(o,e){if(o.tipo==='forma')return[-o.forma.w/2,-o.forma.h/2,o.forma.w,o.forma.h];if(o.tipo==='imagem')return[-o.img.w/2,-o.img.h/2,o.img.w,o.img.h];
  if(o.tipo==='texto'){ctx.font=`600 ${o.texto.tam}px system-ui`;const l=o.texto.t.split('\n'),w=Math.max(...l.map(x=>ctx.measureText(x).width));return[-w/2,-l.length*o.texto.tam*.6,w,l.length*o.texto.tam*1.2]}
+ if(o.tipo==='caminho'&&N.caixaCaminho)return N.caixaCaminho(o.caminho);
  let xs=[],ys=[];if(o.tipo==='traco'){const p=o.traco.pts;for(let i=0;i<p.length;i+=2){xs.push(p[i]);ys.push(p[i+1])}const m=o.traco.esp/2;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m]}
  const M=N.locais(o,e);for(const k in M){xs.push(M[k].x,M[k].fx);ys.push(M[k].y,M[k].fy)}return[Math.min(...xs)-30,Math.min(...ys)-30,Math.max(...xs)-Math.min(...xs)+60,Math.max(...ys)-Math.min(...ys)+60]}
-function desenhar(){desenharCena(ctx,cena(),f,{guias:true});const o=obj();if(o&&!tocando){const e=N.estado(o,f),[x,y,w,h]=caixaLocal(o,e);ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot*D);ctx.scale(e.esc*(e.esp<0?-1:1),e.esc);const k=1/Math.max(.05,e.esc);
+function desenhar(){const t0=performance.now();desenhar0();N.medir&&N.medir(performance.now()-t0)}
+function desenhar0(){desenharCena(ctx,cena(),f,{guias:true});const o=obj();if(o&&!tocando){const e=N.estado(o,f),[x,y,w,h]=caixaLocal(o,e);ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot*D);ctx.scale(e.esc*(e.esp<0?-1:1),e.esc);const k=1/Math.max(.05,e.esc);
   ctx.strokeStyle='#ffb84d';ctx.lineWidth=1.5*k;ctx.setLineDash([6*k,4*k]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
   if(o.tipo==='boneco'){const M=N.locais(o,e);for(const p of o.partes){const m=M[p.id],ik=N.cadeiaIK(o,p.id);ctx.fillStyle=p.id===parteSel?'#ffb84d':'#5fd3c6';ctx.beginPath();ctx.arc(m.x,m.y,4*k,0,7);ctx.fill();if(ik&&ik.ponta){ctx.strokeStyle='#ff8080';ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(m.fx,m.fy,9*k,0,7);ctx.stroke()}}}
   ctx.restore()}
@@ -97,9 +101,9 @@ $('tlZoom').oninput=$('tlRolo').oninput=desenharTL;
 
 /* ---------- tocar ---------- */
 let audioEl=null,t0=0,f0=0;
-function tocar(){if(tocando)return parar();tocando=true;$('bPlay').textContent='⏸';if(f>=cena().duracao-1)f=0;t0=performance.now();f0=f;const a=cena().audio&&P.recursos[cena().audio];if(a){audioEl=new Audio(a);audioEl.currentTime=f/fps();audioEl.play().catch(()=>{})}requestAnimationFrame(passo)}
+function tocar(){if(tocando)return parar();tocando=true;$('bPlay').textContent='⏸';if(f>=cena().duracao-1)f=0;t0=performance.now();f0=f;const a=cena().audio&&P.recursos[cena().audio];if(a){audioEl=new Audio(a);audioEl.currentTime=f/fps();audioEl.play().catch(()=>{})}window.__aoTocar&&window.__aoTocar(f/fps());requestAnimationFrame(passo)}
 function passo(t){if(!tocando)return;let q=f0+Math.floor((t-t0)/1000*fps());if(q>=cena().duracao){if($('laco').checked){f0=0;t0=t;q=0;if(audioEl){audioEl.currentTime=0;audioEl.play().catch(()=>{})}}else{f=cena().duracao-1;parar();return}}if(q!==f){f=q;desenhar()}requestAnimationFrame(passo)}
-function parar(){tocando=false;$('bPlay').textContent='▶';if(audioEl){audioEl.pause();audioEl=null}desenhar()}
+function parar(){tocando=false;window.__aoParar&&window.__aoParar();$('bPlay').textContent='▶';if(audioEl){audioEl.pause();audioEl=null}desenhar()}
 const irPara=q=>{if(tocando)parar();f=Math.max(0,q);painel();desenhar()};
 
 /* ---------- painel ---------- */
@@ -230,5 +234,5 @@ $('bAjuda').onclick=()=>caixa([el('h3','Como usar'),...['☺ adiciona um boneco 
 function tudo(){painel();ajustarPalco()}
 (async()=>{try{const a=await bdLer('auto');if(a&&a.texto){P=N.abrir(a.texto);setTimeout(()=>aviso('Seu trabalho foi recuperado (salvo às '+new Date(a.quando).toLocaleTimeString().slice(0,5)+'). Para começar outro, use Novo.',5000),300)}}catch(e){$('salvoEm').textContent='Salvamento automático indisponível neste navegador: use Salvar'}
  if(!P.cenas[0].objetos.length&&!P.poses.length){const o=N.pessoa('Ana');o.base.x=P.largura*.35;o.base.y=P.altura-N.alturaPerna-40;P.cenas[0].objetos.push(o);sel=o.id}tudo()})();
-window.__estudio={get P(){return P},get f(){return f},get sel(){return sel},set sel(v){sel=v;parteSel=null;painel();desenhar()},irPara,desenhar,desenharCena,cena,obj,novo,guardar,painel,aviso,caixa,el,botao,recurso,carregarImg,fps,analisarAudio};
+window.__estudio={get P(){return P},get f(){return f},get sel(){return sel},get tocando(){return tocando},get duracao(){return cena().duracao},set sel(v){sel=v;parteSel=null;painel();desenhar()},irPara,desenhar,desenharCena,cena,obj,novo,guardar,painel,aviso,caixa,el,botao,recurso,carregarImg,fps,analisarAudio};
 })();
