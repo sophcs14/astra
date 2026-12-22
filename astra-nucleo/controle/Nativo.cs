@@ -20,6 +20,14 @@ public static class AstraNativo {
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Point p);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr h, bool alt);
+  [DllImport("user32.dll", EntryPoint="GetWindowThreadProcessId")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+  [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  /// <summary>Tecla direto na fila da janela (sem foco). So para a janela autorizada.</summary>
+  public static void TeclaJanela(IntPtr h, int vk, int ms) { uint sc = MapVirtualKey((uint)vk, 0); PostMessage(h, 0x0100, (IntPtr)vk, (IntPtr)(1 | (sc << 16))); Thread.Sleep(ms); PostMessage(h, 0x0101, (IntPtr)vk, (IntPtr)(1 | (sc << 16) | (3u << 30))); }
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint f);
   [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] i, int sz);
@@ -37,7 +45,15 @@ public static class AstraNativo {
   public static bool Frente(IntPtr h) {
     if (IsIconic(h)) ShowWindow(h, 9);
     keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); // ALT libera a troca de janela
-    SetForegroundWindow(h); Thread.Sleep(150);
+    for (int i = 0; i < 6; i++) {   // o Windows recusa trocar a janela de primeiro plano quando outro app esta em foco: tenta ALT, depois prende a fila de entrada da janela da frente
+      SetForegroundWindow(h); Thread.Sleep(120); if (GetForegroundWindow() == h) return true;
+      uint eu = GetCurrentThreadId(), dela = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+      if (dela != 0 && dela != eu) { AttachThreadInput(eu, dela, true); BringWindowToTop(h); SetForegroundWindow(h); AttachThreadInput(eu, dela, false); }
+      else SwitchToThisWindow(h, true);
+      if (i >= 2 && GetForegroundWindow() != h) { ShowWindow(h, 6); Thread.Sleep(80); ShowWindow(h, 9); SetForegroundWindow(h); }   // minimizar e restaurar: o Windows entrega o foco
+      Thread.Sleep(150); if (GetForegroundWindow() == h) return true;
+      keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+    }
     return GetForegroundWindow() == h;
   }
 
@@ -65,8 +81,11 @@ public static class AstraNativo {
     double m = soma / n; return new double[] { m, 100.0 * escuros / n, Math.Sqrt(Math.Max(0, soma2 / n - m * m)) };
   }
 
+  [DllImport("user32.dll")] static extern uint MapVirtualKey(uint c, uint t);
+  // Jogos com GLFW/DirectInput (Minecraft) leem o scancode; manda os dois.
   public static void Tecla(ushort vk, bool solta) {
-    var i = new INPUT[1]; i[0].type = 1; i[0].u.k.vk = vk; i[0].u.k.flags = solta ? 2u : 0u;
+    var i = new INPUT[1]; i[0].type = 1; i[0].u.k.vk = vk; i[0].u.k.scan = (ushort)MapVirtualKey(vk, 0);
+    uint ext = (vk >= 0x21 && vk <= 0x28) ? 1u : 0u; i[0].u.k.flags = (solta ? 2u : 0u) | 8u | ext;
     SendInput(1, i, Marshal.SizeOf(typeof(INPUT))); }
   public static void Texto(string s) {
     foreach (char ch in s) { var i = new INPUT[2];

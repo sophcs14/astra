@@ -32,6 +32,26 @@ async function trocar(){a?.parar();p=P.find(x=>x.id===$('proj').value)||P[0];if(
 $('proj').onchange=()=>trocar().catch(e=>st(e.message));
 fazer('npCriar',async()=>{const nome=$('npNome').value.trim();if(!nome)return st('Escreva o nome do jogo.');st('Criando o projeto…');const r=await api('projeto',{nome,tipo:$('npTipo').value});$('npNome').value='';
  st('Projeto criado em '+r.pasta+'. Criando a cópia de trabalho…');await api('area',{p:r.id});await carregar(r.id);st('Pronto: '+nome+' criado, com cópia de trabalho. Teste o jogo e descreva a ideia em DOCUMENTO.md.')});
+/* ---------- gerenciar projetos: renomear, duplicar, excluir (lixeira), importar, Melhorar a Astra ---------- */
+const gpNome=()=>{$('gpNome').textContent=p?p.nome+' ('+p.tipo+')':'';$('gpExcluir').disabled=$('gpDuplicar').disabled=!p||p.tipo==='astra';if(p?.tipo==='mod')$('gpDuplicar').disabled=true;$('cTestes').hidden=p?.tipo!=='astra'};
+$('proj').addEventListener('change',()=>setTimeout(gpNome,50));
+fazer('gpRenomear',async()=>{const n=prompt('Novo nome para "'+p.nome+'":',p.nome);if(!n||n.trim()===p.nome)return;await api('projeto/renomear',{p:p.id,nome:n.trim()});await carregar(p.id);gpNome();st('Renomeado para '+n.trim()+'.')});
+fazer('gpDuplicar',async()=>{const n=prompt('Nome da cópia:',p.nome+' (cópia)');if(!n)return;st('Duplicando a pasta…');const r=await api('projeto/duplicar',{p:p.id,nome:n.trim()});await carregar(r.id);gpNome();st('Duplicado em '+r.pasta+'.')});
+fazer('gpExcluir',async()=>{const n=prompt('Excluir "'+p.nome+'"? Ele vai para a lixeira da Astra e pode ser recuperado.\nPara confirmar, escreva o nome exato:');if(n==null)return;if(n.trim()!==p.nome)return st('Nome diferente; nada foi excluído.');const r=await api('projeto/excluir',{p:p.id,confirmar:p.nome});await carregar();gpNome();st('Excluído. '+(r.pastaMovida?'A pasta foi para a lixeira.':'A pasta original ficou onde estava; só saiu da lista.')+' Recupere em Lixeira.')});
+fazer('impOk',async()=>{const pasta=$('impPasta').value.trim().replace(/^"|"$/g,'');if(!pasta)return st('Escreva o caminho da pasta.');const nome=prompt('Nome do projeto:',pasta.split(/[\\/]/).filter(Boolean).pop());if(!nome)return;const r=await api('projeto/importar',{pasta,tipo:$('impTipo').value,nome:nome.trim()});$('impPasta').value='';await carregar(r.id);gpNome();st('Importado. A pasta original não foi alterada; crie a cópia de trabalho em Alterações para a Astra mexer.')});
+fazer('gpAstra',async()=>{const r=await api('projeto/astra',{});await carregar('astra');if(!p.area){st('Criando a cópia do código da Astra…');await api('area',{p:'astra'});await carregar('astra')}gpNome();st('Melhorar a Astra: a IA muda só a cópia (.js/.html/.css). Rode "Testes da cópia" em Alterações e só depois Revisar e aplicar (com backup e desfazer).')});
+fazer('gpLixeira',async()=>{const l=(await api('lixeira')).itens;$('lxLista').replaceChildren(...(l.length?l.map(x=>{const d=el('div',null,'lin');d.append(el('span',x.nome+' ('+x.tipo+') — excluído em '+String(x.quando).replace('T',' ')),Object.assign(el('button','Recuperar'),{onclick:async()=>{try{const r=await api('projeto/recuperar',{item:x.item});await carregar(r.id);gpNome();$('lxLista').replaceChildren();st('Recuperado: '+x.nome+'.')}catch(e){st('Não deu certo: '+e.message)}}}));return d}):[el('p','A lixeira está vazia.','s')]))});
+fazer('cTestes',async()=>{st('Conferindo a cópia da Astra: carregando o núcleo e a interface da cópia…');const quadro=async(url,pronto,max)=>{const f=document.createElement('iframe');f.style.display='none';f.src=url+'?'+Date.now();const erros=[];document.body.append(f);
+  f.addEventListener('load',()=>{try{f.contentWindow.addEventListener('error',e=>erros.push(e.message))}catch{}});let r=null;for(let i=0;i<max*2&&r==null;i++){await new Promise(z=>setTimeout(z,500));try{r=pronto(f.contentWindow,f.contentDocument)}catch(e){}}f.remove();return{r,erros}};
+ const L=[];/* 1) núcleo: cada arquivo .js da cópia precisa carregar (erro de sintaxe deixa o objeto dele faltando) */
+ const n=await quadro('/astra-copia/testes.html',(w)=>w.AstraNucleo&&w.AstraNucleo.Forja&&w.AstraNucleo.Ollama&&w.AstraPainel?{ok:1}:null,15);L.push((n.r?'ok     ':'FALHOU ')+'núcleo da cópia carrega (nucleo.js, forja.js, executor.js, painel.js)');
+ /* 2) interface: app.html + app.js da cópia montam a lista de projetos */
+ const a=await quadro('/astra-copia/app.html',(w,d)=>d.getElementById('proj')?.options.length?{ok:1}:null,20);L.push((a.r?'ok     ':'FALHOU ')+'interface da cópia abre e lista os projetos (app.html, app.js)');
+ /* 3) bateria completa (testes.js), até 3 minutos; os testes que dependem do projeto de brinquedo só passam quando ele existe */
+ const t=n.r&&a.r?await quadro('/astra-copia/testes.html',(w)=>w.resultado||null,180):{r:null,pulou:1};L.push(t.pulou?'pulei  bateria testes.js (a cópia nem carrega)':t.r?((t.r.falhas?'FALHOU ':'ok     ')+'bateria testes.js: '+(t.r.total-t.r.falhas)+' de '+t.r.total):'aviso  bateria testes.js não terminou em 3 min (precisa do projeto de brinquedo "brinq"); valeu só a conferência de carga');
+ const errs=[...n.erros,...a.erros];if(errs.length)L.push('erros de script: '+errs.slice(0,5).join(' | '));const ok=n.r&&a.r&&!errs.length&&!(t.r&&t.r.falhas);$('cTestesOut').textContent=L.join('\n');
+ st(ok?'Cópia conferida: pode revisar e aplicar (com backup e desfazer).':'A cópia tem problemas: não aplique antes de corrigir.')});
+setTimeout(gpNome,800);
 
 /* ---------- economia e memória ---------- */
 function pintar(){if(!a)return;const r=a.economia.resumo();$('eco').textContent=`${p.nome}: ${num(r.tokensLocais)} tokens da IA local, ${num(r.tokensExternos)} externos; ~${num(r.evitados)} evitados e ${num(r.recortados)} poupados por enviar só trechos. Tarefas feitas aqui: ${r.regra} sem IA, ${r.reuso} reaproveitadas, ${r.local} com IA local.`;
@@ -129,10 +149,27 @@ async function ctlVer(){clearTimeout(ctlT);if(!$('v-controle').classList.contain
  ctlT=setTimeout(ctlVer,2000)}
 const ctlB=(id,f)=>$(id).onclick=async()=>{try{const r=await f();if(r&&r.texto)st(r.texto.split('\n').filter(Boolean).pop());ctlVer()}catch(e){st('Não deu certo: '+e.message)}};
 ctlB('cEmerg',()=>ctl('parar'));ctlB('cLiberar',()=>ctl('liberar'));ctlB('cRev',()=>ctl('revogar'));
-ctlB('cAut',()=>ctl('autorizar',{apps:[['cpG','godot'],['cpM','minecraft'],['cpR','roblox']].filter(x=>$(x[0]).checked).map(x=>x[1]),minutos:+$('cpMin').value,entrada:$('cpE').checked}));
+ctlB('cAut',()=>ctl('autorizar',{apps:[['cpG','godot'],['cpM','minecraft'],['cpR','roblox']].filter(x=>$(x[0]).checked).flatMap(x=>x[1]==='minecraft'?['minecraft','modrinth']:[x[1]]),minutos:+$('cpMin').value,entrada:$('cpE').checked}));
 ctlB('cJogar',()=>ctl('jogar-teste',{p:p.id}));ctlB('cCiclo',()=>ctl('ciclo',{p:p.id,ia:true}));ctlB('cAbrir',()=>ctl('abrir',{p:p.id}));
 ctlB('cTela',()=>ctl('tela',{app:p&&p.tipo==='roblox'?'roblox':'godot'}));ctlB('cVisao',()=>ctl('visao',{app:p&&p.tipo==='roblox'?'roblox':'godot'}));ctlB('cMine',()=>ctl('abrir-minecraft'));
 async function sistema(){try{const[r,m,c]=await Promise.all([recursos(),modelo.modelos().catch(()=>[]),modelo.carregados().catch(()=>[])]);$('sis').textContent=`RAM livre: ${gb(r.ramLivre)} de ${gb(r.ramTotal)}\nMemória de vídeo: ${gb(r.vramTotal)}\n`+(r.jogo?'Há um Java aberto (Minecraft ou compilação): IA local e compilação esperam.\n':'')+(m.length?'Modelos de IA local: '+m.map(x=>x.nome+' ('+gb(x.bytes)+')').join(', ')+'\nCarregado agora: '+(c.join(', ')||'nenhum'):'IA local fechada (o atalho Astra a abre junto).')+'\n\nOutros gráficos e histórico de desempenho: Central › Monitor.'}catch(e){$('sis').textContent='Sem contato com o servidor: '+e.message}}
 async function saude(){if($('v-config').classList.contains('on'))sistema();if(document.hidden)return;try{const[r,m,c]=await Promise.all([recursos(),modelo.modelos(),modelo.carregados()]);$('rec').textContent=`RAM livre ${gb(r.ramLivre)} de ${gb(r.ramTotal)}. `+(m.length?'IA local: '+(c.join(', ')||'pronta, nenhum modelo carregado')+'.':'IA local fechada: buscar, testar e jogar funcionam sem ela.')}catch(e){$('rec').textContent='Sem contato com o servidor: '+e.message}}
 (async()=>{try{await carregar()}catch(e){st('Não abriu: '+e.message)}saude();setInterval(saude,15000)})();
 })();
+
+/* ---------- imagem anexada ao chat: interpretada só pela IA local de visão (gemma3:4b), nada sai do aparelho ---------- */
+(()=>{const $=id=>document.getElementById(id),modelo=new window.AstraNucleo.Ollama();let img=null;const VISAO=['gemma3:4b','llava','qwen2.5vl','minicpm-v'];
+ $('anexar').onclick=()=>$('anexo').click();
+ $('anexo').onchange=async()=>{const f=$('anexo').files[0];$('anexo').value='';if(!f)return;if(f.size>8e6){$('anexoNome').textContent='imagem grande demais (máx. 8 MB)';return}
+  const url=await new Promise(r=>{const l=new FileReader();l.onload=()=>r(l.result);l.readAsDataURL(f)});
+  /* reduz para no máximo 1024 px: menos memória e menos tempo da IA */
+  const im=new Image();im.src=url;await im.decode();const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  img={nome:f.name,url:c.toDataURL('image/jpeg',.85)};$('anexoNome').textContent='📷 '+f.name+' (✕ clique para tirar)'};
+ $('anexoNome').onclick=()=>{img=null;$('anexoNome').textContent=''};
+ const envio=$('env').onclick;const comImagem=async e=>{if(!img)return envio?envio(e):undefined;const q=$('q').value.trim()||'Descreva esta imagem.';$('q').value='';
+  const caixa=$('msgs'),eu=document.createElement('div');eu.className='msg eu';eu.textContent=q;const mi=document.createElement('img');mi.src=img.url;mi.style='display:block;max-width:220px;margin-top:6px;border-radius:6px';eu.append(mi);caixa.append(eu);
+  const ia=document.createElement('div');ia.className='msg ia';ia.textContent='Olhando a imagem com a IA local…';caixa.append(ia);caixa.scrollTop=1e9;const b64=img.url.split(',')[1];img=null;$('anexoNome').textContent='';
+  try{const lista=(await modelo.modelos()).map(m=>m.nome),nome=lista.find(n=>VISAO.some(v=>n.startsWith(v)));if(!nome)throw Error('nenhum modelo local com visão instalado (ex.: gemma3:4b). Ligue a IA local em Configurações.');
+   const r=await modelo.conversar(nome,[{role:'user',content:q+'\nResponda em português do Brasil.',images:[b64]}],{max:700,temp:.2});ia.textContent=r.texto||'(sem resposta)';const s=document.createElement('small');s.textContent='Interpretada por '+nome+' neste aparelho. Confira: modelos pequenos erram.';ia.append(s)}
+  catch(x){ia.textContent='Não deu certo: '+x.message}caixa.scrollTop=1e9};
+ $('env').onclick=comImagem;$('q').addEventListener('keydown',e=>{if(img&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopImmediatePropagation();comImagem()}},true)})();

@@ -34,7 +34,7 @@ function desenharObjeto(c,o,e){c.save();c.translate(e.x,e.y);c.rotate(e.rot*D);c
  c.restore()}
 function desenharCena(c,cn,q,{guias=false}={}){c.save();c.fillStyle=cn.fundo;c.fillRect(0,0,P.largura,P.altura);if(N.aplicarCamera&&(!guias||tocando||window.__verCamera))N.aplicarCamera(c,cn,q,P.largura,P.altura);
  if(guias&&$('cebola').checked){for(const[d,cor]of[[-3,'#e0503a'],[3,'#2f7fe0']]){if(q+d<0)continue;c.globalAlpha=.22;for(const o of cn.objetos)desenharObjeto(c,o,N.estado(o,q+d));c.globalAlpha=1}}
- for(const o of cn.objetos)desenharObjeto(c,o,N.estado(o,q));c.restore()}
+ for(const o of cn.objetos){const pr=N.antesObjeto?N.antesObjeto(c,o,cn,q):0;if(pr!==2)desenharObjeto(c,o,N.estado(o,q));if(pr===1)c.restore()}c.restore();if(N.posCena)N.posCena(c,cn,q,P.largura,P.altura)}
 /** Caixa do objeto no espaço dele. */
 function caixaLocal(o,e){if(o.tipo==='forma')return[-o.forma.w/2,-o.forma.h/2,o.forma.w,o.forma.h];if(o.tipo==='imagem')return[-o.img.w/2,-o.img.h/2,o.img.w,o.img.h];
  if(o.tipo==='texto'){ctx.font=`600 ${o.texto.tam}px system-ui`;const l=o.texto.t.split('\n'),w=Math.max(...l.map(x=>ctx.measureText(x).width));return[-w/2,-l.length*o.texto.tam*.6,w,l.length*o.texto.tam*1.2]}
@@ -72,7 +72,7 @@ addEventListener('resize',ajustarPalco);
 const tl=$('tl'),tc=tl.getContext('2d'),NOME=150,LIN=18,REGUA=20;let linhas=[];
 const zoom=()=>+$('tlZoom').value,inicioTL=()=>+$('tlRolo').value,xDe=q=>NOME+(q-inicioTL())*zoom(),qDe=x=>Math.max(0,Math.round((x-NOME)/zoom()+inicioTL()));
 const nomeProp=(o,p)=>p.startsWith('p:')?p.slice(2).replace('_e',' esq.').replace('_d',' dir.'):{x:'posição X',y:'posição Y',rot:'giro',esc:'escala',opac:'opacidade',esp:'espelho',olhos:'olhos',boca:'boca',sorriso:'sorriso',sobr:'sobrancelhas'}[p]||p;
-function desenharTL(){const r=tl.getBoundingClientRect(),dpr=devicePixelRatio||1;if(tl.width!==Math.round(r.width*dpr)){tl.width=Math.round(r.width*dpr);tl.height=Math.round(190*dpr)}tc.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=190,cn=cena(),z=zoom();
+function desenharTL(){const r=tl.getBoundingClientRect(),dpr=devicePixelRatio||1;if(tl.width!==Math.round(r.width*dpr)||tl.height!==Math.round(r.height*dpr)){tl.width=Math.round(r.width*dpr);tl.height=Math.round(r.height*dpr)}tc.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=190,cn=cena(),z=zoom();
  const fim=Math.max(cn.duracao,...cn.objetos.map(N.ultimoQuadro))+fps();$('tlRolo').max=Math.max(0,fim-Math.floor((W-NOME)/z));
  linhas=[];for(const o of[...cn.objetos].reverse()){linhas.push({o,prop:null});if(o.id===sel)for(const p of Object.keys(o.trilhas).sort())linhas.push({o,prop:p})}
  tc.fillStyle='#141824';tc.fillRect(0,0,W,H);tc.fillStyle='#1c2233';tc.fillRect(NOME,REGUA,Math.max(0,xDe(cn.duracao)-NOME),H);

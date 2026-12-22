@@ -26,3 +26,19 @@ Animação 2D no estilo Flash, com bonecos articulados, linha do tempo e assiste
 ## Segurança
 - A página não carrega nada da internet. A política de conteúdo só permite conexão com o próprio aparelho (Ollama em 127.0.0.1:11434).
 - Arquivos abertos são conferidos: imagens e áudio só como dados embutidos, e o resto é descartado.
+
+## Interface e edição (22/12/2026, estudio-layout.js)
+- Palco centralizado e com zoom (− + Ajustar, ou Ctrl + roda); mover a tela com o botão do meio ou Espaço + arrastar. Ferramentas, painel lateral e linha do tempo rolam separados; testado em 1280×720 (Ally a 150%) e no tamanho do painel.
+- Linha do tempo: puxador acima dela muda a altura (duplo clique volta ao padrão).
+- Boneco › **Trocas**: escolha boca, olhos ou expressão por número a partir do quadro atual (chave em degrau; "automático" volta à fala/piscar). Ex.: Rarity .fla tem 16 bocas.
+- Boneco › **Parte**: articulação X/Y, giro de repouso, comprimento, camada (▲/▼), esconder/mostrar e apagar só os movimentos dessa parte.
+- Magia ✨, roteiro 📜 e cena 🎬 continuam iguais (efeitos editáveis por chave).
+
+## Biblioteca de puppets (22/12/2026, biblioteca2d.js) — botão 🗂
+- Pastas por personagem, categorias (puppets, bocas, olhos, expressões, cabeças, crinas, caudas, patas, asas, acessórios, fundos, objetos) e ângulos (frente, perfil, costas, três quartos), com miniaturas, pré-visualização e pesquisa.
+- Guardar boneco (símbolo reutilizável em outros projetos), Guardar parte (com as filhas), Guardar desenho/imagem (Pincel), Importar arquivo (.fla, PNG, JPG, WEBP, SVG limpo).
+- Usar ou arrastar para o palco. Parte: troca a parte selecionada mantendo articulação, pai, giro, camada e posição; boca/olho/expressão viram variantes escolhidas por chave (Boneco › Trocas).
+- "+ Ângulo": junta outro ângulo ao boneco; troca por chave (Objeto › Ângulo). Máscara de camada como no Flash (Objeto › máscara).
+- Puppets baixados: lê EclipseLink-src\puppets-baixados (uma pasta por personagem; ponha novos .fla lá ou use Nova pasta + Importar). Só a primeira vista do .fla entra sozinha.
+- 🌐 Buscar imagem livre (dentro da Astra): Openverse/OpenGameArt com licença livre e crédito guardado. Fundos entram atrás, com profundidade.
+- Renomear, mover, excluir para a lixeira, recuperar e apagar de vez; Exportar/Importar biblioteca (.json). A biblioteca fica no aparelho (IndexedDB de cada navegador/janela).

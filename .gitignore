@@ -13,3 +13,4 @@ pacotes/
 *.log
 node_modules/
 .env*
+*.antes-*

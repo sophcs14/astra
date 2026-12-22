@@ -18,3 +18,10 @@ Validado em 21/12/2026 (cópias em `dados\areas\teste-controle`), resultados no 
 - **ciclo** no Godot: checagem rápida (`--quit-after`) → testes → joga a cópia (FPS, telas, log) → corrige → repete.
 - **DPI**: `Nativo.cs` chama SetProcessDPIAware; sem isso a captura saía recortada e os cliques erravam em telas com escala.
 - **abrir**: godot (cópia), minecraft (launcher), roblox (Studio).
+
+## 22/12/2026 (Minecraft)
+- Instância Modrinth "swem genetcs teste": app `modrinth` no mapa (o checkbox Minecraft da interface autoriza os dois). Entrar pelo ícone da instância, nunca pelos "Play" de "Jump in" (abrem mundos originais).
+- Teclas vão com scancode (o GLFW do Minecraft ignorava só o código virtual); `tecla -Segurar ms` para andar.
+- `visao -Arquivo img`: IA nas capturas depois de fechar o jogo (a IA não roda com o Java aberto).
+- `ciclo` aceita mod Gradle (build.gradle): compileJava --offline com o JDK 17 de SWEMGenetics\tools; corretor-ia entende `X.java:N: error`.
+- Log do Minecraft agrupado por mod/tipo (979 linhas → 75 grupos), com contagem do mod do projeto.

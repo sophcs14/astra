@@ -71,3 +71,9 @@ Compilar não prova que a mudança está certa: confira as linhas mudadas. Medi�
 3. **Conversar**: *Achar trechos* (sem IA, mais econômico), *Perguntar* ou *Fazer* (muda só a cópia; com *Compilar para conferir* ela compila e corrige sozinha).
 4. **Alterações › Revisar e aplicar**: só o que você marcar vai para o SWEM original, com backup e desfazer.
 5. Não deixar o Minecraft aberto enquanto a IA ou a compilação trabalham (a Astra espera sozinha).
+
+## Projetos, Melhorar a Astra e imagens (22/12/2026)
+- **Início › Novo projeto**: agora também Mod Minecraft (Forge 1.20.1, do modelo `modelos\modelo-mod-forge`, compila offline) e Animação 2D.
+- **Início › Gerenciar projetos**: Renomear, Duplicar (pastas de jogo/animação), Excluir (pede o nome exato; vai para `dados\lixeira`, recuperável em Lixeira; pastas fora de `projetos\`, como o SWEM, só saem da lista) e Importar pasta existente (não copia nem muda a original).
+- **🛠 Melhorar a Astra**: cria o projeto "Melhorar a Astra" com cópia do código da interface e do núcleo. A IA pode mudar só .js/.html/.css/.md/.json da cópia (.ps1/.cs/.cmd nunca). **Alterações › 🧪 Testes da cópia** carrega o núcleo e a interface da cópia e roda testes.js (a bateria completa precisa do projeto de brinquedo "brinq"). Só depois: Revisar e aplicar (com backup e desfazer). Reabra a Astra para usar o que foi aplicado.
+- **Conversar › 📎 Imagem**: a imagem (reduzida para 1024 px) vai só para a IA local de visão (gemma3:4b); nada sai do aparelho.
