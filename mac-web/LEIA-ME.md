@@ -14,7 +14,7 @@ node mac-web/servir.js --lan
 ```
 O Terminal mostra endereços como `http://192.168.x.x:8738/?t=<token>`. Abra no iPad/celular **o endereço completo**: o token vira um cookie e só vale enquanto o Terminal estiver aberto. Só redes privadas (10.x, 172.16–31.x, 192.168.x) são aceitas; Ctrl+C encerra.
 No Safari: Compartilhar → "Adicionar à Tela de Início" instala como app (o cache offline exige https ou localhost; por http na rede, o app abre normalmente mas sem modo offline).
-O painel do objeto/boneco vira uma gaveta (botão ☰) em telas pequenas; o palco aceita toque e pinça.
+Em telas pequenas o layout fica empilhado (ferramentas, palco, painel, linha do tempo); o palco aceita toque e pinça.
 
 ## O que o servidor faz
 - Serve o `estudio-2d` (somente leitura; não entrega `.py`, `.md` nem arquivos ocultos).
