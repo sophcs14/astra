@@ -230,5 +230,5 @@ $('bAjuda').onclick=()=>caixa([el('h3','Como usar'),...['☺ adiciona um boneco 
 function tudo(){painel();ajustarPalco()}
 (async()=>{try{const a=await bdLer('auto');if(a&&a.texto){P=N.abrir(a.texto);setTimeout(()=>aviso('Seu trabalho foi recuperado (salvo às '+new Date(a.quando).toLocaleTimeString().slice(0,5)+'). Para começar outro, use Novo.',5000),300)}}catch(e){$('salvoEm').textContent='Salvamento automático indisponível neste navegador: use Salvar'}
  if(!P.cenas[0].objetos.length&&!P.poses.length){const o=N.pessoa('Ana');o.base.x=P.largura*.35;o.base.y=P.altura-N.alturaPerna-40;P.cenas[0].objetos.push(o);sel=o.id}tudo()})();
-window.__estudio={get P(){return P},get f(){return f},get sel(){return sel},irPara,desenhar,desenharCena,cena,obj,novo,guardar,painel,aviso,caixa,el,botao,recurso,carregarImg,fps,analisarAudio};
+window.__estudio={get P(){return P},get f(){return f},get sel(){return sel},set sel(v){sel=v;parteSel=null;painel();desenhar()},irPara,desenhar,desenharCena,cena,obj,novo,guardar,painel,aviso,caixa,el,botao,recurso,carregarImg,fps,analisarAudio};
 })();

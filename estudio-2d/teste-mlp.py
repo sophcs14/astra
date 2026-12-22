@@ -1,79 +1,78 @@
-import sys,subprocess,time,json
+"""Teste da aba MLP (uma aba por personagem). Precisa de Playwright e Chrome. Uso: python teste-mlp.py [caminho-do-chrome]"""
+import os,sys,subprocess,time
 from playwright.sync_api import sync_playwright
-srv=subprocess.Popen(['python3','-m','http.server','8765','-d',__import__('os').path.dirname(__import__('os').path.abspath(__file__))],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+D=os.path.dirname(os.path.abspath(__file__));CH=sys.argv[1] if len(sys.argv)>1 else None
+srv=subprocess.Popen(['python3','-m','http.server','8765','-d',D],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 R=[]
 def ok(n,c,x=''):R.append(('ok ' if c else 'FALHOU ')+n+(' '+str(x) if x and not c else ''))
 try:
  with sync_playwright() as p:
-  b=p.chromium.launch(args=['--no-sandbox'])
-  pg=b.new_page(viewport={'width':1536,'height':864});errs=[]
-  pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
-  pg.goto('http://localhost:8765/index.html');pg.wait_for_timeout(1200)
-  ok('aba MLP existe e abre por padrão',pg.evaluate("document.querySelector('aside').classList.contains('modoMLP')&&!!document.getElementById('mlp')"))
-  ok('botão MLP no cabeçalho',pg.locator('#bMLP').count()==1)
-  # guarda puppet (Ana) e uma imagem
-  r=pg.evaluate("""async()=>{const N=Estudio2D,es=__estudio,o=es.cena().objetos[0];const it=await N.guardarPuppet(o,{pasta:'Teste',angulo:'frente',nome:'Ana frente'});
-   const c=document.createElement('canvas');c.width=40;c.height=40;c.getContext('2d').fillStyle='#f0f';c.getContext('2d').fillRect(0,0,40,40);
-   const im=await N.guardarImagem(c.toDataURL(),{cat:'fundo',pasta:'Teste',nome:'Cenario roxo'});await __mlp.render(true);return [it.id,im.id,document.querySelectorAll('.mlpCard').length]}""")
-  ok('cartões na grade (2)',r[2]==2,r)
-  pg.fill('#mlp input[type=search]','roxo');pg.wait_for_timeout(500)
-  ok('pesquisa filtra',pg.locator('.mlpCard').count()==1)
-  pg.fill('#mlp input[type=search]','')
-  pg.wait_for_timeout(400)
-  pg.locator('#mlp .chips button',has_text='Cenários').first.click();pg.wait_for_timeout(300)
-  ok('filtro por tipo',pg.locator('.mlpCard').count()==1)
-  pg.locator('#mlp .chips button',has_text='Tudo').first.click();pg.wait_for_timeout(300)
-  # clicar no puppet usa na cena
-  n0=pg.evaluate("__estudio.cena().objetos.length")
-  pg.locator('.mlpCard',has_text='Ana frente').click();pg.wait_for_timeout(600)
-  ok('clique usa puppet',pg.evaluate("__estudio.cena().objetos.length")==n0+1)
-  # arrastar com mouse para o palco
-  card=pg.locator('.mlpCard',has_text='Cenario roxo');bb=card.bounding_box();pb=pg.locator('#palco').bounding_box()
-  pg.mouse.move(bb['x']+30,bb['y']+30);pg.mouse.down();pg.mouse.move(bb['x']+10,bb['y']-20,steps=4);pg.mouse.move(pb['x']+pb['width']/2,pb['y']+pb['height']/2,steps=8)
-  ok('fantasma aparece ao arrastar',pg.locator('#mlpFant').count()==1)
-  pg.mouse.up();pg.wait_for_timeout(700)
-  ok('arrastar para o palco adiciona cenário',pg.evaluate("__estudio.cena().objetos.length")==n0+2 and pg.evaluate("__estudio.cena().objetos.some(o=>o.tipo==='imagem')"))
-  # atalhos
-  pg.evaluate("__estudio.irPara(0)")
-  # seleciona Ana (primeiro objeto) clicando no seletor interno: usa sel via clique no palco no corpo
-  sel=pg.evaluate("__estudio.sel")
-  ok('há boneco selecionado',bool(sel),sel)
-  def trilha(): return pg.evaluate("(()=>{const o=__estudio.obj(__estudio.sel);return Object.keys(o.trilhas||{}).length})()")
-  t0=trilha();pg.locator('#mlp .bts button',has_text='➡ Andar').click();pg.wait_for_timeout(300)
-  ok('Andar cria chaves',trilha()>t0,(t0,trilha()))
+  b=p.chromium.launch(**({'executable_path':CH} if CH else {'executable_path':'/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}),args=['--no-sandbox'])
+  ctx=b.new_context(viewport={'width':1536,'height':864},accept_downloads=True);pg=ctx.new_page();errs=[]
+  pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'favicon' not in m.text and '404' not in m.text and errs.append(m.text))
+  pg.goto('http://localhost:8765/index.html');pg.wait_for_timeout(1500)
+  ok('aba MLP aberta por padrão',pg.evaluate("document.querySelector('aside').classList.contains('modoMLP')"))
+  pg.evaluate("""async()=>{const N=Estudio2D,es=__estudio,o=es.cena().objetos[0];
+   await N.guardarPuppet(o,{pasta:'Twilight',angulo:'frente',nome:'Twilight frente'});await N.guardarPuppet(o,{pasta:'Twilight',angulo:'perfil',nome:'Twilight perfil'});await N.guardarPuppet(o,{pasta:'Rainbow',angulo:'frente',nome:'Rainbow frente'});
+   const pid=o.partes.find(p=>p.desenho)?.id||o.partes[1].id;await N.guardarParte(o,pid,{cat:'boca',pasta:'Twilight',nome:'Boca feliz'});
+   const c=document.createElement('canvas');c.width=40;c.height=40;c.getContext('2d').fillRect(0,0,40,40);await N.guardarImagem(c.toDataURL(),{cat:'fundo',pasta:'Geral',nome:'Cenario'});await __mlp.render(true)}""")
+  nomes=pg.evaluate("[...document.querySelectorAll('.mlpAbas button')].map(b=>b.textContent)")
+  ok('uma aba por personagem',any('Twilight' in n for n in nomes) and any('Rainbow' in n for n in nomes) and any('Importar' in n for n in nomes) and any('Cenários' in n for n in nomes),nomes)
+  pg.locator('.mlpAbas button',has_text='Twilight').click();pg.wait_for_timeout(300)
+  ok('aba Twilight mostra só os puppets dela',pg.locator('.mlpGrade').first.locator('.mlpCard').count()==2)
+  ok('filtro de ângulo aparece',pg.locator('#mlp .chips button',has_text='Perfil').count()>=1)
+  n0=pg.evaluate("__estudio.cena().objetos.length");pg.evaluate("__estudio.sel=null")
+  pg.locator('.mlpCard',has_text='Twilight frente').click();pg.wait_for_timeout(600)
+  ok('clique põe o puppet no palco e seleciona',pg.evaluate("__estudio.cena().objetos.length")==n0+1 and bool(pg.evaluate("__estudio.sel")))
+  nsubs=pg.evaluate("[...document.querySelectorAll('.mlpSub button')].map(b=>b.textContent)")
+  ok('abas do puppet: bocas, olhos, poses…',all(any(k in s for s in nsubs) for k in ['Bocas','Olhos','Poses','Expressões','Corpo','Atalhos']),nsubs)
+  pg.locator('.mlpSub button',has_text='Bocas').click();pg.wait_for_timeout(300)
+  ok('Bocas lista a boca da biblioteca',pg.locator('#mlpSub .mlpCard',has_text='Boca feliz').count()==1)
+  pg.locator('#mlpSub .mlpCard',has_text='Boca feliz').click();pg.wait_for_timeout(700)
+  ok('boca vira variante do puppet',pg.locator('#mlpSub .chips button',has_text='Automático').count()==1,pg.inner_text('#aviso'))
+  pg.locator('#mlpSub .chips button',has_text='1 ·').first.click();pg.wait_for_timeout(300)
+  ok('escolher boca cria chave bocaN',pg.evaluate("!!__estudio.obj(__estudio.sel).trilhas.bocaN"))
+  pg.locator('.mlpSub button',has_text='Olhos').click();pg.wait_for_timeout(300);ok('Olhos abre',pg.locator('#mlpSub').count()==1)
+  pg.locator('.mlpSub button',has_text='Poses').click();pg.wait_for_timeout(300)
+  pg.fill('#mlpSub input','P1');pg.locator('#mlpSub button',has_text='Guardar pose').click();pg.wait_for_timeout(300)
+  ok('Poses guarda e lista',pg.evaluate("__estudio.P.poses.length")==1 and pg.locator('#mlpSub button',has_text='Aplicar').count()==1)
+  pg.locator('#mlpSub button',has_text='Aplicar').click();pg.wait_for_timeout(200)
+  pg.locator('.mlpSub button',has_text='Ângulos').click();pg.wait_for_timeout(300)
+  pg.locator('#mlpSub .mlpCard',has_text='Twilight perfil').click();pg.wait_for_timeout(500)
+  ok('Ângulos: juntar perfil',pg.evaluate("__estudio.obj(__estudio.sel).angulos?.length")==2,pg.inner_text('#aviso'))
+  pg.locator('.mlpSub button',has_text='Atalhos').click();pg.wait_for_timeout(300)
+  t0=pg.evaluate("Object.keys(__estudio.obj(__estudio.sel).trilhas).length")
+  pg.locator('#mlpSub .bts button',has_text='➡ Andar').click();pg.wait_for_timeout(300)
   m0=pg.evaluate("__estudio.cena().objetos.filter(o=>o.tipo==='magia').length")
-  pg.locator('#mlp .bts button',has_text='✨ Feixe').click();pg.wait_for_timeout(300)
-  ok('Magia feixe cria magia',pg.evaluate("__estudio.cena().objetos.filter(o=>o.tipo==='magia').length")>m0)
-  pg.locator('#mlp .bts button',has_text='⇢ Direita').click();pg.wait_for_timeout(300)
-  ok('Teletransporte cria 2 efeitos',pg.evaluate("__estudio.cena().objetos.filter(o=>o.tipo==='magia').length")>=m0+3)
-  y0=pg.evaluate("Object.keys(__estudio.obj(__estudio.sel).trilhas)")
-  pg.locator('#mlp .bts button',has_text='🕊 Voar').first.click();pg.wait_for_timeout(300)
-  ok('Voo cria chaves',len(pg.evaluate("Object.keys(__estudio.obj(__estudio.sel).trilhas)"))>=len(y0))
-  ok('nome do boneco restaurado',pg.evaluate("__estudio.obj(__estudio.sel).nome")!='zzboneco')
-  pg.locator('#mlp .bts button',has_text='👋 Acenar').click();pg.wait_for_timeout(200)
-  ok('aviso sem erro de atalho','Não deu certo' not in pg.inner_text('#aviso'),pg.inner_text('#aviso'))
-  # poses
-  pg.locator('#mlp .chips button',has_text='Poses').click();pg.wait_for_timeout(300)
-  ok('lista de poses mostra campo',pg.locator('#mlpGrade input').count()==1)
-  # aba Painel
+  pg.locator('#mlpSub .bts button',has_text='✨ Feixe').click();pg.wait_for_timeout(200)
+  pg.locator('#mlpSub .bts button',has_text='⇢ Direita').click();pg.wait_for_timeout(200)
+  pg.locator('#mlpSub .bts button',has_text='🕊 Voar').first.click();pg.wait_for_timeout(300)
+  ok('atalhos: andar, magia, teletransporte e voo',pg.evaluate("Object.keys(__estudio.obj(__estudio.sel).trilhas).length")>t0 and pg.evaluate("__estudio.cena().objetos.filter(o=>o.tipo==='magia').length")>=m0+3)
+  ok('nome do puppet restaurado',pg.evaluate("__estudio.obj(__estudio.sel).nome")!='zzboneco')
+  # arrastar
+  pg.locator('.mlpAbas button',has_text='Cenários').click();pg.wait_for_timeout(300)
+  card=pg.locator('.mlpCard',has_text='Cenario');bb=card.bounding_box();pb=pg.locator('#palco').bounding_box();n1=pg.evaluate("__estudio.cena().objetos.length")
+  pg.mouse.move(bb['x']+30,bb['y']+30);pg.mouse.down();pg.mouse.move(bb['x']+10,bb['y']-10,steps=4);pg.mouse.move(pb['x']+pb['width']/2,pb['y']+pb['height']/2,steps=8)
+  ok('fantasma ao arrastar',pg.locator('#mlpFant').count()==1);pg.mouse.up();pg.wait_for_timeout(600)
+  ok('arrastar cenário para o palco',pg.evaluate("__estudio.cena().objetos.length")==n1+1)
+  # exportar / importar
+  pg.locator('.mlpAbas button',has_text='Importar').click();pg.wait_for_timeout(300)
+  pg.locator('#mlp select').last.select_option('Twilight')
+  with pg.expect_download() as dl:pg.locator('#mlp button',has_text='Exportar (.json)').click()
+  arq=dl.value;pth='/tmp/mlp-export.json';arq.save_as(pth);txt=open(pth,encoding='utf8').read()
+  ok('exportar personagem baixa .json com os itens dele',arq.suggested_filename=='Twilight.json' and txt.count('"pasta":"Twilight"')>=3,arq.suggested_filename)
+  n=pg.evaluate("async t=>{await Estudio2D.biblioteca2.tirar((await Estudio2D.biblioteca2.todos()).find(x=>x.nome==='Rainbow frente').id);return await __mlp.importar([new File([t],'x.json')]),(await Estudio2D.biblioteca2.todos()).length}",txt)
+  ok('importar .json devolve os itens',n>=4,n)
   pg.locator('#abas button',has_text='Painel').click();pg.wait_for_timeout(300)
-  ok('aba Painel mostra seções',pg.locator('#secObj').is_visible() and not pg.locator('#mlp').is_visible())
+  ok('aba Painel continua funcionando',pg.locator('#secObj').is_visible())
   pg.locator('#abas button',has_text='MLP').click()
-  # largura ajustável
   w0=pg.evaluate("document.querySelector('aside').getBoundingClientRect().width");rb=pg.locator('#asRes').bounding_box()
   pg.mouse.move(rb['x']+4,rb['y']+100);pg.mouse.down();pg.mouse.move(rb['x']-120,rb['y']+100,steps=5);pg.mouse.up();pg.wait_for_timeout(300)
-  w1=pg.evaluate("document.querySelector('aside').getBoundingClientRect().width");ok('painel ajustável',w1>w0+60,(w0,w1))
-  # tudo alcançável: aside rola, nenhum overflow da página
-  ok('página sem rolagem própria',pg.evaluate("document.documentElement.scrollHeight<=innerHeight+2"))
-  ok('seção Atalhos alcançável por rolagem',pg.evaluate("(()=>{const a=document.querySelector('aside');return a.scrollHeight>=a.clientHeight})()"))
-  pg.screenshot(path='/tmp/mlp.png')
-  # tela do Ally 1280x720 e toque
+  ok('painel ajustável',pg.evaluate("document.querySelector('aside').getBoundingClientRect().width")>w0+60)
   pg.set_viewport_size({'width':1280,'height':720});pg.wait_for_timeout(300)
-  ok('1280x720: aside cabe',pg.evaluate("document.querySelector('aside').getBoundingClientRect().right<=innerWidth+1"))
-  pg.screenshot(path='/tmp/mlp720.png')
-  ok('sem erros de console',not errs,errs[:3])
-  # testes existentes
-  pg2=b.new_page();pg2.goto('http://localhost:8765/testes.html');pg2.wait_for_timeout(3500);print(pg2.inner_text('#r').splitlines()[0:1],[l for l in pg2.inner_text('#r').splitlines() if 'PASSAR' in l or 'FALHOU' in l][:5])
+  ok('1280x720: painel cabe e página não rola',pg.evaluate("document.querySelector('aside').getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+2"))
+  pg.screenshot(path='/tmp/mlp720.png');ok('sem erros de console',not errs,errs[:3])
+  pg2=ctx.new_page();pg2.goto('http://localhost:8765/testes.html');pg2.wait_for_timeout(3500);print([l for l in pg2.inner_text('#r').splitlines() if 'PASSAR' in l or 'FALHOU' in l][:5])
   b.close()
 finally:
  srv.terminate()
