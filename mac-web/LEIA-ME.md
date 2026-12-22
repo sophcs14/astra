@@ -1,5 +1,7 @@
 # Astra Estúdio 2D no Mac, iPad e celular
 
+> Para usar o iPad/celular com **HTTPS, pareamento por PIN e aprovação no Mac, aparelhos revogáveis e salvar/continuar projetos entre aparelhos**, prefira o servidor completo em `astra-nucleo/node/` (veja o LEIA-ME de lá). Este `servir.js --lan` usa HTTP simples com token na URL (qualquer um na mesma rede que veja o endereço do Terminal pode entrar) e serve só o Estúdio 2D.
+
 Servidor Node **sem dependências** (só o Node que você já tiver; nada é instalado). Tudo fica em `~/Downloads/astra-mac`.
 
 ## Mac

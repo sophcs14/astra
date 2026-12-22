@@ -105,6 +105,10 @@ API global: `window.Estudio2D` (N) e `window.__estudio` (estado do editor: `P`, 
 - Pendente: bateria completa do núcleo (falta o projeto `brinq`); importar sozinho todas as vistas de um `.fla` com várias (hoje só a primeira); deformação de malha; tudo do MacBook; Astral segue suspenso.
 - Depois de mudar o servidor ou o app, é preciso **fechar e abrir a Astra** para valer.
 
+## Servidor Node.js e outros aparelhos (23/12/2026)
+
+`astra-nucleo/node/` (sem dependências, Node 18+): `servidor.mjs` (porta 8737, só 127.0.0.1), `projetos.mjs` (porte das rotas de projetos/cópia/aplicar/desfazer), `rede.mjs` (rede local HTTPS **desligada por padrão**, PIN + aprovação, token por aparelho), `sync.mjs` (projetos do Estúdio 2D entre aparelhos), `web/` (PWA, pareamento, `rede.html`), `testes.mjs` (`node --test`, 7 testes), `LEIA-ME.md`. O servidor do Windows (`servidor.ps1`) não foi alterado. No Estúdio 2D: `toque-ui.js` (pinça, 2 dedos, Apple Pencil) e `sync-ui.js` (☁ Aparelhos). Só do Windows (501 no Node): compilar mod, Godot/Blender, imagem/vídeo, controle de tela, busca de puppets. **Não testado em iPhone/iPad reais nem em Safari.**
+
 ## Git
 
 Repositório `sophcs14/astra` (branch `main`), raiz em `EclipseLink-src`. Ficam fora: `ferramentas`, `backup`, `astra-nucleo/dados`, `puppets-baixados`, executáveis e `*.antes-*`. Não enviar `projetos.json` nem pastas de `projetos` do usuário sem perguntar.
