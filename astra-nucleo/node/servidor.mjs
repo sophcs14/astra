@@ -80,7 +80,7 @@ async function tratar(q, s, remoto) {
     }
     // ---- IA local (Ollama) para aparelhos pareados: só caminhos fixos ----
     if (n.startsWith('ollama/')) {
-      if (q.headers['x-astra'] !== chave) return json(s, 403, { erro: 'chave ausente' });
+      if (q.headers['origin'] && q.headers['origin'] !== `${remoto ? 'https' : 'http'}://${host}`) return json(s, 403, { erro: 'origem nao permitida' });   // o aparelho ja foi autenticado (cookie) ou e este computador
       const alvo = '/' + n.slice(7); if (!/^\/api\/(chat|generate|tags|ps|show)$/.test(alvo) || !['GET', 'POST'].includes(q.method)) return json(s, 404, { erro: 'rota desconhecida' });
       const corpo = q.method === 'POST' ? await corpoDe(q, 32 * 1048576) : null;
       const pr = http.request({ host: '127.0.0.1', port: 11434, path: alvo, method: q.method, headers: corpo ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(corpo) } : {} }, r => { s.statusCode = r.statusCode; s.setHeader('Content-Type', r.headers['content-type'] ?? 'application/json'); r.pipe(s); });

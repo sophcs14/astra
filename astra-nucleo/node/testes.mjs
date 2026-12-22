@@ -98,3 +98,9 @@ test('sync local: versões e conflito', async () => {
   assert.equal((await api('sync/salvar', { id: a.j.id, base: a.j.rev, nome: 'Local', texto: '{"v":9}' })).s, 409); assert.equal((await api('sync/versoes', null, `?id=${a.j.id}`)).j.versoes.length, 1);
   assert.equal((await api('sync/salvar', { nome: 'x', texto: 'nao-json' })).s, 400); assert.equal((await api('sync/obter', null, '?id=../../x')).s, 400);
 });
+
+test('ollama: caminhos fixos e origem', async () => {
+  assert.equal((await pede({ path: '/ollama/api/pull', method: 'POST', headers: { 'Content-Type': 'application/json' } }, '{}')).s, 404);
+  assert.equal((await pede({ path: '/ollama/api/tags', headers: { Origin: 'http://evil.com' } })).s, 403);
+  assert.ok([200, 502].includes((await pede({ path: '/ollama/api/tags' })).s));
+});
