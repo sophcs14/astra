@@ -165,4 +165,13 @@ N.duracaoEpisodio=(P,ep)=>N.cenasDoEpisodio(P,ep).reduce((s,c)=>s+c.duracao,0)/P
 /* ---------- 11) modo leve (Ally): mede o custo do quadro e reduz efeitos pesados sozinho ---------- */
 N.desempenho={ms:[],leve:false,auto:true};
 N.medir=ms=>{const D2=N.desempenho;D2.ms.push(ms);if(D2.ms.length>40)D2.ms.shift();if(D2.auto&&D2.ms.length>=20){const m=D2.ms.reduce((a,b)=>a+b,0)/D2.ms.length;if(m>24&&!D2.leve){D2.leve=true;N.cebola.antes=Math.min(N.cebola.antes,1);N.cebola.depois=Math.min(N.cebola.depois,1);N.cebola.tinta=false}else if(m<9&&D2.leve&&D2.auto){D2.leve=false}}return D2.leve};
+/* endereço do Ollama: configurável (localStorage 'astra.ollama'); em iPad/celular/Mac servidos pela Astra usa o proxy local /ollama */
+N.ollamaBase=()=>{try{const v=localStorage.getItem('astra.ollama');if(v)return v.replace(/\/$/,'')}catch(e){}return['localhost','127.0.0.1',''].includes(location.hostname)&&location.port!=='8738'?'http://127.0.0.1:11434':'/ollama'};
+/** pede passos de animação ao Ollama (frase livre → JSON validado). Devolve {modelo,passos,ms,bruto,erro?}. Nunca aplica nada sozinho. */
+N.modeloOllama=lista=>(lista||[]).find(x=>/qwen2\.5|gemma|llama/.test(x))||(lista||[])[0]||null;
+N.promptPoses=txt=>'Converta o pedido em passos de animação. Responda só com um array JSON de objetos {"pose":'+JSON.stringify(N.POSES_NOMES)+' ou null,"expressao":"feliz|triste|brava|surpresa|neutra" ou null,"dur":segundos}. Pedido: '+txt;
+N.pedirPosesIA=async(txt,{base=N.ollamaBase(),modelo=null,sinal=null}={})=>{const t0=performance.now();let tags;try{tags=await fetch(base+'/api/tags',{signal:sinal}).then(r=>r.json())}catch(e){return{erro:'Ollama não está aberto neste aparelho ('+base+')',passos:[],ms:0}}
+ const nomes=(tags.models||[]).map(x=>x.name),m=modelo||N.modeloOllama(nomes);if(!m)return{erro:'Nenhum modelo instalado no Ollama.',passos:[],ms:0,modelos:nomes};
+ const r=await fetch(base+'/api/generate',{method:'POST',signal:sinal,body:JSON.stringify({model:m,prompt:N.promptPoses(txt),stream:false,format:'json',options:{temperature:0}})}).then(r=>r.json());let j;try{j=JSON.parse(r.response||'[]')}catch(e){j=[]}
+ return{modelo:m,modelos:nomes,bruto:r.response||'',passos:N.validarPassos(Array.isArray(j)?j:(j&&j.passos)||[]),ms:Math.round(performance.now()-t0)}};
 })(typeof window!=='undefined'?window:globalThis);

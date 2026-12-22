@@ -1,0 +1,23 @@
+# FFDec (JPEXS) na Astra — SWF/Flash antigo → FLA/XFL
+
+**O que é:** JPEXS Free Flash Decompiler, código aberto (GPL-3.0), em Java. Fonte oficial: https://github.com/jindrapetrik/jpexs-decompiler (releases).
+A Astra **não embute nem baixa nada sozinha**: você roda `instalar-ffdec.sh`, que pede autorização para cada passo.
+
+## Como usar (no Mac, em ~/Downloads/astra-mac)
+1. `bash ffdec/instalar-ffdec.sh` — confere o Java (reaproveita o que existir; se faltar, **pergunta** antes de qualquer `brew install`), consulta a última versão estável pela API oficial do GitHub, mostra a versão e o destino, **pergunta**, baixa o `ffdec_X.zip`, confere o SHA-256 publicado pelo GitHub (se não houver, mostra o valor e pergunta) e extrai só em `ferramentas/ffdec_X`.
+2. `bash ffdec/verificar-compat.sh [seus.swf]` — **mede a compatibilidade real**: gera SWFs de teste nas versões 4 a 10 (raw, zlib, lzma), converte para FLA (cs6) e confere o pacote. Passe seus SWFs antigos como argumento.
+3. `bash ffdec/converter-swf.sh arquivo.swf [fla|xfl] [cs6|cs5|cs4|cs3|f8|mx2004|mx|f5|cc]`, ou simplesmente arraste o `.swf` na Astra aberta por `mac-web/servir.js`: se o leitor próprio não entender o SWF, ela usa o FFDec automaticamente.
+
+## O que a documentação oficial confirma (lida em 22/12/2026)
+- Linha de comando: `-cli -format fla:<versão> -export fla <pasta> <arquivo.swf>` (também `xfl`). Versões de FLA: f5, mx, mx2004, f8, cs3, cs4, cs5, cs5.5, cs6, cc.
+- Exportação de FLA para **Flash 1 a 4** entrou na 26.2.0 (notas de versão).
+- Plataformas: Windows, Linux e macOS (Java).
+
+## O que NÃO está confirmado (por isso existe o `verificar-compat.sh`)
+- **Versão mínima do Java:** a documentação que consegui ler não diz; o instalador testa o FFDec com o seu Java ao final.
+- **Compatibilidade real com os seus SWF/FLA antigos:** não baixei o FFDec aqui (a rede da minha sessão bloqueia o github.com), então os números reais só saem no seu Mac.
+- **FLA binário antigo (CS4 e anteriores, extensão .fla que não é zip):** o FFDec lê **SWF**, não FLA. Para esses arquivos use o `.swf` publicado junto; nenhuma ferramenta livre abre o FLA binário.
+
+## Segurança
+FFDec só lê o SWF e escreve arquivos. Os scripts ActionScript do arquivo não são executados (nem pela Astra, nem pelo servidor: sem shell, argumentos fixos, pasta temporária que é apagada no fim).
+Desinstalar: apague `~/Downloads/astra-mac/ferramentas/ffdec_*`.
