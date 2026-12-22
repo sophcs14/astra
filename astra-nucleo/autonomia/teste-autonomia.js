@@ -130,7 +130,7 @@ const srv = http.createServer((q, s) => {
     const lst = fs.readdirSync(path.join(c.copia, 'astra-nucleo')); assert.deepStrictEqual(lst, ['app.js']); assert.strictEqual(A.diferencas({ copia: c.copia }).mudancas.length, 0);
   });
   await t('melhorar a Astra: IA conserta a cópia, o original não muda e aplicar exige confirmação', async () => {
-    const copia = path.join(dAstra, 'areas', 'astra'); fs.writeFileSync(path.join(copia, 'astra-nucleo', 'app.js'), QUEBRADO); resposta = () => bloco(BOM);
+    const copia = path.join(dAstra, 'areas', 'astra-cli'); fs.writeFileSync(path.join(copia, 'astra-nucleo', 'app.js'), QUEBRADO); resposta = () => bloco(BOM);
     const m = await A.melhorarAstra({ repo, dados: dAstra }, { base, ...sem }); assert(m.ciclo.ok, m.ciclo.motivo); assert.deepStrictEqual(m.diferencas.map(d => d.rel), []);   // voltou igual ao original
     fs.writeFileSync(path.join(copia, 'astra-nucleo', 'app.js'), BOM + '// melhoria\n'); fs.writeFileSync(path.join(copia, 'estudio-2d', 'novo.js'), '// novo\n');
     assert.deepStrictEqual(A.diferencas({ copia }).mudancas.map(d => d.rel + ':' + d.tipo).sort(), ['astra-nucleo/app.js:mudou', 'estudio-2d/novo.js:novo']);
@@ -140,7 +140,7 @@ const srv = http.createServer((q, s) => {
     A.desfazerAplicacao({ dados: dAstra, lote: ap.lote }); assert.strictEqual(fs.readFileSync(path.join(repo, 'astra-nucleo', 'app.js'), 'utf8'), BOM); assert(!fs.existsSync(path.join(repo, 'estudio-2d', 'novo.js')));
   });
   await t('aplicar recusa: cópia com erro de sintaxe e original que mudou depois da cópia', async () => {
-    const copia = path.join(dAstra, 'areas', 'astra');
+    const copia = path.join(dAstra, 'areas', 'astra-cli');
     fs.writeFileSync(path.join(copia, 'astra-nucleo', 'app.js'), QUEBRADO); await rejeita(async () => A.aplicar({ copia, dados: dAstra, confirmo: true }), /nao passa na conferencia/);
     fs.writeFileSync(path.join(copia, 'astra-nucleo', 'app.js'), BOM + '// x\n'); fs.writeFileSync(path.join(repo, 'astra-nucleo', 'app.js'), BOM + '// mudei por fora\n');
     await rejeita(async () => A.aplicar({ copia, dados: dAstra, confirmo: true }), /original mudou depois da copia/);

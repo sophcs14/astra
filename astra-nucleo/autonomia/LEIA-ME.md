@@ -12,7 +12,7 @@ Estado (22/12/2026): testado no Linux com um Ollama de mentira (`node teste-auto
 | `ciclo --projeto <cópia>` | testa → acha o arquivo/linha do erro → pede a correção ao modelo local → confere → grava → testa de novo. Para sozinho por: passou, N tentativas, minutos, tokens, mesmo erro 3 vezes, recusa de segurança, parada |
 | `editar --projeto <cópia> --arquivo x --linha N --objetivo "…"` | muda um trecho por pedido em texto; se os testes quebram depois, **volta tudo sozinho** |
 | `enfileirar` / `trabalhar` | fila em `dados/autonomia/fila.json`; sobrevive a queda ou reinício (o que ficou "rodando" volta a pendente) |
-| `melhorar` | copia o código da Astra (`astra-nucleo` e `estudio-2d`, só `.js/.html/.css/.md/.json/.txt`) para `dados/areas/astra`, conserta a cópia no ciclo e mostra as diferenças |
+| `melhorar` | copia o código da Astra (`astra-nucleo` e `estudio-2d`, só `.js/.html/.css/.md/.json/.txt`) para `dados/areas/astra-cli` (separada da cópia "astra" que o servidor gerencia), conserta a cópia no ciclo e mostra as diferenças |
 | `diferencas` → `aplicar --confirmo` | só aplica ao original depois de você revisar; confere sintaxe da cópia, recusa se o original mudou depois da cópia, guarda backup |
 | `desfazer <id>` / `desfazer-aplicacao <lote>` | volta o que a IA mudou / o que foi aplicado |
 | `parar` / `liberar` / `status` | parada de emergência (cria `dados/controle/PARAR`, o mesmo arquivo do controle de tela) |
@@ -43,6 +43,8 @@ node astra-auto.js aplicar --confirmo
 ## Limites conhecidos
 
 - A conferência `node-check` só pega erro de sintaxe, não de lógica. Para valer mais, use `--cmd` com os testes reais (`python estudio-2d/teste-mlp.py`, Godot `--quit-after`, `gradlew --offline compileJava`).
-- O servidor (`servidor.ps1`) e a interface **ainda não chamam** este motor: por enquanto é linha de comando. Ligar à aba Alterações/Controle autônomo precisa de teste no Ally (não há PowerShell no ambiente onde isto foi feito).
+- O servidor (`servidor.ps1` + `servidor-auto.ps1`) e a interface (`autonomia-ui.js`) já chamam o motor, mas o lado PowerShell **nunca foi executado** (feito num Mac, sem PowerShell). A interface foi testada num navegador real com servidor de teste (`teste-ui/`). Teste no Ally e reinicie a Astra.
+- Tarefas (`tarefas.js`/`api.js`): plano → passos → portão funcional → autocorreção → memória → recuperação. A IA não edita arquivos de segurança nem o motor; veja `PROTEGIDOS` e `SEG` em `autonomia.js`.
+- Node portátil: `powershell -File ..\preparar-node.ps1` (pergunta antes de baixar; oficial, SHA256). Validar o Qwen real: `node validar-real.js`.
 - Modelo de 7B conserta erros pequenos e localizados; não espere refatoração grande.
 - Aplicar ao original continua sendo um passo seu (`--confirmo`). Isso é de propósito.

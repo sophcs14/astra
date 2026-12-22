@@ -4,7 +4,7 @@ const A=window.AstraNucleo,$=i=>document.getElementById(i),chave=document.queryS
 async function uma(rota,corpo,q={}){const r=await fetch('/api/'+rota+(Object.keys(q).length?'?'+new URLSearchParams(q):''),{method:corpo?'POST':'GET',headers:{'X-Astra':chave,...(corpo?{'Content-Type':'application/json'}:{})},body:corpo?JSON.stringify(corpo):undefined}),j=await r.json();if(!r.ok)throw Error(j.erro||'falha '+r.status);return j}
 /** O aparelho suspende no meio de um pedido: a resposta se perde, mas o servidor pode ter feito o trabalho. Repete só o que é seguro repetir e confere o resto. */
 const rede={pausa:2000,vezes:6};
-async function api(rota,corpo,q={}){const firme=['parar','area','encerrar','aplicar','desaplicar'].includes(rota);for(let n=1;;n++)try{return await uma(rota,corpo,q)}catch(e){
+async function api(rota,corpo,q={}){const firme=['parar','area','encerrar','aplicar','desaplicar','auto'].includes(rota);for(let n=1;;n++)try{return await uma(rota,corpo,q)}catch(e){
  if(n>1&&rota==='desfazer'&&/ja foi desfeita/.test(e.message))return{ok:true};if(n>1&&rota==='compilar'&&/ja ha uma compilacao/.test(e.message))return{ok:true};
  if(n>1&&rota==='escrever'&&/o arquivo mudou/.test(e.message)){/* foi a nossa própria gravação? */const r=await api('ler',null,{p:corpo.p,onde:'area',path:corpo.path}),h=r.texto===corpo.texto&&(await api('historico',null,{p:corpo.p})).itens.find(x=>x.path===corpo.path&&!x.desfeita&&x.depois===r.sha);if(h)return{id:h.id,sha:r.sha}}
  if(!(e instanceof TypeError)||firme)throw e;if(n>=rede.vezes)throw Object.assign(Error('o servidor da Astra não respondeu (aparelho suspenso ou servidor fechado)'),{esperar:true});await A.dorme(rede.pausa)}}

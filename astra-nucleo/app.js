@@ -51,7 +51,7 @@ fazer('cTestes',async()=>{st('Conferindo a cópia da Astra: carregando o núcleo
  const t=n.r&&a.r?await quadro('/astra-copia/testes.html',(w)=>w.resultado||null,180):{r:null,pulou:1};L.push(t.pulou?'pulei  bateria testes.js (a cópia nem carrega)':t.r?((t.r.falhas?'FALHOU ':'ok     ')+'bateria testes.js: '+(t.r.total-t.r.falhas)+' de '+t.r.total):'aviso  bateria testes.js não terminou em 3 min (precisa do projeto de brinquedo "brinq"); valeu só a conferência de carga');
  const errs=[...n.erros,...a.erros];if(errs.length)L.push('erros de script: '+errs.slice(0,5).join(' | '));const ok=n.r&&a.r&&!errs.length&&!(t.r&&t.r.falhas);$('cTestesOut').textContent=L.join('\n');
  st(ok?'Cópia conferida: pode revisar e aplicar (com backup e desfazer).':'A cópia tem problemas: não aplique antes de corrigir.')});
-setTimeout(gpNome,800);
+setTimeout(gpNome,800);window.AstraApp={carregar:s=>carregar(s),ir,projeto:()=>p};
 
 /* ---------- economia e memória ---------- */
 function pintar(){if(!a)return;const r=a.economia.resumo();$('eco').textContent=`${p.nome}: ${num(r.tokensLocais)} tokens da IA local, ${num(r.tokensExternos)} externos; ~${num(r.evitados)} evitados e ${num(r.recortados)} poupados por enviar só trechos. Tarefas feitas aqui: ${r.regra} sem IA, ${r.reuso} reaproveitadas, ${r.local} com IA local.`;

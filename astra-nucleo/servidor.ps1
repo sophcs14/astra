@@ -11,7 +11,7 @@ $rng=[Security.Cryptography.RandomNumberGenerator]::Create();$b=New-Object byte[
 $job=$null
 $ESCREVE='\.(java|json|mcmeta|md|txt|lang|toml|gd|tscn|tres|godot|cfg|gdshader|py|luau)$'   # nada que o Windows execute sozinho; .gd e .py so rodam por clique, depois da conferencia de seguranca de jogos3d\rodar.ps1
 # Melhorar a Astra: na copia do proprio codigo a IA pode mudar tambem .js, .html e .css (a interface). .ps1, .cs e .cmd (servidor e executaveis) continuam so com voce.
-function Get-Escreve($p){ if($p.tipo -eq 'astra'){ '\.(js|html|css|md|json|txt)$' }else{ $ESCREVE } }
+function Get-Escreve($p){ if($p.tipo -eq 'astra' -or $p.tipo -eq 'estudio'){ '\.(js|html|css|md|json|txt)$' }else{ $ESCREVE } }
 $SENSIVEL='(^|[\\/])(\.env|id_rsa|id_ed25519|.*\.(pem|key|pfx|p12|jks|keystore)|credentials.*|secrets?\..*)$'
 $FORA='^(\.git|\.gradle|\.godot|\.astra|build|run|dist|tools|libs|node_modules|backup)([\\/]|$)'
 
@@ -259,11 +259,21 @@ if($tipo -cnotin 'godot','roblox'){Stop-Pedido 400 'tipo de projeto invalido'}
      $script:ctl=@{p=$pr;log=$lgf;nome=$op}; Write-Registro "CONTROLE iniciou $op PID $($pr.Id)"; return @{ok=$true} }
    'POST parar' { if(Test-Path "$PSScriptRoot\controle\controle.ps1"){ $null=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\controle\controle.ps1" parar 2>&1 }; if($script:ctl -and -not $script:ctl.p.HasExited){ & "$env:SystemRoot\System32\taskkill.exe" /PID $script:ctl.p.Id /T /F | Out-Null }; Stop-Trabalho; if(Test-Comfy){ try{ $null=Invoke-RestMethod 'http://127.0.0.1:8188/interrupt' -Method Post -TimeoutSec 5 }catch{} }; return @{ok=$true} }
    'POST encerrar' { Stop-Trabalho; $script:fim=Get-Date; return @{ok=$true} }
+   # Autonomia (autonomia\api.js via servidor-auto.ps1): planejar, executar, testar, autocorrigir e recuperar tarefas na COPIA de trabalho. Aplicar ao original continua em Alteracoes (aprovacao, backup, desfazer).
+   'GET auto' { return (Invoke-Auto ([pscustomobject]@{op='estado'})) }
+   'POST auto' { return (Invoke-Auto $d) }
+   # Projeto "Otimizar os Estudios": copia do codigo do estudio-2d (tipo estudio: a IA muda so .js/.html/.css/.md/.json/.txt na copia; testes e scripts ficam fora do alcance dela).
+   'POST projeto/estudio' { if(@($script:lista|Where-Object{$_.id -eq 'estudio2d'}).Count){ return @{id='estudio2d';ja=$true} }
+     $pe="$EL\estudio-2d"; if(-not(Test-Path -LiteralPath $pe -PathType Container)){Stop-Pedido 404 'a pasta estudio-2d nao foi encontrada'}
+     $arq=@(Get-ChildItem -LiteralPath $pe -File|Where-Object{ $_.Name -match '\.(js|html|css|md)$' -and $_.Name -notmatch '^teste' }|ForEach-Object Name)
+     $novo=[pscustomobject]@{id='estudio2d';nome='Otimizar os Estudios (2D)';tipo='estudio';pasta=$pe;pacote='';contexto='Codigo do Animation Studio 2D (estudio-2d). A IA muda so a copia; testes e scripts ficam fora do alcance dela.';copiar=$arq}
+     Save-ListaProjetos 'CRIOU o projeto Otimizar os Estudios (copia do estudio-2d)' { $script:lista=@($script:lista)+$novo }; return @{id='estudio2d'} }
    default { Stop-Pedido 404 'rota desconhecida' }
   } }
 
+try{ . "$PSScriptRoot\servidor-auto.ps1" }catch{ Write-Registro "autonomia indisponivel: $($_.Exception.Message)" }
 $tipos=@{'.js'='text/javascript; charset=utf-8';'.html'='text/html; charset=utf-8'}
-$estaticos=@('nucleo.js','forja.js','executor.js','painel.js','app.html','app.js','testes.js','testes-modelo.js','testes.html')
+$estaticos=@('nucleo.js','forja.js','executor.js','painel.js','app.html','app.js','autonomia-ui.js','testes.js','testes-modelo.js','testes.html')
 $l=New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$Porta/"); $l.Start(); Write-Registro "ABRIU painel na porta $Porta"; "Painel da Astra: http://localhost:$Porta/"
 # Antes fechava $Minutos depois de abrir, mesmo em uso (a pagina aberta ficava com ERR_CONNECTION_REFUSED). Agora conta so o tempo sem uso;
 # 0 = sem limite. Com -Pai (o Astra.exe), fecha junto com a janela do app.

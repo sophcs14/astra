@@ -11,8 +11,19 @@ const fs = require('fs'), path = require('path'), cp = require('child_process'),
 const PERIGO = /OS\.(execute|create_process|shell_open|kill|move_to_trash)\b|\b(HTTPRequest|HTTPClient|StreamPeerTCP|TCPServer|UDPServer|WebSocketPeer|JavaScriptBridge)\b|DirAccess\.remove|\b(HttpService|loadstring|MarketplaceService)\b|Runtime\.getRuntime\(\)\.exec|\bProcessBuilder\b|\bnew\s+(URL|Socket)\b|Files\.delete|\bchild_process\b|\beval\s*\(|\bnew\s+Function\s*\(|\bXMLHttpRequest\b|\bimportScripts\b|\bdocument\.cookie\b|\bWebSocket\b/;
 const EXT_CODIGO = /\.(gd|java|luau|py)$/i;            // o que a IA pode mudar em projetos comuns (igual ao servidor)
 const EXT_ASTRA = /\.(js|html|css|md|json|txt)$/i;     // o que a IA pode mudar na cópia da própria Astra (nunca .ps1/.cs/.cmd/.sh)
-const FORA = /(^|[\\/])(\.git|\.gradle|\.godot|\.astra|build|run|dist|tools|libs|node_modules|backup|dados|puppets-baixados|ferramentas)([\\/]|$)/;
+const FORA = /(^|[\\/])(\.git|\.gradle|\.godot|\.astra|build|run|dist|tools|libs|node_modules|backup|dados|puppets-baixados|ferramentas|autonomia|controle|lancador|mac|pkg-mac|central)([\\/]|$)/;
 const SENSIVEL = /(^|[\\/])(\.env|id_rsa|id_ed25519|.*\.(pem|key|pfx|p12|jks|keystore)|credentials.*|secrets?\..*)$/i;
+
+/** Arquivos que a IA nunca grava: regras do dono, testes (o portão usa os do original), scripts e executáveis, servidor. */
+const PROTEGIDOS = /(^|\/)(REGRAS-SEGURANCA|REVISAO-SEGURANCA|PROJETO)[^/]*\.md$|(^|\/)teste[\w.-]*\.(js|html|py)$|\.(ps1|cs|cmd|sh|exe|bat|swift|dll)$|(^|\/)servidor[\w.-]*$/i;
+/** Mudança em linhas que tratam de aprovação, parada, chave, autorização ou das regras do motor: só uma pessoa faz. */
+const SEG = /X-Astra|\bPARAR\b|\/api\/(aplicar|controle|auto)|\bapi\(\s*['"`](aplicar|controle|auto|parar)|\b(ehCopia|resolveSeguro|PERIGO|PROTEGIDOS|tocaSeguranca|checaParada|conferirResposta)\b|\bconfirmo\b|autoriza[cç]/i;
+function tocaSeguranca(orig, novo) {
+  const a = new Set(orig.split(/\r?\n/)), b = new Set(novo.split(/\r?\n/));
+  for (const l of novo.split(/\r?\n/)) if (!a.has(l) && SEG.test(l)) return l.trim().slice(0, 80);
+  for (const l of orig.split(/\r?\n/)) if (!b.has(l) && SEG.test(l)) return l.trim().slice(0, 80);
+  return null;
+}
 
 const agora = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 const stamp = () => new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
@@ -51,6 +62,7 @@ function resolveSeguro(raiz, rel) {
   if (!rel || rel.length > 400 || /[:*?"<>|\x00-\x1f]/.test(rel) || /(^|\/)\.\.?(\/|$)/.test(rel) || rel.startsWith('/')) throw new Recusa('caminho recusado: ' + rel);
   if (FORA.test(rel)) throw new Recusa('pasta protegida: ' + rel);
   if (SENSIVEL.test(rel)) throw new Recusa('arquivo sensivel: ' + rel);
+  if (PROTEGIDOS.test(rel)) throw new Recusa('arquivo protegido (regras, testes ou script): ' + rel);
   const r = fs.realpathSync(raiz), f = path.resolve(r, rel);
   if (!f.startsWith(r + path.sep)) throw new Recusa('fora do projeto: ' + rel);
   let d = f; while (d.length > r.length) { if (fs.existsSync(d) && fs.lstatSync(d).isSymbolicLink()) throw new Recusa('atalhos nao sao permitidos: ' + rel); d = path.dirname(d); }
@@ -161,7 +173,7 @@ function montarPedido({ rel, ling, erros, orig, linha, objetivo }) {
   return { q: `${alvo}\n\nARQUIVO:\n\`\`\`${ling}\n${orig}\n\`\`\`\n${fim}`, L, eol, fimNL, janela: false };
 }
 /** Aplica as conferências da Astra à resposta; devolve o arquivo novo ou lança Recusa (nada é gravado antes disso). */
-function conferirResposta({ texto, orig, ped, linha, objetivo }) {
+function conferirResposta({ texto, orig, ped, linha, objetivo, modo }) {
   const b = /```[a-zA-Z]*\r?\n([\s\S]*?)```/.exec(texto);
   if (!b) throw new Recusa('O modelo nao devolveu um bloco de codigo; nada foi gravado.', 1);
   let novo = b[1].replace(/[\r\n]+$/, '');
@@ -176,6 +188,7 @@ function conferirResposta({ texto, orig, ped, linha, objetivo }) {
     if (!objetivo && linha && tl.length === ot.length && ped.L[linha - 1] === corpo.split(ped.eol)[linha - 1]) throw new Recusa(`O modelo nao mudou a linha ${linha} do erro; nada foi gravado.`, 1);
   } else corpo = novo.split(/\r?\n/).join(ped.eol) + (/\r?\n$/.test(orig) ? ped.eol : '');   // mantém a quebra de linha final do original
   if (PERIGO.test(corpo) && !PERIGO.test(orig)) throw new Recusa(`RECUSADO: a correcao usa recurso perigoso (${PERIGO.exec(corpo)[0]}); nada foi gravado.`);
+  if (modo === 'astra') { const t = tocaSeguranca(orig, corpo); if (t) throw new Recusa(`RECUSADO: a mudanca toca em regras de seguranca/aprovacao ("${t}"); so uma pessoa muda isso.`); }
   if (corpo.length < orig.length * 0.6) throw new Recusa('RECUSADO: a correcao apagou parte grande do arquivo; nada foi gravado.');
   if (corpo === orig) throw new Recusa('O modelo devolveu o arquivo sem mudancas.', 1);
   return corpo;
@@ -238,7 +251,7 @@ async function ciclo(job, ctx = {}) {
       let resp; try { resp = await chat({ base: ctx.base, modelo, pedido: ped.q }); } catch (e) { tent.resultado = 'falha do modelo: ' + e.message; return parou(tent.resultado, 1); }
       rel.tokens += resp.tokens || 0; tent.ms = Date.now() - tA;
       checaParada(dados);                                           // se pediram parada enquanto o modelo pensava, a resposta é descartada
-      let novo; try { novo = conferirResposta({ texto: resp.texto, orig, ped, linha: alvo.linha }); } catch (e) { if (!e.recusa) throw e; tent.resultado = e.message; registrar(dados, `${id}: tentativa ${n}: ${e.message}`); if (e.codigo === 3) return parou(e.message, 3); continue; }
+      let novo; try { novo = conferirResposta({ texto: resp.texto, orig, ped, linha: alvo.linha, modo: job.modo }); } catch (e) { if (!e.recusa) throw e; tent.resultado = e.message; registrar(dados, `${id}: tentativa ${n}: ${e.message}`); if (e.codigo === 3) return parou(e.message, 3); continue; }
       guardarBackup(dados, id, job.raiz, alvo.rel); fs.writeFileSync(f, novo);
       if (!rel.arquivos.includes(alvo.rel)) rel.arquivos.push(alvo.rel);
       tent.resultado = `corrigido (${linhasDiferentes(orig, novo)} linhas diferentes, ${resp.tokens || 0} tokens locais)`;
@@ -264,7 +277,7 @@ async function editarTrecho({ raiz, rel, linha, objetivo, teste, modelo, modo = 
     if ((ctx.javaAberto || javaAberto)()) throw new Recusa('RECUSADO: ha um Java aberto.', 7);
     const ling = LING[path.extname(rel).toLowerCase()] || 'text', ped = montarPedido({ rel, ling, erros: '', orig, linha, objetivo });
     const resp = await chat({ base: ctx.base, modelo: modelo || 'qwen2.5-coder:7b', pedido: ped.q }); checaParada(dados);
-    const novo = conferirResposta({ texto: resp.texto, orig, ped, linha, objetivo });
+    const novo = conferirResposta({ texto: resp.texto, orig, ped, linha, objetivo, modo });
     guardarBackup(dados, id, raiz, rel); fs.writeFileSync(f, novo); r.arquivos = [rel]; r.tokens = resp.tokens || 0;
     const depois = await executarTeste(teste, raiz);
     if (depois.codigo !== 0) { desfazer(dados, id); r.motivo = 'a mudanca quebrou os testes; voltei ao que era. ' + depois.saida.split('\n').slice(0, 3).join(' | '); r.codigo = 4; }
@@ -298,7 +311,7 @@ async function trabalhar(ctx = {}) {
 const PASTAS_ASTRA = ['astra-nucleo', 'estudio-2d'];
 const NAO_COPIAR = /(^|\/)(projetos\.json|dados|node_modules|puppets-baixados|backup|autonomia)(\/|$)|\.antes-/;
 function copiarAstra({ repo, dados = DADOS_PADRAO }) {
-  const origem = fs.realpathSync(repo), dest = path.join(pastas(dados).areas, 'astra');
+  const origem = fs.realpathSync(repo), dest = path.join(pastas(dados).areas, 'astra-cli');
   const base = {}, n = { copiados: 0 };
   mkdir(dest);
   for (const pasta of PASTAS_ASTRA) {
@@ -350,10 +363,10 @@ function desfazerAplicacao({ dados = DADOS_PADRAO, lote }) {
 /** Fluxo completo seguro: copia (se preciso) → conferência → ciclo de correção na cópia → relatório de diferenças. Não aplica. */
 async function melhorarAstra({ repo, dados = DADOS_PADRAO, modelo, maxTentativas }, ctx = {}) {
   ctx = { ...ctx, dados };
-  const copia = path.join(pastas(dados).areas, 'astra'), c = fs.existsSync(path.join(copia, '.astra', 'base.json')) ? { copia, copiados: 0, reaproveitada: true } : copiarAstra({ repo, dados });
+  const copia = path.join(pastas(dados).areas, 'astra-cli'), c = fs.existsSync(path.join(copia, '.astra', 'base.json')) ? { copia, copiados: 0, reaproveitada: true } : copiarAstra({ repo, dados });
   const r = await ciclo({ raiz: copia, modo: 'astra', teste: { tipo: 'node-check' }, modelo, maxTentativas }, ctx);
   return { ciclo: r, copia: c.copia, diferencas: diferencas({ copia }).mudancas };
 }
 
 module.exports = { ciclo, editarTrecho, enfileirar, trabalhar, lerFila, copiarAstra, diferencas, aplicar, desfazerAplicacao, melhorarAstra, desfazer, parar, liberar, paradaPedida, registrar,
-  ehCopia, resolveSeguro, conferirSintaxe, executarTeste, acharAlvo, montarPedido, conferirResposta, baseOllama, ollamaChat, ollamaLigado, javaAberto, Recusa, PERIGO, DADOS_PADRAO, pastas };
+  ehCopia, resolveSeguro, conferirSintaxe, checaParadaPublica: checaParada, tocaSeguranca, PROTEGIDOS, EXT_ASTRA, EXT_CODIGO, FORA, SENSIVEL, lerJson, gravaJson, guardarBackup, mkdir, sha, stamp, agora, listar, LING, SIGN, executarTeste, acharAlvo, montarPedido, conferirResposta, baseOllama, ollamaChat, ollamaLigado, javaAberto, Recusa, PERIGO, DADOS_PADRAO, pastas };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Linha de comando do motor de autonomia da Astra (Windows e Mac). Ver LEIA-ME.md. */
-const path = require('path'), A = require('./autonomia');
+const path = require('path'), fs = require('fs'), A = require('./autonomia'), T = require('./tarefas'), API = require('./api');
 
 const AJUDA = `Astra autonomia (so em copias, so IA local, parada de emergencia sempre valida)
   node astra-auto.js status
@@ -10,6 +10,9 @@ const AJUDA = `Astra autonomia (so em copias, so IA local, parada de emergencia 
   node astra-auto.js editar --projeto <copia> --arquivo <rel> --linha N --objetivo "texto" [--cmd ... | --teste node-check] [--astra]
   node astra-auto.js enfileirar --projeto <copia> [mesmas opcoes do ciclo]   |   node astra-auto.js trabalhar
   node astra-auto.js desfazer <id>
+  node astra-auto.js api <op> --json '{...}' [--projetos <projetos.json>] [--ferramentas <pasta>]     (usado pelo servidor)
+  node astra-auto.js tarefa-rodar <id> [--ate planejar|tudo]                                          (segundo plano)
+  node astra-auto.js tarefas | memoria
   node astra-auto.js copiar-astra [--repo <pasta do repositorio>]   |   melhorar [--repo ...]   |   diferencas
   node astra-auto.js aplicar --confirmo        (so depois de revisar 'diferencas')
   node astra-auto.js desfazer-aplicacao <pasta do lote>
@@ -43,9 +46,16 @@ const saida = o => console.log(typeof o === 'string' ? o : JSON.stringify(o, nul
       case 'desfazer': saida(A.desfazer(dados, o._[1])); break;
       case 'copiar-astra': saida(A.copiarAstra({ repo, dados })); break;
       case 'melhorar': { const r = await A.melhorarAstra({ repo, dados, modelo: o.modelo }, ctx); saida(r); process.exitCode = r.ciclo.ok ? 0 : (r.ciclo.codigo || 1); break; }
-      case 'diferencas': saida(A.diferencas({ copia: path.join(dados, 'areas', 'astra') })); break;
-      case 'aplicar': saida(A.aplicar({ copia: path.join(dados, 'areas', 'astra'), dados, confirmo: o.confirmo === true })); break;
+      case 'diferencas': saida(A.diferencas({ copia: path.join(dados, 'areas', 'astra-cli') })); break;
+      case 'aplicar': saida(A.aplicar({ copia: path.join(dados, 'areas', 'astra-cli'), dados, confirmo: o.confirmo === true })); break;
       case 'desfazer-aplicacao': saida(A.desfazerAplicacao({ dados, lote: path.resolve(o._[1] || '') })); break;
+      case 'api': {
+        const corpo = o.entrada ? JSON.parse(fs.readFileSync(o.entrada, 'utf8').replace(/^\uFEFF/, '')) : (o.json ? JSON.parse(o.json) : {});
+        const r = await API.executar(o._[1], corpo, { dados, base: o.base, ferramentas: o.ferramentas, projetos: path.resolve(o.projetos || path.join(__dirname, '..', 'projetos.json')) }); console.log(JSON.stringify(r)); process.exitCode = r.ok ? 0 : 1; break;
+      }
+      case 'tarefa-rodar': { const r = await T.rodar(dados, o._[1], { dados, base: o.base, ferramentas: o.ferramentas }, o.ate === 'planejar' ? 'planejar' : 'tudo'); saida({ id: r.id, estado: r.estado, motivo: r.motivo }); process.exitCode = r.estado === 'concluida' || r.estado === 'planejada' ? 0 : 1; break; }
+      case 'tarefas': saida(T.listar(dados)); break;
+      case 'memoria': saida(T.lerMemoria(dados)); break;
       default: saida(AJUDA);
     }
   } catch (e) { console.error((e.recusa ? '' : 'ERRO: ') + e.message); process.exitCode = e.codigo || 1; }
