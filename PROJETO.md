@@ -99,6 +99,13 @@ API global: `window.Estudio2D` (N) e `window.__estudio` (estado do editor: `P`, 
 - Validado em 22/12 com `dados\areas\teste-controle\quebrado-ia4` (bug proposital `vv.x`): achou, corrigiu com qwen2.5-coder, testou, jogou e **passou**; a parada de emergência bloqueou tecla e revogou a autorização.
 - Limite conhecido: cena parada pode ser marcada como "congelada" (falso positivo).
 
+## Autonomia (`astra-nucleo\autonomia`, 22/12)
+
+Motor em **Node puro** (Node 18+, sem pacotes; igual no Windows e no Mac): `autonomia.js` (biblioteca), `astra-auto.js` (linha de comando), `teste-autonomia.js` (19 testes com Ollama falso em 127.0.0.1), `LEIA-ME.md`.
+Ciclo testar → achar erro → modelo local corrige → conferir → gravar → testar, com limites (tentativas, minutos, tokens, erro repetido), fila que sobrevive a reinício, edição de trecho por objetivo (desfaz sozinha se quebrar testes) e **melhorar a própria Astra**: copia `astra-nucleo` e `estudio-2d` (só `.js/.html/.css/.md/.json/.txt`) para `dados\areas\astra`, conserta a cópia e só aplica ao original com `aplicar --confirmo` (sintaxe ok, original inalterado desde a cópia, backup, desfazer). Regras impostas em código: só cópias, IA só em 127.0.0.1, sem Java/Minecraft aberto, nunca `.ps1/.cs/.cmd/.sh`, recusa recursos perigosos, parada de emergência pelo mesmo `dados\controle\PARAR`, registro em `registro.txt`. O motor não entra na cópia, então a IA não edita as próprias regras.
+Teste: `node astra-nucleo/autonomia/teste-autonomia.js` → `TODOS PASSARAM de 19`.
+**Falta**: rodar no Ally com o qwen2.5-coder real (precisa de Node lá; pedir autorização para instalar ou usar Node portátil em `ferramentas`); ligar o servidor/interface a este motor (hoje só linha de comando); testes de lógica reais via `--cmd` (Godot, Gradle, `teste-mlp.py`). O servidor Node do Mac (`astra-mac`, fora do repositório) não foi tocado.
+
 ## Estado e pendências
 
 - Feito e testado: itens acima (servidor de teste na porta 8760; 51/51 testes do estúdio; mod novo compila em ~31 s).

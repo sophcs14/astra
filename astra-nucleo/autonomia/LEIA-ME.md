@@ -1,0 +1,48 @@
+# Autonomia da Astra (Node, Windows e Mac)
+
+Motor que deixa a Astra trabalhar sozinha **sem sair das suas regras**: só em cópias, só IA local (Ollama em 127.0.0.1), com limites, registro e parada de emergência.
+Não depende de PowerShell, de Windows nem de outra IA: é Node puro, sem pacotes (precisa do **Node 18 ou mais novo**; não foi instalado nada).
+
+Estado (22/12/2026): testado no Linux com um Ollama de mentira (`node teste-autonomia.js` → 19/19). **Ainda não rodou no Ally nem com o qwen2.5-coder real.**
+
+## O que faz
+
+| Comando | Para quê |
+|---|---|
+| `ciclo --projeto <cópia>` | testa → acha o arquivo/linha do erro → pede a correção ao modelo local → confere → grava → testa de novo. Para sozinho por: passou, N tentativas, minutos, tokens, mesmo erro 3 vezes, recusa de segurança, parada |
+| `editar --projeto <cópia> --arquivo x --linha N --objetivo "…"` | muda um trecho por pedido em texto; se os testes quebram depois, **volta tudo sozinho** |
+| `enfileirar` / `trabalhar` | fila em `dados/autonomia/fila.json`; sobrevive a queda ou reinício (o que ficou "rodando" volta a pendente) |
+| `melhorar` | copia o código da Astra (`astra-nucleo` e `estudio-2d`, só `.js/.html/.css/.md/.json/.txt`) para `dados/areas/astra`, conserta a cópia no ciclo e mostra as diferenças |
+| `diferencas` → `aplicar --confirmo` | só aplica ao original depois de você revisar; confere sintaxe da cópia, recusa se o original mudou depois da cópia, guarda backup |
+| `desfazer <id>` / `desfazer-aplicacao <lote>` | volta o que a IA mudou / o que foi aplicado |
+| `parar` / `liberar` / `status` | parada de emergência (cria `dados/controle/PARAR`, o mesmo arquivo do controle de tela) |
+
+Exemplos (a partir de `astra-nucleo/autonomia`):
+
+```
+node astra-auto.js status
+node astra-auto.js ciclo --projeto ..\dados\areas\meu-jogo --cmd C:\...\godot.exe --headless --path . --quit-after 60
+node astra-auto.js melhorar
+node astra-auto.js diferencas
+node astra-auto.js aplicar --confirmo
+```
+
+`--cmd` pega tudo que vem depois como o comando de teste (programa e argumentos, **sem shell**) e ele vai para o registro. Sem `--cmd`, o teste é a conferência de sintaxe dos `.js` (`node-check`).
+
+## Regras que o motor impõe (todas testadas)
+
+- **Só cópia**: pasta dentro de `dados/areas/…` ou chamada `teste-…`/`copia-…`. Original e pastas como `testes` são recusados.
+- **IA só local**: endereço do modelo precisa ser 127.0.0.1/localhost. Sem Ollama ligado, ou com Java/Minecraft aberto, o ciclo recusa.
+- **Tipos de arquivo**: projetos comuns `.gd .java .luau .py`; cópia da Astra `.js .html .css .md .json .txt`. Nunca `.ps1 .cs .cmd .sh`.
+- **O próprio motor não se edita**: `autonomia/` não entra na cópia da Astra, então a IA local não consegue mudar as regras que a limitam.
+- **Conferência da resposta**: sem bloco de código → nada grava; recurso perigoso novo (OS.execute, child_process, eval, rede, delete…) → recusa; apagar mais de 40% do arquivo → recusa; não mexer na linha do erro → recusa; arquivo grande usa só ±20 linhas, mantendo recuo e quebra de linha final.
+- **Caminhos**: sem `..`, atalhos, pastas protegidas (`.git`, `node_modules`, `dados`…), `.env`/chaves.
+- **Parada**: checada antes de cada passo; se pedirem parada enquanto o modelo pensa, a resposta é descartada.
+- **Registro**: tudo em `dados/registro.txt` com `[autonomia]`; relatório de cada execução em `dados/autonomia/execucoes/`.
+
+## Limites conhecidos
+
+- A conferência `node-check` só pega erro de sintaxe, não de lógica. Para valer mais, use `--cmd` com os testes reais (`python estudio-2d/teste-mlp.py`, Godot `--quit-after`, `gradlew --offline compileJava`).
+- O servidor (`servidor.ps1`) e a interface **ainda não chamam** este motor: por enquanto é linha de comando. Ligar à aba Alterações/Controle autônomo precisa de teste no Ally (não há PowerShell no ambiente onde isto foi feito).
+- Modelo de 7B conserta erros pequenos e localizados; não espere refatoração grande.
+- Aplicar ao original continua sendo um passo seu (`--confirmo`). Isso é de propósito.
