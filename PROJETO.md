@@ -1,0 +1,104 @@
+# Astra — guia do projeto para outra IA
+
+Leia isto antes de mexer em qualquer coisa. Resume o que existe, onde fica, como testar e as regras do dono do projeto.
+Atualizado em 22/12/2026.
+
+## O que é
+
+A **Astra** é uma assistente local para criar e manter projetos criativos no Windows (notebook ROG Ally), com um MacBook como segundo aparelho no futuro.
+Tudo roda **neste computador**: a IA é local (Ollama), não há nuvem nem conta. A pessoa usa a Astra para:
+
+- manter um **mod de Minecraft** (SWEM Genetics, Forge 1.20.1, Java 17) e criar mods novos;
+- criar **jogos 3D** (Godot 4.8 + Blender) e **jogos Roblox** (Luau + Rojo);
+- fazer **animações 2D** com puppets (estilo Flash/Animate), com magia, levitação e teletransporte, no estilo de animações de fãs de pôneis;
+- deixar a Astra **observar e testar os apps sozinha** (controle de tela), com autorização e parada de emergência;
+- **melhorar a própria Astra** numa cópia, com testes antes de aplicar.
+
+O usuário escreve em português do Brasil e quer relatórios curtos.
+
+## Regras do dono (obrigatórias)
+
+- Nunca desativar antivírus, firewall ou outras proteções do Windows; nunca adicionar exclusões.
+- Pedir autorização antes de instalar dependências ou baixar arquivos/modelos (dizer nome, origem e tamanho).
+- Não acessar câmera, microfone, arquivos pessoais ou tela sem autorização. O controle de tela só vale para os apps autorizados (Godot, Minecraft, Roblox Studio) e expira sozinho.
+- Sempre permitir parar na hora (parada de emergência).
+- Registrar ações, instalações e conexões externas (`astra-nucleo\dados\registro.txt`).
+- Preservar originais e backups. Trabalhar em **cópias** e só aplicar ao original depois de revisar e testar.
+- Não executar de novo componentes suspensos (ex.: o **Astral**) sem revisão e autorização.
+- Não rodar IA local junto com o Minecraft/Java aberto (memória).
+- Modo econômico: ler só o necessário, relatórios curtos, mas sem cortar testes nem segurança.
+- Personagens de MLP pertencem à Hasbro: não desenhar nem buscar na internet. Os dois puppets de fãs em `puppets-baixados` foram baixados a pedido do usuário e ficam só no aparelho (estão no `.gitignore`).
+
+## Pastas principais (`EclipseLink-src`)
+
+| Pasta | O que é |
+|---|---|
+| `astra-nucleo` | A Astra: servidor local (PowerShell), app web (`app.html`/`app.js`), núcleo de IA (`nucleo.js`, `forja.js`, `executor.js`), `Astra.exe` (janela WebView2) |
+| `astra-nucleo\controle` | Controle autônomo de tela (`controle.ps1`, `Nativo.cs`, `corretor-ia.ps1`) |
+| `astra-nucleo\dados` | Dados locais: cópias de trabalho (`areas`), histórico, lixeira, registro. **Fora do git** |
+| `estudio-2d` | Animation Studio 2D (HTML/JS puro, sem dependências) |
+| `jogos3d`, `roblox` | Modelos e scripts para jogos Godot e Roblox (`rodar.ps1` com ações fixas) |
+| `modelos\modelo-mod-forge` | Modelo de mod Forge 1.20.1 usado para criar mods novos |
+| `projetos` | Projetos criados pela Astra (jogos, animações, mods) |
+| `puppets-baixados` | Puppets `.fla` de fãs, uma pasta por personagem. **Fora do git** |
+| `ferramentas` | Godot, Blender, Ollama e modelos portáteis. **Fora do git** |
+| `backup` | Backups feitos antes de cada mudança grande. **Fora do git** |
+| `eclipse`, `astral` | Versões antigas. O Astral está **suspenso** |
+
+Fora daqui: `C:\Users\rgsar\Downloads\SWEMGenetics` (o mod, repositório próprio `sophcs14/SWEMGenetics`).
+
+## Como abrir e testar
+
+- Abrir a Astra: `astra-nucleo\Astra.exe` (ou `Abrir Astra.cmd`). Servidor em `http://localhost:8737/`; fechar a janela encerra servidor e IA.
+- Servidor de teste isolado (não mexe na lista real de projetos):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File astra-nucleo\servidor.ps1 -Porta 8760 -Projetos <copia de projetos.json> -Dados <pasta vazia>`
+  Toda rota `/api/*` exige o cabeçalho `X-Astra` com a chave que o servidor põe em `<meta name="chave">` do `app.html`.
+- IA local: `astra-nucleo\ligar-modelo.ps1` (Ollama em 127.0.0.1:11434). Modelos: `gemma3:4b` (visão, conversa) e `qwen2.5-coder:7b` (corrigir código).
+- Testes:
+  - Estúdio 2D: `/estudio-2d/testes.html` → deve mostrar `TODOS PASSARAM de 51`.
+  - Núcleo da Astra: `/testes.html` (precisa do projeto de brinquedo `brinq`, que não existe mais; a bateria completa não termina sem ele).
+  - Mod: compila com Gradle offline (`gradlew.bat --offline compileJava`) usando o JDK 17 de `SWEMGenetics\tools`.
+  - Controle: `controle.ps1 ciclo -Projeto <cópia em dados\areas\teste-controle\...> -Corretor ia`.
+
+## Astra (app)
+
+Abas: Início, Conversar, Arquivos, Minecraft Studio, Game Studio 3D, Alterações, Animation Studio 2D, Image/Video Studio (dependem do MacBook), Central (abas antigas), Configurações.
+
+- **Projetos (Início)**: criar jogo Godot, jogo Roblox, **mod Forge** e **animação 2D**; **importar** pasta existente (não copia nem muda a original); **renomear**, **duplicar**, **excluir** (pede o nome exato; vai para `dados\lixeira`, recuperável; pastas fora de `projetos\` só saem da lista). Toda mudança na lista guarda antes uma cópia de `projetos.json`.
+- **Cópia de trabalho**: a IA só muda `dados\areas\<projeto>`. **Alterações › Revisar e aplicar** leva ao original com backup e desfazer. Tipos de arquivo que a IA pode escrever são limitados (`$ESCREVE` em `servidor.ps1`).
+- **Melhorar a Astra**: projeto `astra` com cópia do código da interface e do núcleo. Na cópia a IA pode mudar só `.js/.html/.css/.md/.json` (nunca `.ps1/.cs/.cmd`). **🧪 Testes da cópia** confere se núcleo e interface da cópia carregam (servidos em `/astra-copia/`) e roda `testes.js`.
+- **Conversar › 📎 Imagem**: imagem reduzida a 1024 px e enviada só ao modelo local de visão.
+- **Busca de imagens**: rotas `puppets/buscar|info|baixar` só em Openverse e OpenGameArt, só licenças livres (CC0, CC BY, CC BY-SA, OGA-BY), com crédito. Google não é usado (exige chave paga e proíbe busca automática).
+
+## Animation Studio 2D (`estudio-2d`)
+
+Ordem de carga em `index.html`: `nucleo2d.js` → `magia2d.js` → `animacao-pro.js` → `fla2d.js` → `estudio.js` → `magia-ui.js` → `animacao-pro-ui.js` → `estudio-layout.js` → `biblioteca2d.js`.
+API global: `window.Estudio2D` (N) e `window.__estudio` (estado do editor: `P`, `cena()`, `obj()`, `sel`, `f`, `guardar`, `desenhar`, `desenharCena`).
+
+- **Modelo**: objetos com `base`, `trilhas` (chaves `{f,v,e}` com easing `linear|suave|entrada|saida|degrau`) e, nos bonecos, `partes` (`id, pai, x, y, rot, comp, z, desenho`). Imagens das partes ficam em `P.recursos`.
+- **Puppets**: bonecos por código, imagem→puppet, SVG em camadas, **.fla (XFL, CS5+)** lido sem Adobe (`fla2d.js`). Partes com `desenho.troca` (`grupo: boca|olho|expr|asa`) são variantes.
+- **Magia** (`animacao-pro.js`): estilo "cartoon" (bolha de luz com borda ondulada no chifre e no objeto levitado, como no desenho), feixe, orbe, onda, explosão, escudo, portal, teletransporte, brilho, partículas; cor, força, duração e trajetória editáveis por chave. Ponta e base do chifre são medidas nos pixels da imagem (funciona com chifre inclinado).
+- **Vida automática**: respiração, piscar, crina/cauda/asas com atraso. **Roteiro** em texto (`0s Lumi entra 430 por 2.5s`, `5s Lumi levita Cristal 150 por 3s` …) vira chaves; a IA local pode escrever o roteiro.
+- **Interface** (`estudio-layout.js`): palco centralizado com zoom (Ctrl+roda) e movimento (botão do meio ou Espaço+arrastar), painéis com rolagem própria, linha do tempo redimensionável, trocas escolhidas por chave (`bocaN`, `olhoN`, `exprN`), edição de cada parte (articulação, giro, comprimento, camada, esconder).
+- **Biblioteca** (`biblioteca2d.js`, botão 🗂): IndexedDB `astra-biblioteca2d`; pastas por personagem; categorias (puppets, bocas, olhos, expressões, cabeças, crinas, caudas, patas, asas, acessórios, fundos, objetos); ângulos (frente, perfil, costas, três quartos) trocados por chave (`anguloN`); arrastar para o palco; trocar parte mantendo pivô/pai/giro/camada; máscara de camada; lixeira; exportar/importar `.json`; "Puppets baixados" lê `puppets-baixados` pela rota `/estudio-2d/puppets-baixados/`.
+- **Exportação**: vídeo MP4/WebM em tempo real (MediaRecorder); a aba precisa ficar visível.
+- **Não feito**: deformação de malha (warp) do Flash; teste real no MacBook.
+
+## Controle autônomo (`astra-nucleo\controle`)
+
+`controle.ps1 <ação>`: `status`, `autorizar -Apps godot -Minutos 20 -Entrada`, `revogar`, `parar` (emergência; também arquivo `dados\controle\PARAR` ou Ctrl+Alt+Pause/End com `vigia`), `liberar`, `tela`, `visao`, `tecla`, `texto`, `clique`, `metricas`, `log`, `jogar-teste`, `abrir`, `ciclo`.
+
+- `ciclo`: só em cópias; backup → testa (Godot `--quit-after`, Roblox verificação Luau, mod `compileJava`) → joga a cópia e olha a tela (FPS, tela preta/congelada) → chama `corretor-ia.ps1` → repete.
+- Correções de 22/12: o ciclo liga o Ollama se estiver desligado e para logo se o corretor recusar; o corretor mantém o recuo original das linhas (antes quebrava GDScript); `Nativo.Frente` insiste no foco (AttachThreadInput, minimizar/restaurar) e, sem foco, a tecla vai pela fila da janela do jogo; falha ao olhar a tela aparece no resultado em vez de sumir.
+- Validado em 22/12 com `dados\areas\teste-controle\quebrado-ia4` (bug proposital `vv.x`): achou, corrigiu com qwen2.5-coder, testou, jogou e **passou**; a parada de emergência bloqueou tecla e revogou a autorização.
+- Limite conhecido: cena parada pode ser marcada como "congelada" (falso positivo).
+
+## Estado e pendências
+
+- Feito e testado: itens acima (servidor de teste na porta 8760; 51/51 testes do estúdio; mod novo compila em ~31 s).
+- Pendente: bateria completa do núcleo (falta o projeto `brinq`); importar sozinho todas as vistas de um `.fla` com várias (hoje só a primeira); deformação de malha; tudo do MacBook; Astral segue suspenso.
+- Depois de mudar o servidor ou o app, é preciso **fechar e abrir a Astra** para valer.
+
+## Git
+
+Repositório `sophcs14/astra` (branch `main`), raiz em `EclipseLink-src`. Ficam fora: `ferramentas`, `backup`, `astra-nucleo/dados`, `puppets-baixados`, executáveis e `*.antes-*`. Não enviar `projetos.json` nem pastas de `projetos` do usuário sem perguntar.
