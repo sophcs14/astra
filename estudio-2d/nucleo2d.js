@@ -17,10 +17,14 @@ N.tirar=(o,prop,f)=>{const t=o.trilhas[prop];if(!t)return;o.trilhas[prop]=t.filt
 N.moverChave=(o,prop,de,para)=>{const t=o.trilhas[prop],k=t&&t.find(k=>k.f===de);if(!k||de===para)return;N.tirar(o,prop,para);k.f=Math.max(0,Math.round(para));t.sort((a,b)=>a.f-b.f)};
 N.temChave=(o,f)=>Object.values(o.trilhas).some(t=>t.some(k=>k.f===f));
 /** Muda um valor como no Flash: com trilha (ou chave automática) grava chave; sem trilha muda o valor base. */
-N.definir=(o,prop,f,v,auto)=>{if(o.trilhas[prop]||auto)N.chave(o,prop,f,v);else if(prop.startsWith('p:'))N.parte(o,prop.slice(2)).rot=v;else o.base[prop]=v};
-N.padrao=(o,prop)=>prop.startsWith('p:')?(N.parte(o,prop.slice(2))||{rot:0}).rot:(o.base[prop]??N.PROPS[prop]??0);
+/* trilhas por parte: 'p:id' = rotação (graus), 'px:id'/'py:id' = posição local, 'ps:id' = escala, 'pa:id' = transparência (0..1) */
+N.PARTE_PROP={px:['x',0],py:['y',0],ps:['esc',1],pa:['opac',1]};
+N.defParte=prop=>{const m=/^(px|py|ps|pa):(.+)$/.exec(prop);return m?{k:m[1],id:m[2],campo:N.PARTE_PROP[m[1]][0],pad:N.PARTE_PROP[m[1]][1]}:null};
+N.definir=(o,prop,f,v,auto)=>{if(o.trilhas[prop]||auto)N.chave(o,prop,f,v);else if(prop.startsWith('p:'))N.parte(o,prop.slice(2)).rot=v;else{const d=N.defParte(prop);if(d){const p=N.parte(o,d.id);if(p)p[d.campo]=v}else o.base[prop]=v}};
+N.padrao=(o,prop)=>{if(prop.startsWith('p:'))return(N.parte(o,prop.slice(2))||{rot:0}).rot;const d=N.defParte(prop);if(d){const p=N.parte(o,d.id);return p&&p[d.campo]!=null?p[d.campo]:d.pad}return o.base[prop]??N.PROPS[prop]??0};
 N.v=(o,prop,f)=>N.valor(o.trilhas[prop],f,N.padrao(o,prop));
-N.estado=(o,f)=>{const e={};for(const k in N.PROPS)e[k]=N.v(o,k,f);e.partes={};for(const p of o.partes||[])e.partes[p.id]=N.v(o,'p:'+p.id,f);return e};
+N.estado=(o,f)=>{const e={};for(const k in N.PROPS)e[k]=N.v(o,k,f);e.partes={};for(const p of o.partes||[])e.partes[p.id]=N.v(o,'p:'+p.id,f);
+ for(const k in o.trilhas){const d=N.defParte(k);if(d){const t=e[d.k]||(e[d.k]={});t[d.id]=N.v(o,k,f)}}return e};
 /** Desloca no tempo as chaves a partir de f (abrir espaço ou fechar). */
 N.deslocar=(o,de,n)=>{for(const p in o.trilhas){const t=o.trilhas[p];for(const k of t)if(k.f>=de)k.f=Math.max(n<0?de+n:de,k.f+n);const vis=new Map();for(const k of t)vis.set(k.f,k);o.trilhas[p]=[...vis.values()].sort((a,b)=>a.f-b.f)}};
 N.ultimoQuadro=o=>Math.max(0,...Object.values(o.trilhas).map(t=>t[t.length-1].f));
@@ -47,7 +51,7 @@ N.pessoa=(nome,cores={})=>{const c={pele:'#f1c7a0',roupa:'#3d6fb6',calca:'#33415
 N.alturaPerna=168;
 
 /* ---------- esqueleto: posições no espaço do objeto ---------- */
-N.locais=(o,est)=>{const M={};for(const p of N.ordem(o)){const pai=p.pai&&M[p.pai]||{x:0,y:0,a:0},c=Math.cos(pai.a),s=Math.sin(pai.a);const a=pai.a+(est.partes[p.id]??p.rot)*D,x=pai.x+p.x*c-p.y*s,y=pai.y+p.x*s+p.y*c;M[p.id]={x,y,a,fx:x+Math.cos(a)*p.comp,fy:y+Math.sin(a)*p.comp,p}}return M};
+N.locais=(o,est)=>{const M={},PX=est.px,PY=est.py,PS=est.ps,PA=est.pa;for(const p of N.ordem(o)){const pai=p.pai&&M[p.pai]||{x:0,y:0,a:0,s:1,al:1},c=Math.cos(pai.a),s=Math.sin(pai.a),k=pai.s,lx=(PX&&PX[p.id]!=null?PX[p.id]:p.x)*k,ly=(PY&&PY[p.id]!=null?PY[p.id]:p.y)*k;const a=pai.a+(est.partes[p.id]??p.rot)*D,x=pai.x+lx*c-ly*s,y=pai.y+lx*s+ly*c,sc=k*(PS&&PS[p.id]!=null?PS[p.id]:(p.esc??1)),al=pai.al*(PA&&PA[p.id]!=null?PA[p.id]:(p.opac??1));M[p.id]={x,y,a,s:sc,al,fx:x+Math.cos(a)*p.comp*sc,fy:y+Math.sin(a)*p.comp*sc,p}}return M};
 /** Ponto da tela para o espaço do objeto (inverso de mover, girar, escalar e espelhar). */
 N.paraLocal=(est,pt)=>{const dx=pt.x-est.x,dy=pt.y-est.y,c=Math.cos(-est.rot*D),s=Math.sin(-est.rot*D),sx=est.esc*(est.esp<0?-1:1)||1e-6,sy=est.esc||1e-6;return{x:(dx*c-dy*s)/sx,y:(dx*s+dy*c)/sy}};
 N.paraTela=(est,pt)=>{const sx=est.esc*(est.esp<0?-1:1),x=pt.x*sx,y=pt.y*est.esc,c=Math.cos(est.rot*D),s=Math.sin(est.rot*D);return{x:est.x+x*c-y*s,y:est.y+x*s+y*c}};

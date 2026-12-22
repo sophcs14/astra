@@ -28,10 +28,31 @@ F.aplicarAnimacao=(o,ks,k,fps,frameRate)=>{const a=ks[0],r=fps/(frameRate||fps);
   if(ks.some(z=>Math.abs(z.rot-a.rot)>.5))N.chave(o,'rot',f,Math.round(((o.base.rot||0)+q.rot-a.rot)*10)/10,e);
   if(ks.some(z=>Math.abs(z.esc/a.esc-1)>.01))N.chave(o,'esc',f,Math.round(k*q.esc/a.esc*1000)/1000,e);n++}
  return n};
-/** poses do puppet ao longo do tempo → chaves 'p:<parte>' (rotação relativa à mãe); partes com variantes ficam de fora */
-F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const r=fps/(frameRate||fps),{lista,mapa,vista}=R,rel=(i,v)=>{const q=lista[i];if(!q||!q.rast)return null;const a=q.rast(v),a0=q.rast(vista);if(a==null||a0==null)return null;let d=a-a0;if(q.pai!=null&&lista[q.pai]){const p=rel(q.pai,v);if(p!=null)d-=p}return((d+540)%360)-180};let n=0;
- for(let i=0;i<lista.length;i++){const q=lista[i];if(q.variantes||!q.rast||!mapa.has(i))continue;const pt=o.partes[mapa.get(i)+1];if(!pt)continue;const ks=po.map(p=>({f:Math.round(p.f*r),d:rel(i,p.v)})).filter(k=>k.d!=null);if(!ks.some(k=>Math.abs(k.d)>.5))continue;
-  for(const k of ks){N.chave(o,'p:'+pt.id,k.f,Math.round(k.d*10)/10,'degrau');n++}}return n};
+/** poses do puppet ao longo do tempo → trilhas por parte: 'p:' rotação, 'px:'/'py:' posição, 'ps:' escala, 'pa:' transparência; chaves independentes por propriedade, interpolação linear nos tweens */
+F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const r=fps/(frameRate||fps),{lista,mapa,vista}=R,cnt=R.cnt||new Map(),s=R.s||1,x0=R.x0||0,y0=R.y0||0,W=R.W||0,H=R.H||0,rd=(v,k)=>Math.round(v*k)/k;
+ const ok=i=>{const q=lista[i];return q&&q.rast&&mapa.has(i)};const pai=i=>{const p=lista[i].pai;return p!=null&&ok(p)?p:null};
+ const I0=lista.map((q,i)=>ok(i)?q.rast(vista):null);
+ /* amostras por peça: absoluto (ângulo contínuo, escala, alfa, ponto de giro) */
+ const S=lista.map(()=>[]);const fr=po.map(p=>Math.round(p.f*r));
+ for(let i=0;i<lista.length;i++){if(!ok(i)||!I0[i])continue;let ant=null;
+  po.forEach((p,k)=>{const I=lista[i].rast(p.v);if(!I){S[i].push(null);return}let a=I.a-I0[i].a;if(ant!=null)while(a-ant>180)a-=360,0;if(ant!=null)while(ant-a>180)a+=360;ant=a;S[i].push({f:fr[k],a,s:I.s/I0[i].s,al:I0[i].al?I.al/I0[i].al:I.al,px:I.x*s-x0,py:I.y*s-y0,tw:I.tw})})}
+ const serie=(prop,id,pts,pad,eps,k)=>{/* pts [{f,v,tw}] → chaves independentes */const u=[];for(const p of pts)if(p&&p.v!=null){if(u.length&&u[u.length-1].f===p.f)u[u.length-1]=p;else u.push(p)}
+  if(!u.length||!u.some(p=>Math.abs(p.v-pad)>eps))return 0;let n=0,ult=null;
+  for(let i=0;i<u.length;i++){const p=u[i],a=u[i-1],b=u[i+1];if(a&&b&&p.tw&&a.tw!==false&&Math.abs((p.v-a.v)/(p.f-a.f)-(b.v-p.v)/(b.f-p.f))<eps/10&&b.tw)continue;/* ponto colinear dentro de um tween */
+   if(ult&&Math.abs(ult.v-p.v)<eps&&(!b||Math.abs(b.v-p.v)<eps||!p.tw)&&i>0&&(!b||Math.abs(b.v-p.v)<eps))continue;
+   N.chave(o,prop+':'+id,p.f,rd(p.v,k),(b&&p.tw)?'linear':'degrau');ult=p;n++}return n};
+ let n=0;
+ for(let i=0;i<lista.length;i++){if(!ok(i)||!I0[i])continue;const q=lista[i],pi=pai(i),c=cnt.get(i)||1,ini=mapa.get(i);
+  const A=S[i],AP=pi!=null?S[pi]:null,ang=[],esc=[],alf=[],xs=[],ys=[];
+  A.forEach((a,k)=>{if(!a)return;const ap=AP?AP[k]:null;if(AP&&!ap)return;
+   let da=a.a-(ap?ap.a:0);ang.push({f:a.f,v:da,tw:a.tw});esc.push({f:a.f,v:a.s/(ap?ap.s:1),tw:a.tw});alf.push({f:a.f,v:a.al/(ap?ap.al:1),tw:a.tw});
+   if(q.pivo){if(!ap){xs.push({f:a.f,v:a.px-W/2,tw:a.tw});ys.push({f:a.f,v:a.py-H/2,tw:a.tw})}else{const th=ap.a*Math.PI/180,dx=(a.px-ap.px)/ap.s,dy=(a.py-ap.py)/ap.s,cs=Math.cos(-th),sn=Math.sin(-th);xs.push({f:a.f,v:dx*cs-dy*sn,tw:a.tw});ys.push({f:a.f,v:dx*sn+dy*cs,tw:a.tw})}}});
+  /* a rotação relativa deve ser contínua */for(let k=1;k<ang.length;k++){while(ang[k].v-ang[k-1].v>180)ang[k].v-=360;while(ang[k-1].v-ang[k].v>180)ang[k].v+=360}
+  /* valor de repouso para posição = o que montar() deu à peça (pivô da vista) → só grava se mexe de verdade */
+  for(let j=0;j<c;j++){const pt=o.partes[ini+j+1];if(!pt)continue;
+   n+=serie('p',pt.id,ang,0,.5,10);n+=serie('ps',pt.id,esc,1,.01,1000);n+=serie('pa',pt.id,alf,1,.01,1000);
+   if(xs.length){const bx=pt.x,by=pt.y;n+=serie('px',pt.id,xs,bx,.75,10);n+=serie('py',pt.id,ys,by,.75,10)}}}
+ return n};
 /* ---------- ZIP (sem compressão) e exportação XFL/.fla ---------- */
 const T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 F.crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};

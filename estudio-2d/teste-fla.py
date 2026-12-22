@@ -51,6 +51,17 @@ try:
    window.prompt=()=>'0';const o=await __estudioFLA('Pose',null,{leitor:L,todas:false});const k=Object.keys(o.trilhas).filter(x=>x.startsWith('p:'));
    return {k,v:k.length?o.trilhas[k[0]].map(q=>[q.f,q.v]).slice(0,4):[]}}""")
   ok('poses do puppet ao longo do tempo viram chaves de rotação das partes',len(r['k'])>=1 and any(abs(q[1]-30)<1 for q in r['v']),r)
+  # 4c tween clássico: posição, rotação (horária, 1 volta extra não), escala e transparência
+  r=pg.evaluate("""async()=>{const f=fixXFL(),sq2=`<DOMShape><fills><FillStyle index="1"><SolidColor color="#FF0000"/></FillStyle></fills><edges><Edge fillStyle1="1" edges="!0 0|1000 0|1000 300|0 300|0 0"/></edges></DOMShape>`;
+   const br=(a,tx,sc,al)=>`<DOMSymbolInstance libraryItemName="Braco" symbolType="graphic"><matrix><Matrix a="${sc*Math.cos(a)}" b="${sc*Math.sin(a)}" c="${-sc*Math.sin(a)}" d="${sc*Math.cos(a)}" tx="${tx}" ty="-100"/></matrix><transformationPoint><Point x="0" y="150"/></transformationPoint><color><Color alphaMultiplier="${al}"/></color></DOMSymbolInstance>`;
+   const pony=f.pony.replace('</layers>',`<DOMLayer name="braco"><frames><DOMFrame index="0" duration="6" tweenType="motion" motionTweenRotate="clockwise"><elements>${br(0,100,1,1)}</elements></DOMFrame><DOMFrame index="6" duration="1"><elements>${br(1.0472,160,2,0.5)}</elements></DOMFrame></frames></DOMLayer></layers>`);
+   const bra=`<DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/" name="Braco"><timeline><DOMTimeline name="Braco"><layers><DOMLayer name="f"><frames><DOMFrame index="0" duration="1"><elements>${sq2}</elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timeline></DOMSymbolItem>`;
+   const z=Fla2D.zipar([['DOMDocument.xml',f.doc],['LIBRARY/Pony.xml',pony],['LIBRARY/Braco.xml',bra]]),L=await Fla2D.leitorZip(z.buffer.slice(z.byteOffset,z.byteOffset+z.length));
+   window.prompt=()=>'0';const o=await __estudioFLA('Tween',null,{leitor:L,todas:false});const g=p=>Object.keys(o.trilhas).filter(x=>x.startsWith(p+':')).map(k=>o.trilhas[k]);
+   const rot=g('p'),esc=g('ps'),al=g('pa'),px=g('px');const mx=(t,i)=>t.map(a=>a.map(q=>q.v)).map(v=>Math.max(...v.map(Math.abs)));
+   return {rot:rot.map(t=>t.map(q=>[q.f,q.v,q.e]).slice(0,3)),esc:esc.map(t=>t.map(q=>Math.round(q.v*100)/100)),al:al.map(t=>t.map(q=>Math.round(q.v*100)/100)),px:px.length,
+    estado:(()=>{const e=Estudio2D.estado(o,3);return {ps:e.ps,pa:e.pa}})()}}""")
+  ok('tween clássico: rotação, escala e transparência viram trilhas com interpolação',len(r['rot'])>=1 and len(r['esc'])>=1 and len(r['al'])>=1 and any(abs(v-2)<.05 for t in r['esc'] for v in t) and any(abs(v-.5)<.05 for t in r['al'] for v in t) and any(abs(q[1]-60)<1.5 for t in r['rot'] for q in t) and any(q[2]=='linear' for t in r['rot'] for q in t),r)
   # 5 exportação: boneco com imagens
   r=pg.evaluate("""async()=>{const N=Estudio2D,P=__estudio.P,mk=c=>{const cv=document.createElement('canvas');cv.width=40;cv.height=60;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,40,60);return cv.toDataURL()};
    P.recursos.r1=mk('#c0f');P.recursos.r2=mk('#0cf');P.recursos.r3=mk('#fc0');P.recursos.r4=mk('#fff');

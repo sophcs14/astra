@@ -98,7 +98,20 @@ F.puppetPrincipal=X=>{const cena=filhos(filho(X.doc,'timelines'),'DOMTimeline')[
 F.vistas=X=>{const p=F.puppetPrincipal(X),tl=filho(filho(p.sim,'timeline'),'DOMTimeline');return{lista:quadrosChave(tl),atual:F.quadroInterno(p.inst,0,0,tl),nome:p.sim.getAttribute('name')}};
 const ehCabeca=n=>/head|cabe/i.test(n),TIPO=n=>/lip ?sync|mouth|boca/i.test(n)&&!/mask/i.test(n)?'boca':/blink|piscar|eyelid|p[aá]lpebra/i.test(n)?'olho':null;
 /** Descreve as peças (sem desenhar): [{nome, svg, pai, pivo:{x,y} no palco, variantes:[svg...], grupo}] */
-const angDe=(c,f)=>{const q=c&&quadroEm(c,f),e=q&&filhos(filho(q,'elements')).find(x=>x.localName==='DOMSymbolInstance'||x.localName==='DOMBitmapInstance'||x.localName==='DOMGroup');if(!e)return null;const m=matriz(e);return Math.atan2(m[1],m[0])*180/Math.PI};
+const decomp=m=>({a:Math.atan2(m[1],m[0])*180/Math.PI,sx:Math.hypot(m[0],m[1]),sy:Math.hypot(m[2],m[3]),tx:m[4],ty:m[5]});
+const alfaDe=e=>{const c=filho(filho(e,'color'),'Color');return c&&c.hasAttribute('alphaMultiplier')?+c.getAttribute('alphaMultiplier'):1};
+const elInst=q=>filhos(filho(q,'elements')).find(x=>/^DOM(SymbolInstance|BitmapInstance|Group|Shape)$/.test(x.localName));
+/** instância de uma camada no quadro f, com interpolação de tween clássico (posição, rotação, escala, transparência, ponto de giro): {M,tp,al,tw} */
+const instEm=(c,f)=>{const q=c&&quadroEm(c,f),e=q&&elInst(q);if(!e)return null;let M=matriz(e),al=alfaDe(e),tw=false;const tp=pontoGiro(e);
+ if(q.getAttribute('tweenType')==='motion'){const fr=filhos(filho(c,'frames'),'DOMFrame'),nx=fr[fr.indexOf(q)+1],e2=nx&&elInst(nx);if(e2){const ini=+q.getAttribute('index'),d=+(q.getAttribute('duration')||1);let t=Math.max(0,Math.min(1,(f-ini)/d));tw=true;
+   const ac=+(q.getAttribute('acceleration')||0)/100;if(ac>0)t=1-Math.pow(1-t,1+ac);else if(ac<0)t=Math.pow(t,1-ac);
+   const M2=matriz(e2),dir=q.getAttribute('motionTweenRotate'),n=+(q.getAttribute('motionTweenRotateTimes')||0),L=(x,y)=>x+(y-x)*t;
+   if(dir==='clockwise'||dir==='counter-clockwise'){const A=decomp(M),B=decomp(M2);let da=B.a-A.a;while(da>180)da-=360;while(da<-180)da+=360;if(dir==='clockwise'){if(da<0)da+=360;da+=360*n}else{if(da>0)da-=360;da-=360*n}
+    const an=(A.a+da*t)*Math.PI/180,sx=L(A.sx,B.sx),sy=L(A.sy,B.sy),k=Math.atan2(M[3],M[2])-Math.atan2(M[1],M[0]);/* cisalhamento mantido do quadro inicial */M=[Math.cos(an)*sx,Math.sin(an)*sx,Math.cos(an+k)*sy,Math.sin(an+k)*sy,L(A.tx,B.tx),L(A.ty,B.ty)]}
+   else M=M.map((v,i)=>L(v,M2[i]));al=L(al,alfaDe(e2))}}
+ return{M,tp,al,tw}};
+/** informação absoluta de uma peça: ângulo, ponto de giro no palco, escala, transparência. */
+const infoDe=(M0,I,Mpre,alPre)=>{if(!I)return null;const M=mult(M0,Mpre?mult(Mpre,I.M):I.M),p=aplicar(M,I.tp.x,I.tp.y);return{a:Math.atan2(M[1],M[0])*180/Math.PI,x:p.x,y:p.y,s:Math.hypot(M[0],M[1])||1,al:I.al*(alPre??1),tw:I.tw}};
 F.pecas=(X,vista,maxVar=16)=>{const P=F.puppetPrincipal(X),tl=filho(filho(P.sim,'timeline'),'DOMTimeline'),M0=matriz(P.inst),r=[];
  const desenhar=(fn)=>{const defs=[];const c=fn(defs);return{c,defs}};
  /* cada instância de cada camada do puppet (no quadro da vista) vira uma peça; a cabeça é aberta em sub-peças */
@@ -109,17 +122,17 @@ F.pecas=(X,vista,maxVar=16)=>{const P=F.puppetPrincipal(X),tl=filho(filho(P.sim,
   const pivo=inst?(()=>{const M=mult(M0,matriz(inst)),p=pontoGiro(inst);return aplicar(M,p.x,p.y)})():null;
   const so=new Set([i]),base=desenhar(defs=>`<g transform="matrix(${M0.join(' ')})">${F.linha(X,tl,vista,defs,{},0,so)}</g>`);
   if(inst&&s&&(ehCabeca(nomeC)||ehCabeca(nomeS))){/* cabeça: um nível a mais */const ti=filho(filho(s,'timeline'),'DOMTimeline'),qi=F.quadroInterno(inst,vista,ini,ti),Mi=mult(M0,matriz(inst)),cs2=camadas(ti),idx=r.length;
-   r.push({nome:nomeC,pai:null,pivo,svg:null,rast:v=>angDe(c,v)});
+   r.push({nome:nomeC,pai:null,pivo,svg:null,rast:v=>infoDe(M0,instEm(c,v))});
    for(let j=cs2.length-1;j>=0;j--){const c2=cs2[j],t2=c2.getAttribute('layerType');if(t2==='guide'||t2==='folder'||t2==='mask')continue;const q2=quadroEm(c2,qi);if(!q2)continue;const i2=filhos(filho(q2,'elements'),'DOMSymbolInstance')[0],nome2=c2.getAttribute('name')||('parte '+j);
     const s2=i2&&X.sim.get(i2.getAttribute('libraryItemName')),nomeS2=s2?s2.getAttribute('name'):'',grupo=TIPO(nome2)||TIPO(nomeS2.replace(/.*\//,''));const so2=new Set([j]);
     const um=(trocar)=>desenhar(defs=>`<g transform="matrix(${Mi.join(' ')})">${F.linha(X,ti,qi,defs,{trocar},1,so2)}</g>`);
     const p2=i2?(()=>{const M=mult(Mi,matriz(i2)),p=pontoGiro(i2);return aplicar(M,p.x,p.y)})():null;let variantes=null;
     if(grupo&&s2&&i2.getAttribute('symbolType')!=='movie clip'){const t3=filho(filho(s2,'timeline'),'DOMTimeline'),qa=F.quadroInterno(i2,qi,+q2.getAttribute('index'),t3),q0=Math.max(...quadrosChave(t3).filter(k=>k<=qa),0),ks0=F.mesmoConjunto(t3,q0).filter(k=>k!==q0),ks=[q0,...(ks0.length>maxVar-1?Array.from({length:maxVar-1},(_,k)=>ks0[Math.round(k*(ks0.length-1)/(maxVar-2))]):ks0)];/* 1º = pose do autor */if(ks.length>1)variantes=ks.map(kf=>um(new Map([[i2,kf]])))}
-    r.push({nome:nome2,pai:idx,pivo:p2,grupo:variantes?grupo:null,variantes,svg:variantes?null:um(),rast:v=>{const h=angDe(c,v),a=angDe(c2,qi);return h==null||a==null?null:h+a}})}
+    r.push({nome:nome2,pai:idx,pivo:p2,grupo:variantes?grupo:null,variantes,svg:variantes?null:um(),rast:v=>{const h=instEm(c,v),a=instEm(c2,qi);if(!h||!a)return null;const r=infoDe(M0,a,h.M,h.al);if(r)r.tw=r.tw||h.tw;return r}})}
    continue}
   if(inst&&s&&/wing|asa/i.test(nomeC+' '+nomeS)&&inst.getAttribute('symbolType')!=='movie clip'){/* asa com quadros de bater: cada quadro vira variante, começando pelo quadro de repouso */const t3=filho(filho(s,'timeline'),'DOMTimeline'),ks=quadrosChave(t3),q0=F.quadroInterno(inst,vista,ini,t3);
    if(ks.length>1){const kq=Math.max(...ks.filter(k=>k<=q0),ks[0]),ord=[...ks.filter(k=>k>=kq),...ks.filter(k=>k<kq)].slice(0,maxVar);/* 1º = quadro-chave que contém a pose do autor */r.push({nome:nomeC,pai:null,pivo,grupo:'asa',variantes:ord.map(kf=>desenhar(defs=>`<g transform="matrix(${M0.join(' ')})">${F.linha(X,tl,vista,defs,{trocar:new Map([[inst,kf]])},0,so)}</g>`))});continue}}
-  r.push({nome:nomeC,pai:null,pivo,svg:base,rast:v=>angDe(c,v)})}
+  r.push({nome:nomeC,pai:null,pivo,svg:base,rast:v=>infoDe(M0,instEm(c,v))})}
  F.encadear(r);return r};
 /** Rigs com camadas soltas ("Perna ► Coxa", "Perna ► Casco"): liga as partes pelo nome do autor.
     Se o prefixo for o nome de outra parte, ela é a mãe; senão as partes do mesmo grupo formam uma corrente de cima para baixo. */
@@ -130,7 +143,7 @@ F.mesmoConjunto=(tl,q0)=>{const cs=camadas(tl).filter(c=>!/nostril|nariz|layer \
  return[...new Set(vis.flatMap(c=>filhos(filho(c,'frames'),'DOMFrame').filter(q=>filhos(filho(q,'elements')).length).map(q=>+q.getAttribute('index'))))].sort((a,b)=>a-b)};
 
 /** Pose do puppet em cada quadro do palco: [{f,v}] onde v = quadro interno do símbolo principal (só as mudanças). Movie clips também tocam. */
-F.poses=(X,maxF=1200)=>{const P=F.puppetPrincipal(X),nome=P.inst.getAttribute('libraryItemName'),tl=filho(filho(P.sim,'timeline'),'DOMTimeline'),cena=filhos(filho(X.doc,'timelines'),'DOMTimeline')[0],n=duracao(tl),out=[];if(!cena||n<2)return null;
+F.instEm=instEm;F.poses=(X,maxF=1200)=>{const P=F.puppetPrincipal(X),nome=P.inst.getAttribute('libraryItemName'),tl=filho(filho(P.sim,'timeline'),'DOMTimeline'),cena=filhos(filho(X.doc,'timelines'),'DOMTimeline')[0],n=duracao(tl),out=[];if(!cena||n<2)return null;
  for(const c of camadas(cena)){const ps=[];for(const q of filhos(filho(c,'frames'),'DOMFrame')){const i=filhos(filho(q,'elements'),'DOMSymbolInstance').find(e=>e.getAttribute('libraryItemName')===nome);if(!i)continue;const ini=+q.getAttribute('index'),d=Math.min(+(q.getAttribute('duration')||1),maxF);
    for(let k=0;k<d&&ini+k<maxF;k++){const f=ini+k,ty=i.getAttribute('symbolType'),ff=+(i.getAttribute('firstFrame')||0),lp=i.getAttribute('loop')||'loop';let v;
     if(ty==='graphic'||!ty){v=F.quadroInterno(i,f,ini,tl)}else v=(ff+k)%n;
