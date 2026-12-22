@@ -113,6 +113,10 @@ try:
   bb=list(swf('zlib'))
   r=pg.evaluate("async b=>{const f=new File([new Uint8Array(b)],'x.swf'),n0=__estudio.cena().objetos.length;const o=await __estudioSWF('Swf',new Uint8Array(b).buffer);return {n:__estudio.cena().objetos.length-n0,p:o?o.partes.length:0}}",bb)
   ok('SWF vira puppet com 4 partes no palco',r['n']==1 and r['p']==5,r)
+  bb=list(swf('zlib',True))
+  r=pg.evaluate("""async b=>{const I=await Fla2D.swf(new Uint8Array(b).buffer),q=I.quadroDe(1).get('camada 1'),q0=I.quadroDe(0).get('camada 1');window.prompt=()=>'0';const o=await __estudioSWF('Anim',new Uint8Array(b).buffer);
+   const k=n=>Object.keys(o.trilhas).filter(x=>x.startsWith(n+':')).map(x=>o.trilhas[x].map(z=>[z.f,Math.round(z.v*100)/100]));return {nq:I.nq,al:q&&q.al,x0:q0.m[4],x1:q&&q.m[4],p:k('p'),ps:k('ps'),pa:k('pa'),px:k('px').length}}""",bb)
+  ok('SWF animado: todos os quadros lidos, com posição, rotação, escala e transparência',r['nq']==2 and abs(r['al']-.5)<.01 and r['x1']==150 and any(any(abs(z[1]-45)<1 for z in t) for t in r['p']) and any(any(abs(z[1]-2)<.05 for z in t) for t in r['ps']) and any(any(abs(z[1]-.5)<.02 for z in t) for t in r['pa']) and r['px']>=1,r)
   ok('sem erros no console',not errs,errs[:3])
   # 10 testes unitários existentes
   pg.goto('http://localhost:8765/testes.html');pg.wait_for_timeout(2500);t=pg.inner_text('#r')

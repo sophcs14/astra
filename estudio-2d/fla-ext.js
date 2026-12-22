@@ -28,6 +28,12 @@ F.aplicarAnimacao=(o,ks,k,fps,frameRate)=>{const a=ks[0],r=fps/(frameRate||fps);
   if(ks.some(z=>Math.abs(z.rot-a.rot)>.5))N.chave(o,'rot',f,Math.round(((o.base.rot||0)+q.rot-a.rot)*10)/10,e);
   if(ks.some(z=>Math.abs(z.esc/a.esc-1)>.01))N.chave(o,'esc',f,Math.round(k*q.esc/a.esc*1000)/1000,e);n++}
  return n};
+/** pts [{f,v,tw}] → chaves independentes da propriedade (descarta repetidas e colineares dentro de tween) */
+F.serieChaves=(o,prop,id,pts,pad,eps,k)=>{const rd=(v,k)=>Math.round(v*k)/k;/* pts [{f,v,tw}] → chaves independentes */const u=[];for(const p of pts)if(p&&p.v!=null){if(u.length&&u[u.length-1].f===p.f)u[u.length-1]=p;else u.push(p)}
+  if(!u.length||!u.some(p=>Math.abs(p.v-pad)>eps))return 0;let n=0,ult=null;
+  for(let i=0;i<u.length;i++){const p=u[i],a=u[i-1],b=u[i+1];if(a&&b&&p.tw&&a.tw!==false&&Math.abs((p.v-a.v)/(p.f-a.f)-(b.v-p.v)/(b.f-p.f))<eps/10&&b.tw)continue;/* ponto colinear dentro de um tween */
+   if(ult&&Math.abs(ult.v-p.v)<eps&&(!b||Math.abs(b.v-p.v)<eps||!p.tw)&&i>0&&(!b||Math.abs(b.v-p.v)<eps))continue;
+   N.chave(o,prop+':'+id,p.f,rd(p.v,k),(b&&p.tw)?'linear':'degrau');ult=p;n++}return n};
 /** poses do puppet ao longo do tempo → trilhas por parte: 'p:' rotação, 'px:'/'py:' posição, 'ps:' escala, 'pa:' transparência; chaves independentes por propriedade, interpolação linear nos tweens */
 F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const r=fps/(frameRate||fps),{lista,mapa,vista}=R,cnt=R.cnt||new Map(),s=R.s||1,x0=R.x0||0,y0=R.y0||0,W=R.W||0,H=R.H||0,rd=(v,k)=>Math.round(v*k)/k;
  const ok=i=>{const q=lista[i];return q&&q.rast&&mapa.has(i)};const pai=i=>{const p=lista[i].pai;return p!=null&&ok(p)?p:null};
@@ -36,11 +42,6 @@ F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const
  const S=lista.map(()=>[]);const fr=po.map(p=>Math.round(p.f*r));
  for(let i=0;i<lista.length;i++){if(!ok(i)||!I0[i])continue;let ant=null;
   po.forEach((p,k)=>{const I=lista[i].rast(p.v);if(!I){S[i].push(null);return}let a=I.a-I0[i].a;if(ant!=null)while(a-ant>180)a-=360,0;if(ant!=null)while(ant-a>180)a+=360;ant=a;S[i].push({f:fr[k],a,s:I.s/I0[i].s,al:I0[i].al?I.al/I0[i].al:I.al,px:I.x*s-x0,py:I.y*s-y0,tw:I.tw})})}
- const serie=(prop,id,pts,pad,eps,k)=>{/* pts [{f,v,tw}] → chaves independentes */const u=[];for(const p of pts)if(p&&p.v!=null){if(u.length&&u[u.length-1].f===p.f)u[u.length-1]=p;else u.push(p)}
-  if(!u.length||!u.some(p=>Math.abs(p.v-pad)>eps))return 0;let n=0,ult=null;
-  for(let i=0;i<u.length;i++){const p=u[i],a=u[i-1],b=u[i+1];if(a&&b&&p.tw&&a.tw!==false&&Math.abs((p.v-a.v)/(p.f-a.f)-(b.v-p.v)/(b.f-p.f))<eps/10&&b.tw)continue;/* ponto colinear dentro de um tween */
-   if(ult&&Math.abs(ult.v-p.v)<eps&&(!b||Math.abs(b.v-p.v)<eps||!p.tw)&&i>0&&(!b||Math.abs(b.v-p.v)<eps))continue;
-   N.chave(o,prop+':'+id,p.f,rd(p.v,k),(b&&p.tw)?'linear':'degrau');ult=p;n++}return n};
  let n=0;
  for(let i=0;i<lista.length;i++){if(!ok(i)||!I0[i])continue;const q=lista[i],pi=pai(i),c=cnt.get(i)||1,ini=mapa.get(i);
   const A=S[i],AP=pi!=null?S[pi]:null,ang=[],esc=[],alf=[],xs=[],ys=[];
@@ -50,8 +51,8 @@ F.aplicarPoses=(o,X,R,fps,frameRate)=>{const po=F.poses(X);if(!po)return 0;const
   /* a rotação relativa deve ser contínua */for(let k=1;k<ang.length;k++){while(ang[k].v-ang[k-1].v>180)ang[k].v-=360;while(ang[k-1].v-ang[k].v>180)ang[k].v+=360}
   /* valor de repouso para posição = o que montar() deu à peça (pivô da vista) → só grava se mexe de verdade */
   for(let j=0;j<c;j++){const pt=o.partes[ini+j+1];if(!pt)continue;
-   n+=serie('p',pt.id,ang,0,.5,10);n+=serie('ps',pt.id,esc,1,.01,1000);n+=serie('pa',pt.id,alf,1,.01,1000);
-   if(xs.length){const bx=pt.x,by=pt.y;n+=serie('px',pt.id,xs,bx,.75,10);n+=serie('py',pt.id,ys,by,.75,10)}}}
+   n+=F.serieChaves(o,'p',pt.id,ang,0,.5,10);n+=F.serieChaves(o,'ps',pt.id,esc,1,.01,1000);n+=F.serieChaves(o,'pa',pt.id,alf,1,.01,1000);
+   if(xs.length){const bx=pt.x,by=pt.y;n+=F.serieChaves(o,'px',pt.id,xs,bx,.75,10);n+=F.serieChaves(o,'py',pt.id,ys,by,.75,10)}}}
  return n};
 /* ---------- ZIP (sem compressão) e exportação XFL/.fla ---------- */
 const T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -154,28 +155,34 @@ F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u
  if(sig==='CWS')u=new Uint8Array([...u.subarray(0,8),...await inflar(u.subarray(8))]);
  else if(sig==='ZWS'){if(tam<9)throw Error('swf inválido');const dv=new DataView(u.buffer,u.byteOffset);void dv;const props=u.subarray(12,17),corpo=F.lzma(u,17,props,tam-8);u=new Uint8Array(tam);u.set(buf.slice?new Uint8Array(buf).subarray(0,8):[],0);u.set(corpo,8)}
  const B0=bits(u,8),nb=B0.ler(5),r=[0,0,0,0].map(()=>B0.sin(nb));let p=8+Math.ceil((5+nb*4)/8);const fps=u[p+1]+u[p]/256,qd=u[p+2]|u[p+3]<<8;p+=4;
- const info={versao:ver,fps,quadros:qd,larg:(r[1]-r[0])/20,alt:(r[3]-r[2])/20,formas:0,sprites:0,scripts:0,bitmaps:[],shapes:new Map(),sprs:new Map(),disp:new Map(),avisos:[]};
+ const info={versao:ver,fps,quadros:qd,larg:(r[1]-r[0])/20,alt:(r[3]-r[2])/20,formas:0,sprites:0,scripts:0,bitmaps:[],shapes:new Map(),sprs:new Map(),disp:new Map(),sprq:new Map(),avisos:[]};const snap2=m=>new Map([...m].map(([k,v])=>[k,{...v}]));
  const dv=new DataView(u.buffer,u.byteOffset);let guard=0;
- const corre=async(p,fim,ctx,topo)=>{let q1=true;while(p+2<=fim&&guard++<400000){const h=dv.getUint16(p,true);p+=2;const t=h>>6;let l=h&63;if(l===63){l=dv.getUint32(p,true);p+=4}const d=u.subarray(p,p+l);p+=l;if(t===0)break;
-  if(t===1){q1=false;continue}
+ const corre=async(p,fim,ctx,topo)=>{let q1=true;ctx.quadros=[];const snap=()=>new Map([...ctx.disp].map(([k,v])=>[k,{...v}]));while(p+2<=fim&&guard++<400000){const h=dv.getUint16(p,true);p+=2;const t=h>>6;let l=h&63;if(l===63){l=dv.getUint32(p,true);p+=4}const d=u.subarray(p,p+l);p+=l;if(t===0)break;
+  if(t===1){q1=false;if(ctx.quadros.length<4000)ctx.quadros.push(snap());continue}
+  if(t===28||t===5){const dd=t===28?d[0]|d[1]<<8:d[2]|d[3]<<8;ctx.disp.delete(dd);continue}
   if([2,22,32,83].includes(t)){info.formas++;const v=t===2?1:t===22?2:t===32?3:4;try{info.shapes.set(d[0]|d[1]<<8,F.formaSWF(d,v))}catch(e){info.avisos.push('forma '+(d[0]|d[1]<<8)+' ilegível')}}
-  else if(t===39&&topo){info.sprites++;const id=d[0]|d[1]<<8,c2={disp:new Map()};await corre(p-l+4,p,c2,false);info.sprs.set(id,c2.disp)}
-  else if((t===26||t===70)&&q1){const B=bits(d,0),f=B.u8();let f2=0;if(t===70)f2=B.u8();const dep=B.u16();if(t===70&&((f2&8)||((f2&16)&&(f&2)))){while(d[B.p]!==0&&B.p<d.length)B.u8();B.u8()}
-   const it=ctx.disp.get(dep)||{id:null,m:[1,0,0,1,0,0]};if(f&2)it.id=B.u16();if(f&4)it.m=B.mat();ctx.disp.set(dep,it)}
+  else if(t===39&&topo){info.sprites++;const id=d[0]|d[1]<<8,c2={disp:new Map()};await corre(p-l+4,p,c2,false);if(!c2.quadros.length)c2.quadros.push(snap2(c2.disp));info.sprs.set(id,c2.quadros[0]);info.sprq.set(id,c2.quadros)}
+  else if(t===26||t===70){const B=bits(d,0),f=B.u8();let f2=0;if(t===70)f2=B.u8();const dep=B.u16();if(t===70&&((f2&8)||((f2&16)&&(f&2)))){while(d[B.p]!==0&&B.p<d.length)B.u8();B.u8()}
+   let it=ctx.disp.get(dep);const novoId=f&2,qNow=ctx.quadros.length;if(!it||(novoId&&!(f&1)))it={id:null,m:[1,0,0,1,0,0],al:1,f0:qNow};if(novoId){const id=B.u16();if(id!==it.id)it.f0=qNow;it.id=id}if(f&4)it.m=B.mat();
+   if(f&8){B.alinhar();const ha=B.ler(1),hm=B.ler(1),nb=B.ler(4);let am=256;if(hm){B.sin(nb);B.sin(nb);B.sin(nb);am=B.sin(nb)}if(ha){B.sin(nb);B.sin(nb);B.sin(nb);B.sin(nb)}it.al=Math.max(0,Math.min(1,am/256))}
+   ctx.disp.set(dep,it)}
   else if(t===12||t===82||t===59)info.scripts++;
   else if(t===21||t===35){let o=2;const id=d[0]|d[1]<<8;if(t===35)o=6;const j=d.subarray(o);let k=0;if(j[0]===0xFF&&j[1]===0xD9&&j[2]===0xFF&&j[3]===0xD8)k=4;const mime=j[k]===0x89?'image/png':'image/jpeg';info.bitmaps.push({id,blob:new Blob([j.subarray(k)],{type:mime})})}
   else if(t===20||t===36){const id=d[0]|d[1]<<8,fm=d[2],w=d[3]|d[4]<<8,h2=d[5]|d[6]<<8;if(w*h2>16e6)continue;let o=7,cn=0;if(fm===3){cn=d[7]+1;o=8}if(fm!==3&&fm!==5)continue;try{const z=await inflar(d.subarray(o)),cv=document.createElement('canvas');cv.width=w;cv.height=h2;const cx=cv.getContext('2d'),im=cx.createImageData(w,h2),a=t===36;
     if(fm===3){const st=Math.ceil(w/4)*4,pl=a?4:3;for(let y=0;y<h2;y++)for(let x=0;x<w;x++){const q=z[cn*pl+y*st+x]*pl,r=(y*w+x)*4;im.data[r]=z[q];im.data[r+1]=z[q+1];im.data[r+2]=z[q+2];im.data[r+3]=a?z[q+3]:255}}
     else for(let i=0;i<w*h2;i++){const A=a?z[i*4]:255,q=i*4;let R=z[q+1],G=z[q+2],Bl=z[q+3];if(a&&A&&A<255){R=Math.min(255,R*255/A);G=Math.min(255,G*255/A);Bl=Math.min(255,Bl*255/A)}im.data[q]=R;im.data[q+1]=G;im.data[q+2]=Bl;im.data[q+3]=A}
     cx.putImageData(im,0,0);info.bitmaps.push({id,canvas:cv})}catch(e){info.avisos.push('imagem '+id+' ilegível')}}}};
- await corre(p,u.length,{disp:info.disp},true);
+ const top={disp:info.disp};await corre(p,u.length,top,true);if(!top.quadros.length)top.quadros.push(snap2(top.disp));info.nq=top.quadros.length;
  /* preenchimentos com bitmap: troca os marcadores por data URL e tamanho reais */
  const urlBmp=async id=>{const b=info.bitmaps.find(x=>x.id===id);if(!b)return null;let url;if(b.canvas)url=b.canvas.toDataURL('image/png');else url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b.blob)});
   const d=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=url});return d?{url,w:d[0],h:d[1]}:null};
  for(const[sid,frag]of info.shapes){if(!frag||!frag.includes('@@U:'))continue;let out=frag;for(const id of new Set([...frag.matchAll(/@@U:(\d+)@@/g)].map(m=>+m[1]))){const u=await urlBmp(id);out=out.replace(new RegExp('@@U:'+id+'@@','g'),u?u.url:'').replace(new RegExp('@@W:'+id+'@@','g'),u?u.w:1).replace(new RegExp('@@H:'+id+'@@','g'),u?u.h:1)}info.shapes.set(sid,out)}
  /* camadas do 1º quadro, com sprites abertos: [{nome,svg(fragmento),m}] */
- info.camadas=[];const abrir=(disp,M,pre,prof)=>{for(const dep of [...disp.keys()].sort((a,b)=>a-b)){const it=disp.get(dep);if(it.id==null)continue;const m=F.mult(M,it.m),nome=pre+'camada '+dep;if(info.shapes.has(it.id)){if(info.shapes.get(it.id))info.camadas.push({nome,svg:info.shapes.get(it.id),m})}else if(info.sprs.has(it.id)&&prof<8)abrir(info.sprs.get(it.id),m,nome+' ► ',prof+1)}};
- abrir(info.disp,[1,0,0,1,0,0],'',0);
+ /* resolve a árvore de exibição no quadro f (sprites aninhados giram no próprio ritmo): Map nome → {id,m,al} */
+ const resolver=(q,f)=>{const R=new Map(),abrir=(quadros,fq,M,al0,pre,prof)=>{const disp=quadros[Math.min(quadros.length-1,fq)]||new Map();for(const dep of [...disp.keys()].sort((a,b)=>a-b)){const it=disp.get(dep);if(it.id==null)continue;const m=F.mult(M,it.m),al=al0*(it.al??1),nome=pre+'camada '+dep;
+   if(info.shapes.has(it.id)){if(info.shapes.get(it.id))R.set(nome,{id:it.id,m,al})}else if(info.sprq.has(it.id)&&prof<8){const sq=info.sprq.get(it.id),loc=Math.max(0,fq-(it.f0||0));abrir(sq,sq.length?loc%sq.length:0,m,al,nome+' ► ',prof+1)}}};abrir(q,f,[1,0,0,1,0,0],1,'',0);return R};
+ info.quadroDe=f=>resolver(top.quadros,Math.min(top.quadros.length-1,f));
+ info.camadas=[];for(const[nome,c]of info.quadroDe(0))info.camadas.push({nome,svg:info.shapes.get(c.id),m:c.m,al:c.al,id:c.id});
  if(info.formas&&!info.camadas.length)info.avisos.push('formas definidas mas não exibidas no 1º quadro');
  if(info.scripts)info.avisos.push('ActionScript ignorado (nunca é executado)');return info};
 })();

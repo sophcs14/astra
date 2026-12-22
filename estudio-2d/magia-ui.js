@@ -121,11 +121,20 @@ async function autoRig(nome,img,credito){const W=img.naturalWidth,H=img.naturalH
  if(op.animar!==false&&F.animacao){try{const ks=F.animacao(X);if(ks){const n=F.aplicarAnimacao(o,ks,o.base.esc,P().fps,+X.doc.getAttribute('frameRate')||24);info.push(n+' quadro(s)-chave de movimento do palco')}}catch(e){info.push('animação não lida: '+e.message)}}
  if(info.length)aviso(nome+': '+info.join('; ')+'.',7000);E.painel();E.desenhar();return o}
 const F2=()=>window.Fla2D;
+/** animação do SWF: cada camada achatada vira uma parte; D = m_quadro · inv(m_1º) dá posição, rotação, escala e transparência independentes por quadro */
+function animaSWF(o,pecas,I,s,x0,y0,W,H){if(!(I.nq>1)||!I.quadroDe)return 0;const F=F2(),fps=P().fps,r=fps/(I.fps||fps),mx=Math.min(I.nq,1200),inv=m=>{const d=m[0]*m[3]-m[1]*m[2]||1e-9;return[m[3]/d,-m[1]/d,-m[2]/d,m[0]/d,(m[2]*m[5]-m[3]*m[4])/d,(m[1]*m[4]-m[0]*m[5])/d]};
+ const S=pecas.map(()=>({a:[],e:[],al:[],x:[],y:[]})),prev=pecas.map(()=>null);
+ for(let f=0;f<mx;f++){const R=I.quadroDe(f),fr=Math.round(f*r);pecas.forEach((q,i)=>{const c=q._c,it=R.get(c.nome),ok=it&&it.id===c.id;let m=ok?it.m:c.m,al=ok?it.al:0;const D=F.mult(m,inv(c.m)),ang=Math.atan2(D[1],D[0])*180/Math.PI,e=Math.sqrt(Math.abs(D[0]*D[3]-D[1]*D[2]))||1e-3,px=q.px+x0,py=q.py+y0,sx=px/s,sy=py/s,X=(D[0]*sx+D[2]*sy+D[4])*s-x0-W/2,Y=(D[1]*sx+D[3]*sy+D[5])*s-y0-H/2,A=c.al?al/c.al:al,v=[ang,e,Math.min(1,A),X,Y],pv=prev[i],tw=!!pv&&v.some((z,k)=>Math.abs(z-pv[k])>1e-6);
+  let ar=v[0];const L=S[i].a;if(L.length){const u=L[L.length-1].v;while(ar-u>180)ar-=360;while(u-ar>180)ar+=360}
+  S[i].a.push({f:fr,v:ar,tw});S[i].e.push({f:fr,v:e,tw});S[i].al.push({f:fr,v:v[2],tw});S[i].x.push({f:fr,v:X,tw});S[i].y.push({f:fr,v:Y,tw});prev[i]=v})}
+ let n=0;pecas.forEach((q,i)=>{const pt=o.partes[i+1];if(!pt)return;const t=S[i];n+=F.serieChaves(o,'p',pt.id,t.a,0,.5,10);n+=F.serieChaves(o,'ps',pt.id,t.e,1,.01,1000);n+=F.serieChaves(o,'pa',pt.id,t.al,1,.01,1000);n+=F.serieChaves(o,'px',pt.id,t.x,pt.x,.75,10);n+=F.serieChaves(o,'py',pt.id,t.y,pt.y,.75,10)});return n}
 async function deSWF(nome,buf){const F=F2(),I=await F.swf(buf);
  if(I.camadas.length){const W0=Math.max(1,Math.round(I.larg)),H0=Math.max(1,Math.round(I.alt)),s=Math.min(2,2600/Math.max(W0,H0)),W=Math.round(W0*s),H=Math.round(H0*s),pecas=[];
-  for(const c of I.camadas.slice(0,200)){aviso('Convertendo '+c.nome+'…',8000);const cv=await renderiza(F.svg(`<g transform="matrix(${c.m.join(' ')})">${c.svg}</g>`,[],[0,0,W0,H0]),W,H),b=caixaAlfa(cv);if(!b)continue;pecas.push({nome:c.nome.split(' ► ').pop().replace(/camada /,'camada_'),url:recorte(cv,b),x:b[0],y:b[1],w:b[2],h:b[3]})}
-  if(pecas.length){const x0=Math.min(...pecas.map(q=>q.x)),y0=Math.min(...pecas.map(q=>q.y)),x1=Math.max(...pecas.map(q=>q.x+q.w)),y1=Math.max(...pecas.map(q=>q.y+q.h));for(const q of pecas){q.x-=x0;q.y-=y0}
-   const o=montar(nome,pecas,x1-x0,y1-y0);aviso('SWF: '+pecas.length+' camada(s) vetorial(is) viraram partes (1º quadro). '+I.avisos.join('; ')+'.',9000);return o}}
+  for(const c of I.camadas.slice(0,200)){aviso('Convertendo '+c.nome+'…',8000);const cv=await renderiza(F.svg(`<g transform="matrix(${c.m.join(' ')})">${c.svg}</g>`,[],[0,0,W0,H0]),W,H),b=caixaAlfa(cv);if(!b)continue;pecas.push({nome:c.nome.split(' ► ').pop().replace(/camada /,'camada_'),url:recorte(cv,b),x:b[0],y:b[1],w:b[2],h:b[3],px:b[0]+b[2]/2,py:b[1]+b[3]/2,_c:c})}
+  if(pecas.length){const x0=Math.min(...pecas.map(q=>q.x)),y0=Math.min(...pecas.map(q=>q.y)),x1=Math.max(...pecas.map(q=>q.x+q.w)),y1=Math.max(...pecas.map(q=>q.y+q.h));for(const q of pecas){q.x-=x0;q.y-=y0;q.px-=x0;q.py-=y0}
+   const o=montar(nome,pecas,x1-x0,y1-y0);let nAn=0;
+   try{nAn=animaSWF(o,pecas,I,s,x0,y0,x1-x0,y1-y0)}catch(e){I.avisos.push('animação não lida: '+e.message)}
+   aviso('SWF: '+pecas.length+' camada(s) vetorial(is) viraram partes'+(nAn?' com '+nAn+' chave(s) de animação ('+I.nq+' quadros)':' (1º quadro)')+'. '+I.avisos.join('; ')+'.',9000);return o}}
  const ims=[];for(const b of I.bitmaps){let cv;if(b.canvas)cv=b.canvas;else{const u=URL.createObjectURL(b.blob);try{const im=await imgDe(u);cv=el('canvas',null,{width:im.naturalWidth,height:im.naturalHeight});cv.getContext('2d').drawImage(im,0,0)}finally{URL.revokeObjectURL(u)}}
   ims.push(new File([await new Promise(r=>cv.toBlob(r,'image/png'))],'bitmap_'+b.id+'.png',{type:'image/png'}))}
  if(!ims.length)throw Error('SWF lido (v'+I.versao+', '+I.quadros+' quadros) mas sem formas visíveis nem imagens no 1º quadro');
