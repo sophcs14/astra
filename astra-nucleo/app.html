@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="chave" content="__CHAVE__"><title>Astra</title><link rel="icon" href="/favicon.ico">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d0b16"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Astra"><meta name="chave" content="__CHAVE__"><title>Astra</title><link rel="icon" href="/favicon.ico">
 <style>
 :root{color-scheme:dark;--f:#0d0b16;--p:#15121f;--c:#1c1829;--c2:#231e33;--l:#332c4a;--t:#eeeaf7;--s:#a79fc0;--a:#a77bff;--a2:#5ee0c8;--r:#ff8a8a;--o:#ffcf70;--raio:12px}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--f);color:var(--t);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:232px 1fr;overflow:hidden}
@@ -18,7 +18,27 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f0c18;border:1px so
 .arqs{display:grid;grid-template-columns:280px 1fr;gap:14px;height:100%}.arqs>div{min-height:0;display:flex;flex-direction:column;gap:8px}#arqLista{flex:1;overflow:auto;background:var(--c);border:1px solid var(--l);border-radius:var(--raio);padding:6px}#arqLista button{display:block;width:100%;text-align:left;background:none;border:0;min-height:0;padding:4px 8px;border-radius:6px;font:12.5px ui-monospace,Consolas,monospace;color:var(--s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#arqLista button:hover,#arqLista button.on{background:var(--c2);color:var(--t)}#ed{flex:1;font:13px/1.5 ui-monospace,Consolas,monospace;tab-size:4;min-height:300px;resize:none;white-space:pre}
 .h{display:flex;gap:8px;align-items:center;border-top:1px solid var(--l);padding:8px 0}.h p{margin:0;flex:1;overflow-wrap:anywhere}
 label.k{display:flex;gap:6px;align-items:center;color:var(--s)}.vista.quadro.on{display:block;padding:0}.quadro iframe{border:0;width:100%;height:100%;display:block;background:var(--f)}label.k input{min-height:0}
-</style><style id="toque">@media (any-pointer:coarse){nav button{min-height:44px;font-size:15px}button,select,input:not([type=checkbox]){min-height:40px}}</style></head><body data-app="1">
+</style><style id="toque">@media (any-pointer:coarse){nav button{min-height:44px;font-size:15px}button,select,input:not([type=checkbox]){min-height:40px}}</style><style id="responsivo">
+/* Celular e iPad: menu lateral vira gaveta, uma coluna, margens seguras do iPhone/iPad, rolagem e campos que não dão zoom no iOS */
+#menuBtn{display:none;min-width:44px;padding:0 10px}
+@media (max-width:900px){
+body{grid-template-columns:1fr;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+html{height:100dvh}
+#menuBtn{display:inline-block}
+nav{position:fixed;z-index:50;top:0;bottom:0;left:0;width:min(280px,84vw);padding-top:calc(16px + env(safe-area-inset-top));transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #000c}
+body.menu nav{transform:none}
+body.menu::after{content:"";position:fixed;inset:0;z-index:40;background:#0008}
+header{padding:10px 12px;gap:8px}header h1{font-size:16px}#st{max-width:45%;font-size:12px}
+.vista{padding:14px 12px calc(14px + env(safe-area-inset-bottom))}
+.cards{grid-template-columns:1fr}
+.arqs{grid-template-columns:1fr;height:auto}.arqs>div{min-height:240px}
+.entrada{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#msgs{padding:14px 12px}.msg{max-width:96%}
+button,select,input,textarea{font-size:16px}
+.lin input[style*="min-width"]{min-width:0!important;flex:1 1 100%!important}
+}
+@media (prefers-reduced-motion:reduce){nav{transition:none}}
+</style></head><body data-app="1">
 <nav aria-label="Astra">
 <div class="marca"><div class="orbe" aria-hidden="true"></div><b>Astra</b></div>
 <select id="proj" aria-label="Projeto"></select>
@@ -39,7 +59,7 @@ label.k{display:flex;gap:6px;align-items:center;color:var(--s)}.vista.quadro.on{
 <button class="v" data-v="config"><span>⚙</span>Configurações</button>
 <div class="rodape"><button id="parar" class="x">Parar tudo</button><div id="rec" role="status">Verificando…</div></div>
 </nav>
-<main><header><h1 id="titulo">Início</h1><div id="st" role="status"></div></header>
+<main><header><button id="menuBtn" aria-label="Abrir menu">☰</button><h1 id="titulo">Início</h1><div id="st" role="status"></div></header>
 
 <div class="vista on" id="v-inicio">
 <section class="bloco"><h2>Projetos</h2><div class="cards" id="cards"></div></section>

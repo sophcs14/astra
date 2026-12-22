@@ -13,7 +13,8 @@ const QUADROS={anim:['fAnim','/estudio-2d/index.html'],central:['fCentral','/cen
 /* ---------- navegação ---------- */
 function ir(v){for(const b of document.querySelectorAll('nav button.v'))b.classList.toggle('on',b.dataset.v===v);for(const d of document.querySelectorAll('.vista'))d.classList.toggle('on',d.id==='v-'+v);
  $('titulo').textContent=TITULOS[v]+(p&&!GERAIS.includes(v)?' · '+p.nome:'');const q=QUADROS[v];if(q&&!$(q[0]).src)$(q[0]).src=q[1];if(v==='config')sistema();if(v==='controle')ctlVer();if(v==='arquivos')listarArq().catch(e=>st(e.message));if(v==='chat')$('q').focus()}
-for(const b of document.querySelectorAll('nav button.v'))b.onclick=()=>ir(b.dataset.v);
+for(const b of document.querySelectorAll('nav button.v'))b.onclick=()=>{ir(b.dataset.v);document.body.classList.remove('menu')};
+{const mb=document.getElementById('menuBtn');if(mb){mb.onclick=()=>document.body.classList.toggle('menu');document.addEventListener('click',e=>{if(document.body.classList.contains('menu')&&!e.target.closest('nav')&&e.target!==mb)document.body.classList.remove('menu')})}}
 const fazer=(id,f)=>$(id).onclick=async()=>{if(ocupado)return st('Espere a tarefa atual terminar ou use Parar tudo.');ocupado=true;document.body.style.cursor='progress';try{await f()}catch(e){st('Não deu certo: '+e.message)}finally{ocupado=false;document.body.style.cursor='';if(a)pintar()}};
 
 /* ---------- projetos ---------- */

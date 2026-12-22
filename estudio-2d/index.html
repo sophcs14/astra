@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d0b16"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'self' data: http://127.0.0.1:11434 http://localhost:11434; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Estúdio 2D</title>
 <style>
@@ -16,7 +16,19 @@ footer{grid-column:1/3;grid-row:3;background:var(--c);border-top:1px solid var(-
 #tlBarra{display:flex;gap:6px;align-items:center;padding:5px 8px;flex-wrap:wrap}#tl{display:block;width:100%;height:190px;cursor:pointer}#tlRolo{width:100%;margin:0}
 #aviso{position:fixed;left:50%;bottom:230px;transform:translateX(-50%);background:#000c;border:1px solid var(--l);padding:8px 14px;border-radius:8px;max-width:70vw;pointer-events:none;opacity:0;transition:opacity .2s}#aviso.v{opacity:1}
 dialog{background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:10px;max-width:640px}dialog::backdrop{background:#0009}
-</style><style id="toque">/* Ally e telas de toque: alvos maiores */@media (any-pointer:coarse){button,select,input:not([type=checkbox]):not([type=range]){min-height:40px;font-size:15px}input[type=checkbox]{width:22px;height:22px}input[type=range]{height:28px}#ferr button,.ferr button{min-width:44px;min-height:44px}}</style></head><body>
+</style><style id="toque">/* Ally e telas de toque: alvos maiores */@media (any-pointer:coarse){button,select,input:not([type=checkbox]):not([type=range]){min-height:40px;font-size:15px}input[type=checkbox]{width:22px;height:22px}input[type=range]{height:28px}#ferr button,.ferr button{min-width:44px;min-height:44px}}</style><style id="responsivo">
+/* Celular e iPad em pé: ferramentas em faixa no topo, palco, painel e linha do tempo empilhados, com rolagem */
+@media (max-width:900px){
+html body{grid-template:auto 52px minmax(34dvh,1fr) minmax(0,30dvh) minmax(0,24dvh)/minmax(0,1fr)!important;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html body header{grid-column:1!important;grid-row:1;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin}html body header>*{flex:0 0 auto}
+html body #ferr{grid-row:2!important;grid-column:1!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;border-right:0;border-bottom:1px solid var(--l);padding:5px 6px}
+html body #ferr button{width:42px;height:42px;flex:0 0 42px}
+html body #palcoBox{grid-row:3!important;grid-column:1!important}
+html body aside{grid-row:4!important;grid-column:1!important;border-left:0;border-top:1px solid var(--l)}
+html body footer{grid-row:5!important;grid-column:1!important;max-height:none}
+button,select,input,textarea{font-size:16px}
+}
+</style></head><body>
 <header><h1>Estúdio 2D</h1>
 <button id="bNovo" title="Projeto novo">Novo</button><button id="bAbrir">Abrir</button><button id="bSalvar" title="Salvar arquivo (Ctrl+S)">Salvar</button><input type="file" id="arqProj" accept=".json,application/json" hidden>
 <button id="bDesf" title="Desfazer (Ctrl+Z)">↶</button><button id="bRef" title="Refazer (Ctrl+Y)">↷</button>
