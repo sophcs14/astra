@@ -17,9 +17,15 @@ F.lerZip=async buf=>{const v=new DataView(buf),u8=new Uint8Array(buf);let e=-1;f
  return{nomes:[...r.keys()],ler,texto:async n=>{const b=await ler(n);return b&&td.decode(b)}}};
 
 /* ---------- documento XFL ---------- */
-F.abrir=async buf=>{const z=await F.lerZip(buf);if(!z.nomes.includes('DOMDocument.xml'))throw Error('não achei DOMDocument.xml: não é um .fla XFL');const P=new DOMParser(),xml=t=>{const d=P.parseFromString(t,'application/xml');if(d.getElementsByTagName('parsererror').length)throw Error('XML inválido');return d.documentElement};
+F.abrir=async buf=>F.abrirLeitor(await F.lerZip(buf));
+F.abrirLeitor=async z=>{if(!z.nomes.includes('DOMDocument.xml'))throw Error('não achei DOMDocument.xml: não é um .fla/XFL');const P=new DOMParser(),xml=t=>{const d=P.parseFromString(t,'application/xml');if(d.getElementsByTagName('parsererror').length)throw Error('XML inválido');return d.documentElement};
  const doc=xml(await z.texto('DOMDocument.xml')),sim=new Map();for(const n of z.nomes)if(/^LIBRARY\/.*\.xml$/.test(n)){try{const s=xml(await z.texto(n));if(s.localName==='DOMSymbolItem')sim.set(s.getAttribute('name'),s)}catch(e){}}
- return{doc,sim,largura:+doc.getAttribute('width')||550,altura:+doc.getAttribute('height')||400}};
+ const bmp=new Map(),mime=u=>u[0]===0x89&&u[1]===0x50?'image/png':u[0]===0xFF&&u[1]===0xD8?'image/jpeg':u[0]===0x47&&u[1]===0x49?'image/gif':null;
+ for(const it of doc.getElementsByTagName('DOMBitmapItem')){const nm=it.getAttribute('name'),hr=it.getAttribute('href')||nm,cand=[hr,'LIBRARY/'+hr,nm,'LIBRARY/'+nm,'bin/'+(it.getAttribute('bitmapDataHRef')||'-')];let ok=false;
+  for(const c of cand){const u=z.nomes.includes(c)?await z.ler(c):null;const m=u&&mime(u);if(m){let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));const url='data:'+m+';base64,'+btoa(b);
+    const d=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=url});if(d){bmp.set(nm,{url,w:d[0],h:d[1]});ok=true}break}}
+  if(!ok)bmp.set(nm,null)}
+ return{doc,sim,bmp,largura:+doc.getAttribute('width')||550,altura:+doc.getAttribute('height')||400}};
 const filhos=(el,nome)=>el?[...el.children].filter(c=>!nome||c.localName===nome):[],filho=(el,nome)=>filhos(el,nome)[0]||null;
 const camadas=tl=>filhos(filho(tl,'layers'),'DOMLayer');
 const quadroEm=(cam,f)=>filhos(filho(cam,'frames'),'DOMFrame').find(q=>{const i=+q.getAttribute('index'),d=+(q.getAttribute('duration')||1);return f>=i&&f<i+d})||null;
@@ -73,6 +79,7 @@ F.elemento=(X,el,f,inicio,defs,op,prof)=>{if(prof>24)return'';const n=el.localNa
  if(n==='DOMSymbolInstance'){const s=X.sim.get(el.getAttribute('libraryItemName'));if(!s)return'';const tl=filho(filho(s,'timeline'),'DOMTimeline');const q=op.trocar&&op.trocar.has(el)?op.trocar.get(el):F.quadroInterno(el,f,inicio,tl);
   const ct=filho(filho(el,'color'),'Color');if(el.getAttribute('isVisible')==='false')return'';const cf=op.mascara?'':F.filtroCor(ct,defs);
   return`<g transform="matrix(${matriz(el).join(' ')})"${cf}>${F.linha(X,tl,q,defs,op,prof+1)}</g>`}
+ if(n==='DOMBitmapInstance'){const b=X.bmp&&X.bmp.get(el.getAttribute('libraryItemName'));if(!b)return'';return`<g transform="matrix(${matriz(el).join(' ')})"><image href="${b.url}" x="0" y="0" width="${b.w}" height="${b.h}"/></g>`}
  return''};
 /** SVG de uma linha do tempo no quadro f (camadas de baixo para cima, com máscaras). op.so: Set de camadas permitidas nesta linha. */
 F.linha=(X,tl,f,defs,op={},prof=0,so)=>{const cs=camadas(tl);let o='';const mascaras=new Map();

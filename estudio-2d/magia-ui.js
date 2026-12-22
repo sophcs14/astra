@@ -12,7 +12,7 @@ const creditar=c=>{const p=P();p.creditos=p.creditos||[];if(c&&!p.creditos.some(
 const ferr=$('ferr'),bt=(txt,tit,fn)=>{const b=el('button',txt,{title:tit});b.onclick=fn;ferr.appendChild(b);return b};
 bt('🦄','Adicionar Lumi (alicórnio original da Astra)',()=>{const n=E.cena().objetos.filter(o=>o.especie==='quadrupede').length,o=N.alicornio(n?'Lumi '+(n+1):'Lumi');E.novo(o);o.base.y=P().altura-N.alturaPata-70;o.chao=o.base.y;E.desenhar()});
 bt('📚','Biblioteca: personagens, poses, bocas, olhos, expressões e movimentos',()=>biblioteca());
-const arq=el('input',null,{type:'file',multiple:true,accept:'.fla,.png,.jpg,.jpeg,.webp,.svg,.json,image/png,image/jpeg,image/webp,image/svg+xml,application/json',hidden:true});ferr.appendChild(arq);
+const arq=el('input',null,{type:'file',multiple:true,accept:'.fla,.xfl,.zip,.swf,.png,.jpg,.jpeg,.webp,.svg,.json,image/png,image/jpeg,image/webp,image/svg+xml,application/json',hidden:true});ferr.appendChild(arq);
 bt('🧩','Importar puppet: Flash .fla (CS5+), SVG em camadas (grupos = articulações), vários PNGs (um por parte) ou personagem .json',()=>arq.click());
 bt('🌐','Buscar puppets livres na internet (Openverse, OpenGameArt)',()=>busca());
 bt('🎥','Câmera da cena',()=>camera());
@@ -104,9 +104,9 @@ async function autoRig(nome,img,credito){const W=img.naturalWidth,H=img.naturalH
  pernas.forEach((_,i)=>{pecas[i].pai=corpo});
  if(pecas.length<2)return montar(nome,[{nome:'inteiro',url:recorte(cv,b),x:bx,y:by,w:bw,h:bh}],W,H,credito);
  const o=montar(nome,pecas,W,H,credito);pecas.forEach((q,k)=>{const p=o&&o.partes&&o.partes[k+1];if(q.extra&&p)Object.assign(p.desenho,q.extra)});
- aviso('Imagem virou puppet: '+[ladoCab?'cabeça':'',olho?'olho com pupila, piscar e sobrancelhas':'',cab?'7 bocas':'',chifre?'chifre (magia)':'','corpo',pernas.length+' perna(s)'].filter(Boolean).join(', ')+'. Ajuste tudo em Boneco → Parte.',8000);return o}window.__estudioFLA=(n,b)=>deFLA(n,b);async function deFLA(nome,buf){const F=window.Fla2D;if(!F)throw Error('leitor de FLA não carregado');aviso('Lendo o .fla…',8000);const X=await F.abrir(buf),v=F.vistas(X);
- let vista=v.atual;if(v.lista.length>1){const r=prompt('Este puppet tem '+v.lista.length+' vistas (quadros '+v.lista.join(', ')+').\nQual quadro usar? (o atual do palco é '+v.atual+')',String(v.atual));if(r===null)return;vista=Math.max(0,parseInt(r,10)||0)}
- const W0=X.largura,H0=X.altura,s=Math.min(1.5,2600/Math.max(W0,H0)),W=Math.round(W0*s),H=Math.round(H0*s),lista=F.pecas(X,vista),pecas=[],mapa=new Map();
+ aviso('Imagem virou puppet: '+[ladoCab?'cabeça':'',olho?'olho com pupila, piscar e sobrancelhas':'',cab?'7 bocas':'',chifre?'chifre (magia)':'','corpo',pernas.length+' perna(s)'].filter(Boolean).join(', ')+'. Ajuste tudo em Boneco → Parte.',8000);return o}window.__estudioFLA=(n,b,op)=>deFLA(n,b,op);window.__estudioSWF=deSWF;async function deFLA(nome,buf,op={}){const F=window.Fla2D;if(!F)throw Error('leitor de FLA não carregado');aviso('Lendo o .fla…',8000);const X=op.leitor?await F.abrirLeitor(op.leitor):await F.abrir(buf),v=F.vistas(X);
+ let vista=v.atual;if(v.lista.length>1&&!op.todas){const r=prompt('Este puppet tem '+v.lista.length+' vistas (quadros '+v.lista.join(', ')+').\nQual quadro usar? (o atual do palco é '+v.atual+')',String(v.atual));if(r===null)return;vista=Math.max(0,parseInt(r,10)||0)}
+ const conv=async(vista,nome)=>{const W0=X.largura,H0=X.altura,s=Math.min(1.5,2600/Math.max(W0,H0)),W=Math.round(W0*s),H=Math.round(H0*s),lista=F.pecas(X,vista),pecas=[],mapa=new Map();
  for(let i=0;i<lista.length;i++){const q=lista[i],piv=q.pivo?{px:q.pivo.x*s,py:q.pivo.y*s}:{},pai=q.pai!=null?'@'+q.pai:null;aviso('Convertendo '+(i+1)+' de '+lista.length+': '+q.nome,8000);
   if(q.variantes){const vs=[];for(const x of q.variantes){const cv=await renderiza(F.svg(x.c,x.defs,[0,0,W0,H0]),W,H),b=caixaAlfa(cv);if(!b){/* quadro vazio (olho aberto sem pálpebra) continua sendo variante */vs.push({url:VAZIO,x:q.pivo?q.pivo.x*s:0,y:q.pivo?q.pivo.y*s:0,w:1,h:1,area:0});continue}const d=cv.getContext('2d').getImageData(b[0],b[1],b[2],b[3]).data;let area=0;for(let k=3;k<d.length;k+=4)if(d[k]>40)area++;vs.push({url:recorte(cv,b),x:b[0],y:b[1],w:b[2],h:b[3],area})}
    const v0=q.grupo==='boca'?vs.filter((x,k)=>k===0||x.area>0):vs;if(!v0.some(x=>x.area))continue;/* boca: quadro vazio não é boca; olho/asa: vazio = aberto/sem pálpebra *//* olho: quadro 0 = aberto, seguintes fecham (ordem do autor); boca: quadro 0 = neutra, demais por abertura *//* quadro 0 = como o autor deixou (olho aberto / boca neutra); demais por área: a pálpebra mais fechada e a boca mais aberta ficam no fim */const ok=q.grupo==='asa'?v0:[v0[0],...v0.slice(1).sort((a,b)=>a.area-b.area)];mapa.set(i,pecas.length);ok.forEach((x,j)=>pecas.push({nome:q.grupo+'_'+(j+1),...x,...piv,pai,troca:ok.length>1?{grupo:q.grupo,i:j,n:ok.length,inv:q.grupo==='olho'?1:undefined,chave:null,chaves:[]}:undefined}));continue}
@@ -115,6 +115,15 @@ async function autoRig(nome,img,credito){const W=img.naturalWidth,H=img.naturalH
  for(const x of pecas)if(typeof x.pai==='string')x.pai=mapa.get(+x.pai.slice(1))??null;if(!pecas.some(q=>q.url))throw Error('o .fla não tem nada visível nesta vista');
  /* recorta a moldura ao redor do puppet para não carregar o palco inteiro */const xs=pecas.filter(q=>q.url),x0=Math.min(...xs.map(q=>q.x)),y0=Math.min(...xs.map(q=>q.y)),x1=Math.max(...xs.map(q=>q.x+q.w)),y1=Math.max(...xs.map(q=>q.y+q.h));
  for(const q of pecas){if(q.url){q.x-=x0;q.y-=y0}if(q.px!=null){q.px-=x0;q.py-=y0}}return montar(nome,pecas,x1-x0,y1-y0)}
+ const o=await conv(vista,nome);const info=[];
+ if(op.todas&&v.lista.length>1){o.angulos=[{nome:'vista '+vista,partes:o.partes}];for(const q of v.lista){if(q===vista)continue;try{const o2=await conv(q,nome+' v'+q),ob=E.cena().objetos,ix=ob.indexOf(o2);if(ix>=0)ob.splice(ix,1);o.angulos.push({nome:'vista '+q,partes:o2.partes})}catch(e){info.push('vista '+q+': '+e.message)}}E.sel=o.id;info.push(o.angulos.length+' ângulo(s)')}
+ if(op.animar!==false&&F.animacao){try{const ks=F.animacao(X);if(ks){const n=F.aplicarAnimacao(o,ks,o.base.esc,P().fps,+X.doc.getAttribute('frameRate')||24);info.push(n+' quadro(s)-chave de movimento do palco')}}catch(e){info.push('animação não lida: '+e.message)}}
+ if(info.length)aviso(nome+': '+info.join('; ')+'.',7000);E.painel();E.desenhar();return o}
+const F2=()=>window.Fla2D;
+async function deSWF(nome,buf){const I=await F2().swf(buf);const ims=[];for(const b of I.bitmaps){let cv;if(b.canvas)cv=b.canvas;else{const u=URL.createObjectURL(b.blob);try{const im=await imgDe(u);cv=el('canvas',null,{width:im.naturalWidth,height:im.naturalHeight});cv.getContext('2d').drawImage(im,0,0)}finally{URL.revokeObjectURL(u)}}
+  ims.push(new File([await new Promise(r=>cv.toBlob(r,'image/png'))],'bitmap_'+b.id+'.png',{type:'image/png'}))}
+ if(!ims.length)throw Error('SWF lido (v'+I.versao+', '+I.quadros+' quadros) mas sem imagens embutidas'+(I.formas?'; as '+I.formas+' formas vetoriais ainda não são convertidas. Use o .fla do autor':''));
+ await dePNGs(ims.slice(0,60));aviso('SWF: '+ims.length+' imagem(ns) importada(s) como partes. '+I.avisos.join('; ')+'.',9000)}
 async function importar(nome,tipo,conteudo,credito){
  if(tipo==='json'){const o=N.lerPersonagem(conteudo),im=N.imagensPersonagem(conteudo);Object.assign(P().recursos,im);const j=JSON.parse(conteudo);if(Array.isArray(j.creditos))for(const c of j.creditos.slice(0,10))creditar({nome:String(c.nome||'').slice(0,120),autor:String(c.autor||'').slice(0,80),licenca:String(c.licenca||'').slice(0,40),pagina:/^https:\/\//.test(c.pagina)?String(c.pagina).slice(0,300):'',fonte:String(c.fonte||'').slice(0,30)});E.novo(o);if(N.ehQuadrupede(o))o.base.y=P().altura-N.alturaPata-70;E.desenhar();aviso('Personagem '+o.nome+' importado.');return o}
  if(tipo==='svg')return deSVG(nome,conteudo,credito);
@@ -124,8 +133,9 @@ arq.onchange=async()=>{const fs=[...arq.files];arq.value='';const a=fs[0];if(!a)
  try{const ext=(a.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase();
   if(ext==='json'){await importar(nome,'json',await lerTexto(a));return}
   if(ext==='svg'){await importar(nome,'svg',await lerTexto(a));return}
-  if(ext==='fla'){E.guardar();await deFLA(nome,await a.arrayBuffer());return}
-  if(ext==='swf')throw Error('.swf ainda não é suportado; use o .fla do autor ou SVG');
+  if(ext==='fla'||ext==='zip'){E.guardar();const buf=await a.arrayBuffer();await deFLA(nome,buf,{todas:true,leitor:ext==='zip'||new Uint8Array(buf,0,2)[0]===0x50?await F2().leitorZip(buf):undefined});return}
+  if(ext==='xfl')throw Error('um .xfl é só um marcador: escolha a PASTA do XFL (botão 📁 Pasta XFL) ou o .fla/.zip');
+  if(ext==='swf'){E.guardar();await deSWF(nome,await a.arrayBuffer());return}
   const u=await lerURL(a);if(!/^data:image\/(png|jpeg|webp|gif);base64,/.test(u))throw Error('formato não aceito (use PNG, SVG ou .json do Estúdio)');await importar(nome,'png',u)}catch(e){aviso('Não importei: '+e.message,6000)}};
 
 /* ---------- busca em fontes autorizadas ---------- */
