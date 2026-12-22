@@ -16,6 +16,8 @@ const css=document.createElement('style');css.textContent=`
 #proHub summary{cursor:pointer;padding:6px 8px;font-weight:600;color:#bfe9ff}#proHub .sec{padding:4px 8px 8px}#proHub label{display:block;margin:3px 0}
 #proHub .s{color:#8fa0d8;font-size:11px}#proHub .ok{color:#59e39a}#proHub .li{color:#ffb454}
 #proHub canvas{background:#0a0d1a;border:1px solid #3a4580;border-radius:6px}#proOv{position:fixed;z-index:25;pointer-events:none}
+@media (pointer:coarse),(max-width:1400px){#proHub button,#proHub input,#proHub select{min-height:36px;font-size:14px}#proHub summary{padding:10px 8px}#proBtn{min-height:36px}}
+@media (max-width:900px){#proHub{width:100vw;top:40px}}
 body.tech{--c2:#00c8ff}body.tech #palcoBox{background:radial-gradient(circle at 50% 30%,#1b2250,#0a0d1a)}body.tech header,body.tech #ferr{background:#10142b!important;border-color:#00c8ff55!important}
 body.tech button:not(#proBtn){border-color:#00c8ff55}body.tech aside{background:#0f1330!important;color:#dfe8ff}`;
 document.head.append(css);
@@ -148,7 +150,11 @@ window.__aoParar=()=>{for(const s of fontes)try{s.stop()}catch(e){}fontes=[]};
 
 sec('🤖 IA: pose, movimento e expressão por texto',b=>{const t=el('textarea');t.rows=3;t.style.width='96%';t.placeholder='Ex.: levantar os dois braços, depois agachar por 2 segundos, depois feliz';const pv=el('div',null,{className:'s'});let pl=[];
  b.append(t,bt('Entender',()=>{pl=N.entenderPoses(t.value);pv.textContent=pl.length?pl.map((p,i)=>(i+1)+'. '+(p.pose||'—')+(p.expressao?' + cara '+p.expressao:'')+' ('+p.dur+' s)').join('  →  '):'Não entendi. Tente: levantar os braços, agachar, pensar, chutar, socar, olhar para cima, empinar, abaixar a cabeça, feliz/triste/brava/surpresa, "por 2 segundos", "depois".'}),
-  bt('Aplicar no selecionado (a partir do quadro atual)',()=>{const o=exigeBoneco();if(!pl.length)pl=N.entenderPoses(t.value);if(!pl.length)throw Error('Escreva um comando e clique Entender.');E.guardar();const r=N.aplicarPoses(o,pl,E.f,fps());feito();aviso(r.chaves+' chave(s) criadas até o quadro '+r.fim+'. Tudo editável; Ctrl+Z desfaz.',5000)},'p'),bt('IA local (Ollama) / Roteiro',()=>clicaFerr(/Roteiro/),'', 'Abre o Roteiro: comandos de andar, voar, magia etc. com IA local opcional'),pv,
+  bt('Aplicar no selecionado (a partir do quadro atual)',()=>{const o=exigeBoneco();if(!pl.length)pl=N.entenderPoses(t.value);if(!pl.length)throw Error('Escreva um comando e clique Entender.');E.guardar();const r=N.aplicarPoses(o,pl,E.f,fps());feito();aviso(r.chaves+' chave(s) criadas até o quadro '+r.fim+'. Tudo editável; Ctrl+Z desfaz.',5000)},'p'),bt('🧠 IA local (Ollama): entender frase livre',async()=>{const txt=t.value.trim();if(!txt)throw Error('Escreva o que o personagem deve fazer.');const base='http://127.0.0.1:11434';let tags;try{tags=await fetch(base+'/api/tags').then(r=>r.json())}catch(e){throw Error('Ollama não está aberto neste aparelho; use "Entender" (regras offline).')}
+   const m=(tags.models||[]).map(x=>x.name),nome=m.find(x=>/qwen2\.5|gemma|llama/.test(x))||m[0];if(!nome)throw Error('Nenhum modelo instalado no Ollama.');aviso('Pedindo à IA local ('+nome+')…',6000);
+   const pr='Converta o pedido em passos de animação. Responda só com um array JSON de objetos {"pose":'+JSON.stringify(N.POSES_NOMES)+' ou null,"expressao":"feliz|triste|brava|surpresa|neutra" ou null,"dur":segundos}. Pedido: '+txt;
+   const r=await fetch(base+'/api/generate',{method:'POST',body:JSON.stringify({model:nome,prompt:pr,stream:false,format:'json',options:{temperature:0}})}).then(r=>r.json());let j;try{j=JSON.parse(r.response||'[]')}catch(e){j=[]}
+   pl=N.validarPassos(j);if(!pl.length){pl=N.entenderPoses(txt);pv.textContent='A IA não devolveu passos válidos; usei as regras offline: '}else pv.textContent='Sugerido por '+nome+' (confira antes de aplicar): ';pv.textContent+=pl.map((p,i)=>(i+1)+'. '+(p.pose||'—')+(p.expressao?' + '+p.expressao:'')+' ('+p.dur+' s)').join(' → ')}),bt('Roteiro (andar, voar, magia)',()=>clicaFerr(/Roteiro/),'','Abre o Roteiro'),pv,
   el('p','Sem internet: regras fixas (offline). Cada passo vira chaves normais nas partes; o controle manual continua total. Para andar, voar, pular e magia use também o Roteiro.',{className:'s'}))});
 
 sec('🎞 Clipes reutilizáveis (movimentos)',b=>{const lista=el('div'),n0=nu(0,0,9999),n1=nu(48,1,9999);let clip=null;

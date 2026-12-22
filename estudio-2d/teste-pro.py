@@ -101,6 +101,15 @@ try:
   with pg.expect_download(timeout=60000) as dl:pg.click("text=🖼 Sequência PNG (.zip) da cena")
   path=dl.value.path();z=zipfile.ZipFile(path);nm=z.namelist();ok('sequência PNG em zip (12 quadros válidos)',len(nm)==12 and z.read(nm[0])[:4]==b'\x89PNG',nm[:2])
   pg.screenshot(path='/tmp/pro2.png')
+  # 10b exportação de vídeo com áudio multifaixa + IA local (simulada) + Ally 1280x720
+  r=pg.evaluate("""async()=>{const E=__estudio,N=Estudio2D,c=E.cena();c.duracao=6;if(!(c.faixas||[]).length){const cv=document.createElement('canvas');}
+   window.__aud=-1;const MR=window.MediaRecorder;window.MediaRecorder=class extends MR{constructor(s,o){window.__aud=s.getAudioTracks().length;super(s,o)}};
+   if(!(c.faixas||[]).length){const ac=new AudioContext(),b=ac.createBuffer(1,8000,8000);b.getChannelData(0).fill(.3);const w=[];N.novaFaixa(c,'x','rec_x',0);const dv=new DataView(new ArrayBuffer(44+16000));const S=(o,s)=>[...s].forEach((ch,i)=>dv.setUint8(o+i,ch.charCodeAt(0)));S(0,'RIFF');dv.setUint32(4,36+16000,true);S(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,16000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);S(36,'data');dv.setUint32(40,16000,true);for(let i=0;i<8000;i++)dv.setInt16(44+i*2,6000,true);let bin='';new Uint8Array(dv.buffer).forEach(x=>bin+=String.fromCharCode(x));E.P.recursos.rec_x='data:audio/wav;base64,'+btoa(bin)}
+   document.getElementById('bExport').click();await new Promise(r=>setTimeout(r,2500));return window.__aud}""")
+  ok('exportar vídeo inclui a faixa de áudio multifaixa',r==1,r)
+  pg.evaluate("document.getElementById('dlg').open&&document.getElementById('dlg').close&&document.getElementById('dlg').close()")
+  r=pg.evaluate("""()=>Estudio2D.validarPassos('{"x":1}'.length?{passos:[{pose:'agachar',dur:99},{pose:'hack',expressao:'feliz'},{pose:'<script>'},'x',null]}:0).map(p=>[p.pose,p.expressao,p.dur])""")
+  ok('passos da IA são validados (poses desconhecidas descartadas, duração limitada)',r==[['agachar',None,10],[None,'feliz',1]],r)
   # 11 episódio + tema
   pg.evaluate(ABRE);pg.evaluate("window.prompt=()=>'Ep teste'");pg.click("text=＋ Novo episódio");r=pg.evaluate("(__estudio.P.episodios||[]).length");ok('episódio criado',r==1,r)
   pg.click('#proTema');ok('tema tecnológico alterna',pg.evaluate("document.body.classList.contains('tech')"))

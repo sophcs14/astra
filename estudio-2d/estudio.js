@@ -203,14 +203,16 @@ const autoSalvar=async()=>{if(!mudou||arrasto)return;mudou=false;try{await bdPor
 $('bExport').onclick=async()=>{if(!window.MediaRecorder)return aviso('Este navegador não grava vídeo.');const tipos=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'],tipo=tipos.find(t=>MediaRecorder.isTypeSupported(t));if(!tipo)return aviso('Nenhum formato de vídeo disponível.');
  const todas=P.cenas.length>1&&confirm('Exportar todas as '+P.cenas.length+' cenas em sequência? (Cancelar = só a cena atual)'),lista=todas?P.cenas:[cena()],total=lista.reduce((s,c)=>s+c.duracao,0);
  if(tocando)parar();const tela=el('canvas',null,{width:P.largura,height:P.altura}),c2=tela.getContext('2d'),st=tela.captureStream(fps()),ac=new(window.AudioContext||window.webkitAudioContext)(),dest=ac.createMediaStreamDestination();
- const faixas=[...st.getVideoTracks()];const temAudio=lista.some(c=>c.audio&&P.recursos[c.audio]);if(temAudio)faixas.push(...dest.stream.getAudioTracks());
+ const faixas=[...st.getVideoTracks()];const temAudio=lista.some(c=>(c.audio&&P.recursos[c.audio])||(c.faixas||[]).some(x=>P.recursos[x.rec]&&!x.mudo));if(temAudio)faixas.push(...dest.stream.getAudioTracks());
  const rec=new MediaRecorder(new MediaStream(faixas),{mimeType:tipo,videoBitsPerSecond:P.largura*P.altura>1.5e6?12e6:6e6}),partes=[];rec.ondataavailable=e=>e.data.size&&partes.push(e.data);
  let cancelar=false;const prog=el('p','Preparando…'),bc=botao('Cancelar',()=>{cancelar=true});caixa([el('h3','Exportando vídeo'),prog,el('p','Mantenha esta aba visível: o navegador grava em tempo real.',{className:'s'}),bc]);
  const bufs={};for(const c of lista)if(c.audio&&P.recursos[c.audio]&&!bufs[c.audio]){try{bufs[c.audio]=await ac.decodeAudioData(await(await fetch(P.recursos[c.audio])).arrayBuffer())}catch(e){}}
+ for(const c of lista)for(const x of c.faixas||[])if(P.recursos[x.rec]&&!bufs[x.rec]){try{bufs[x.rec]=await ac.decodeAudioData(await(await fetch(P.recursos[x.rec])).arrayBuffer())}catch(e){}}
  rec.start(1000);let feito=0;const t0=performance.now(),dt=1000/fps();
  for(const c of lista){if(cancelar)break;let fonte=null;if(bufs[c.audio]){fonte=ac.createBufferSource();fonte.buffer=bufs[c.audio];fonte.connect(dest);fonte.start()}
+  const extras=[];for(const x of c.faixas||[])if(!x.mudo&&x.vol>0&&bufs[x.rec]){const s2=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=x.vol;s2.buffer=bufs[x.rec];s2.connect(gn).connect(dest);s2.start(ac.currentTime+Math.max(0,x.ini));extras.push(s2)}
   for(let q=0;q<c.duracao&&!cancelar;q++){desenharCena(c2,c,q);feito++;if(feito%fps()===0)prog.textContent=`${Math.round(feito/total*100)}% (${(feito/fps()).toFixed(0)} de ${(total/fps()).toFixed(0)} s)`;const alvo=t0+feito*dt,espera=alvo-performance.now();if(espera>0)await new Promise(r=>setTimeout(r,espera))}
-  if(fonte)try{fonte.stop()}catch(e){}}
+  if(fonte)try{fonte.stop()}catch(e){}for(const s2 of extras)try{s2.stop()}catch(e){}}
  await new Promise(r=>{rec.onstop=r;rec.stop()});ac.close();const atraso=performance.now()-t0-total*dt;
  if(cancelar){$('dlg').close();return aviso('Exportação cancelada.')}baixar(new Blob(partes,{type:tipo.split(';')[0]}),nomeArq()+(tipo.includes('mp4')?'.mp4':'.webm'));
  prog.textContent='Pronto: '+(total/fps()).toFixed(1)+' s de vídeo'+(atraso>500?'. Aviso: o computador atrasou '+(atraso/1000).toFixed(1)+' s; alguns quadros podem ter repetido.':'.');bc.textContent='Fechar';bc.onclick=()=>$('dlg').close()};

@@ -145,6 +145,9 @@ N.entenderPoses=texto=>{const t=String(texto||'').toLowerCase().normalize('NFD')
   let ex=null;for(const k of Object.keys(N.EXPRESSOES))if(new RegExp('\\b'+k+'\\b').test(parte))ex=k;if(/alegr|sorri/.test(parte))ex='feliz';if(/raiva|zang/.test(parte))ex='brava';
   const mm=/(\d+(?:[.,]\d+)?)\s*(?:s\b|seg)/.exec(parte);if(pose||ex)passos.push({pose,expressao:ex,dur:mm?+mm[1].replace(',','.'):1})}
  return passos};
+N.POSES_NOMES=Object.keys(POSES);
+/** Valida passos vindos de uma IA (nunca confia no formato): só poses/expressões conhecidas, duração limitada. */
+N.validarPassos=j=>{if(!Array.isArray(j))j=j&&(j.passos||j.steps||Object.values(j).find(Array.isArray))||[];return j.slice(0,24).map(x=>{if(!x||typeof x!=='object')return null;const pose=POSES[x.pose]?x.pose:null,ex=N.EXPRESSOES[x.expressao]?x.expressao:null,dur=Math.min(10,Math.max(.3,+x.dur||1));return pose||ex?{pose,expressao:ex,dur}:null}).filter(Boolean)};
 /** Aplica os passos como chaves: cada pose vira chaves de rotação nas partes (relativas ao repouso) com curva suave. */
 N.aplicarPoses=(o,passos,f0,fps)=>{const rig=tipoRig(o),base={},cur={},tocados=new Set();for(const p of o.partes)base[p.id]=p.rot;let n=0;
  for(const s of passos){const T=s.pose&&POSES[s.pose]?(POSES[s.pose][rig]||POSES[s.pose].qualquer||{}):{};for(const id in T)if(N.parte(o,id))tocados.add(id)}
