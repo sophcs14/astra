@@ -57,6 +57,7 @@ try:
   ok('arrastar cenário para o palco',pg.evaluate("__estudio.cena().objetos.length")==n1+1)
   # exportar / importar
   pg.locator('.mlpAbas button',has_text='Importar').click();pg.wait_for_timeout(300)
+  ok('checklist das 6 principais',pg.locator('#mlpPrinc div').count()==6 and pg.locator('#mlpPrinc').inner_text().count('✅')==2 and pg.locator('#mlpPrinc').inner_text().count('⬜')==4,pg.locator('#mlpPrinc').inner_text())
   pg.locator('#mlp select').last.select_option('Twilight')
   with pg.expect_download() as dl:pg.locator('#mlp button',has_text='Exportar (.json)').click()
   arq=dl.value;pth='/tmp/mlp-export.json';arq.save_as(pth);txt=open(pth,encoding='utf8').read()

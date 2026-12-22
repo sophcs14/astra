@@ -165,7 +165,11 @@ function abaImportar(){dl.replaceChildren(...[...new Set(itens.map(x=>x.pasta))]
  const x=el('div',null,{className:'mlpBox'}),pastas=[...new Set(itens.map(i=>i.pasta))].sort(),sp=el('select');sp.append(new Option('Todos os personagens',''),...pastas.map(p=>new Option(p,p)));if(pastas.includes(F.ult))sp.value=F.ult;
  const eb=el('div',null,{className:'bts'});eb.append(faz('⬇ Exportar (.json)','Salva todos os itens do personagem escolhido (puppets, partes, cenários) num arquivo para outro aparelho',async()=>{const l=(await B.todos()).filter(i=>!i.lixeira&&(!sp.value||i.pasta===sp.value));if(!l.length)throw Error('nada para exportar');baixar((sp.value||'biblioteca-mlp').replace(/[^\w.-]+/g,'_')+'.json',l);aviso(l.length+' itens exportados.',4000)},'p'));
  x.append(el('h3','Exportar puppets'),sp,eb,el('p','Cada item também exporta sozinho: ⋯ no cartão › 4. Para importar de volta, use "Importar arquivos" com o .json. ('+itens.length+' itens na biblioteca.)',{className:'s'}));
- corpo.append(f,x)}
+ const ck=el('div',null,{className:'mlpBox',id:'mlpPrinc'});ck.append(el('h3','As 6 principais: o que já está na biblioteca'));
+ for(const[nome,k]of PRINC){const n=itens.filter(i=>i.cat==='puppet'&&i.pasta.toLowerCase().includes(k)).length,r=el('div',(n?'✅ ':'⬜ ')+nome+(n?' — '+n+' puppet(s)':' — falta'));r.style.cssText='font-size:13px;'+(n?'':'color:var(--a)');ck.append(r)}
+ ck.append(el('p','Para trazer um que falta: ponha o .fla em puppets-baixados\\<personagem>-<autor>\\ (ex.: rainbow-dash-fulano) e use ⬇ Puppets baixados, ou importe o .fla aqui com o nome do personagem.',{className:'s'}));
+ corpo.append(ck,f,x)}
+const PRINC=[['Twilight Sparkle','twilight'],['Rainbow Dash','rainbow'],['Pinkie Pie','pinkie'],['Applejack','applejack'],['Fluttershy','fluttershy'],['Rarity','rarity']];
 mlp.addEventListener('dragover',e=>{if(F.tab==='__imp'&&[...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});
 mlp.addEventListener('drop',e=>{if(F.tab==='__imp'&&e.dataTransfer?.files?.length){e.preventDefault();importar([...e.dataTransfer.files])}});
 async function baixados(manual){if(baixando)return;baixando=true;try{const f=await N.carregarBaixados(t=>manual&&aviso(t,8000));if(f.length)aviso('Puppets baixados na biblioteca: '+f.join(', '),6000);else if(manual)aviso('Os puppets baixados já estão na biblioteca.',4000)}catch(e){if(manual)aviso('Não deu certo: '+e.message,6000)}baixando=false;render(true)}
