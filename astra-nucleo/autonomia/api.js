@@ -15,7 +15,7 @@ function resolverProjeto(ctx, id) {
   const p = [].concat(lerProjetos(ctx.projetos)).find(x => x && x.id === id); if (!p) throw new Recusa('projeto desconhecido: ' + id, 1);
   let perfil, modo = 'codigo';
   if (p.tipo === 'astra' || p.tipo === 'estudio') { perfil = p.tipo === 'estudio' ? 'estudio' : 'astra'; modo = 'astra'; }
-  else if (p.tipo === 'godot') perfil = 'godot'; else if (p.tipo === 'mod') perfil = 'gradle';
+  else if (p.tipo === 'godot') perfil = 'godot'; else if (p.tipo === 'roblox') perfil = 'luau'; else if (p.tipo === 'mod') perfil = 'gradle';
   else throw new Recusa(`projetos do tipo "${p.tipo}" ainda nao tem teste automatico para a autonomia`, 1);
   const raiz = path.join(ctx.dados, 'areas', id); if (!fs.existsSync(raiz)) throw new Recusa('crie a copia de trabalho antes (Alteracoes › Criar copia)', 1);
   return { p, raiz, perfil, modo, original: p.pasta };

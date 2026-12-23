@@ -1,0 +1,18 @@
+{
+ "id": "g5-servidor-progressao",
+ "lang": "godot",
+ "nivel": 5,
+ "titulo": "Servidor autoritativo com coleta, progressão e anti-trapaça (GDScript)",
+ "categorias": [
+  "multiplayer",
+  "progressão",
+  "física"
+ ],
+ "tipo": "bug",
+ "objetivo": "O servidor autoritativo (src/servidor.gd) e a progressao (src/progressao.gd) estao incompletos/errados. Progressao: XP total para o nivel n = 50*n*(n-1) (nivel 2=100, 3=300, 4=600), nivel maximo 20; ganhar(xp) devolve o Array dos niveis novos alcancados (ganhar 350 de uma vez no nivel 1 devolve [2, 3]) e devolve null SEM mudar nada se xp for negativo; serializar() devolve \"v1;<xp>\" e ler(texto) devolve uma NOVA Progressao ou null para texto invalido (versao desconhecida, xp nao numerico, negativo ou acima de 10000000). Servidor: iniciar(moedas) com moedas Array de {\"id\":, \"x\":, \"y\":}; entrar(id); mover(id, seq, dx, dy) e coletar(id, seq, moeda_id) compartilham o contador seq: jogador desconhecido, expulso ou seq <= ultimo e IGNORADO (mover devolve false, coletar devolve \"ignorado\"; sem efeito e sem mudar o seq); passo acima de PASSO_MAX (0,5 de modulo) conta uma violacao, nao move, mas o seq avanca (false); 5 violacoes expulsam o jogador (expulso(id) true). coletar devolve \"ok\" (a moeda some, o jogador ganha 1 ponto e 10 XP e os niveis novos entram na fila eventos(id) como \"nivel:N\"; eventos(id) devolve e ESVAZIA a fila), \"longe\" (distancia maior que 1,0 ate a moeda), \"ja_coletada\" ou \"inexistente\"; coletas invalidas ainda gastam o seq. snapshot(id) devolve {\"x\":, \"y\":, \"pontos\":, \"nivel\":, \"ultimo_seq\":}.",
+ "orcamento": {
+  "tokens": 110000,
+  "passos": 8,
+  "minutos": 50
+ }
+}

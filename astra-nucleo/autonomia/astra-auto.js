@@ -13,6 +13,7 @@ const AJUDA = `Astra autonomia (so em copias, so IA local, parada de emergencia 
   node astra-auto.js api <op> --json '{...}' [--projetos <projetos.json>] [--ferramentas <pasta>]     (usado pelo servidor)
   node astra-auto.js tarefa-rodar <id> [--ate planejar|tudo]                                          (segundo plano)
   node astra-auto.js tarefas | memoria
+  node astra-auto.js desafios listar|validar|rodar|aprendizado [--lang java|luau|godot] [--nivel N] [--nivel-max N] [--id x] [--modelo m] [--ferramentas <pasta>]
   node astra-auto.js copiar-astra [--repo <pasta do repositorio>]   |   melhorar [--repo ...]   |   diferencas
   node astra-auto.js aplicar --confirmo [--aceito-seguranca]   (so depois de revisar 'diferencas')
   node astra-auto.js atualizar --de <pasta com a versao nova do repositorio> [--confirmo]    (mostra o que muda; aplica so com --confirmo; backup e desfazer)
@@ -58,6 +59,7 @@ const saida = o => console.log(typeof o === 'string' ? o : JSON.stringify(o, nul
       case 'tarefa-rodar': { const r = await T.rodar(dados, o._[1], { dados, base: o.base, ferramentas: o.ferramentas }, o.ate === 'planejar' ? 'planejar' : 'tudo'); saida({ id: r.id, estado: r.estado, motivo: r.motivo }); process.exitCode = r.estado === 'concluida' || r.estado === 'planejada' ? 0 : 1; break; }
       case 'tarefas': saida(T.listar(dados)); break;
       case 'memoria': saida(T.lerMemoria(dados)); break;
+      case 'desafios': process.exitCode = await require('./desafios').cli(o, { dados, repo }); break;
       default: saida(AJUDA);
     }
   } catch (e) { console.error((e.recusa ? '' : 'ERRO: ') + e.message); process.exitCode = e.codigo || 1; }

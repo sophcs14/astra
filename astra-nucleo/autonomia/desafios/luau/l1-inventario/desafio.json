@@ -1,0 +1,11 @@
+{
+ "id": "l1-inventario",
+ "lang": "luau",
+ "nivel": 1,
+ "titulo": "Inventário que perde itens",
+ "categorias": [
+  "inventário"
+ ],
+ "tipo": "bug",
+ "objetivo": "O inventario (9 espacos, ate 64 por pilha) tem bugs. Inventario:adicionar(nome, qtd) deve completar as pilhas existentes do mesmo item ate 64, depois abrir pilhas novas nos espacos livres, e devolver quanto NAO coube (0 se coube tudo). Inventario:remover(nome, qtd) so remove se houver o suficiente (senao devolve false e nada muda); consome das ultimas pilhas para as primeiras, apaga pilhas que ficam vazias (liberando o espaco) e devolve true. qtd menor ou igual a 0 e invalida (false)."
+}

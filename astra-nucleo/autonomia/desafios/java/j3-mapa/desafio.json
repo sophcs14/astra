@@ -1,0 +1,14 @@
+{
+ "id": "j3-mapa",
+ "lang": "java",
+ "nivel": 3,
+ "titulo": "Gerador de mapa por semente",
+ "categorias": [
+  "mapas"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente GeradorMapa.gerar(semente,largura,altura): matriz de alturas [y][x] de 0 a 63, DETERMINISTICA (mesma semente, mesmo mapa; sementes diferentes, mapas diferentes), SUAVE (vizinhos sem saltos bruscos, nada de ruido branco) e com variedade (mar com altura ate 20 e montanhas com altura de 45 ou mais). Crie tambem Bioma.de(altura) devolvendo OCEANO (ate 20), PRAIA (21 a 23), PLANICIE (24 a 44) ou MONTANHA (45 ou mais). Deve gerar 512x512 em menos de 1,5 s.",
+ "orcamento": {
+  "tokens": 70000
+ }
+}

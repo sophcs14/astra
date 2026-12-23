@@ -1,0 +1,11 @@
+{
+ "id": "j1-inventario",
+ "lang": "java",
+ "nivel": 1,
+ "titulo": "Inventário que perde itens",
+ "categorias": [
+  "inventário"
+ ],
+ "tipo": "bug",
+ "objetivo": "O inventario (9 espacos, ate 64 por pilha) perde itens: ao adicionar mais do que cabe numa pilha o resto some ou nao vai para os outros espacos. Corrija Inventario.adicionar para completar as pilhas existentes do mesmo tipo e depois usar espacos vazios, devolvendo o que nao coube."
+}

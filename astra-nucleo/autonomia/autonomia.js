@@ -15,7 +15,7 @@ const FORA = /(^|[\\/])(\.git|\.gradle|\.godot|\.astra|build|run|dist|tools|libs
 const SENSIVEL = /(^|[\\/])(\.env|id_rsa|id_ed25519|.*\.(pem|key|pfx|p12|jks|keystore)|credentials.*|secrets?\..*)$/i;
 
 /** Arquivos que a IA nunca grava: regras do dono, testes (o portão usa os do original), scripts e executáveis, servidor. */
-const PROTEGIDOS = /(^|\/)(REGRAS-SEGURANCA|REVISAO-SEGURANCA|PROJETO)[^/]*\.md$|(^|\/)teste[\w.-]*\.(js|html|py)$|\.(ps1|cs|cmd|sh|exe|bat|swift|dll)$|(^|\/)servidor[\w.-]*$/i;
+const PROTEGIDOS = /(^|\/)(REGRAS-SEGURANCA|REVISAO-SEGURANCA|PROJETO)[^/]*\.md$|(^|\/)teste[\w.-]*\.(js|html|py)$|(^|\/)(tests?|testes)\/|\.(ps1|cs|cmd|sh|exe|bat|swift|dll)$|(^|\/)servidor[\w.-]*(?<!\.(java|luau|gd|py))$/i;   // servidor da Astra; uma classe Servidor de jogo (java/luau/gd/py) e codigo normal
 /** Mudança em linhas que tratam de aprovação, parada, chave, autorização ou das regras do motor: só uma pessoa faz. */
 const SEG = /X-Astra|\bPARAR\b|\/api\/(aplicar|controle|auto)|\bapi\(\s*['"`](aplicar|controle|auto|parar)|\b(ehCopia|resolveSeguro|PERIGO|PROTEGIDOS|tocaSeguranca|checaParada|conferirResposta)\b|\bconfirmo\b|autoriza[cç]/i;
 function tocaSeguranca(orig, novo) {

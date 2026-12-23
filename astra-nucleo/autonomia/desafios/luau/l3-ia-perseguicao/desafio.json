@@ -1,0 +1,17 @@
+{
+ "id": "l3-ia-perseguicao",
+ "lang": "luau",
+ "nivel": 4,
+ "titulo": "Inimigo que patrulha, persegue e ataca (grade)",
+ "categorias": [
+  "IA de inimigos",
+  "mapas"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente Grade.caminho e Inimigo:tick. Grade.caminho(grade, ax, ay, bx, by): menor caminho (BFS, 4 direcoes, sem diagonais) numa grade de strings onde \"#\" e parede; x e a coluna e y a linha, ambos a partir de 1 (grade[y]:sub(x,x)). Devolve lista de {x,y} SEM o ponto de partida e COM o destino; {} se partida==destino; nil se nao ha caminho ou algum ponto e parede/fora da grade. Inimigo.new(x, y, cfg) com cfg {visao=4, alcance=1, paciencia=2, patrulha={{x,y},...}}. Inimigo:tick(grade, alvo) com alvo {x,y} anda no maximo UMA casa e devolve o estado: \"atacar\" se a distancia de Manhattan ate o alvo <= alcance (nao anda); \"perseguir\" se a distancia <= visao e existe caminho de no maximo 2*visao passos (anda 1 passo pelo caminho); senao, se viu o alvo ha ate paciencia ticks, continua \"perseguir\" ate o ULTIMO PONTO VISTO (um tick de paciencia por passo; ao chegar la esquece); senao \"patrulha\": vai ao waypoint atual pelo menor caminho e, ao chegar a um waypoint, passa ao proximo (ciclico). Nunca entra em parede.",
+ "orcamento": {
+  "tokens": 90000,
+  "passos": 8,
+  "minutos": 45
+ }
+}

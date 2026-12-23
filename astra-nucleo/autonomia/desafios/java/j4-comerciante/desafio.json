@@ -1,0 +1,16 @@
+{
+ "id": "j4-comerciante",
+ "lang": "java",
+ "nivel": 3,
+ "titulo": "Comerciante (NPC) com trocas",
+ "categorias": [
+  "NPC",
+  "inventário",
+  "progressão"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente o NPC Comerciante: negociar(inventarioDoJogador, indice) so conclui se a troca existe e esta liberada pelo nivel do comerciante, ainda ha usos, o jogador tem o que pagar e o item recebido CABE no inventario depois do pagamento. Tudo ou nada: se falhar, o inventario nao muda. Cada troca feita da 1 ponto de experiencia ao comerciante: com 3 pontos ele vai ao nivel 2 e com 8 ao nivel 3. reabastecer() zera os usos. Voce pode precisar acrescentar um metodo ao Inventario.",
+ "orcamento": {
+  "tokens": 70000
+ }
+}

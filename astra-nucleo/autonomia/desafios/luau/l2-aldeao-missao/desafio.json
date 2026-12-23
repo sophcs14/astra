@@ -1,0 +1,16 @@
+{
+ "id": "l2-aldeao-missao",
+ "lang": "luau",
+ "nivel": 3,
+ "titulo": "NPC aldeão com missão e diálogo",
+ "categorias": [
+  "NPC",
+  "inventário"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente src/Aldeao.luau (modulo novo ja esperado pelos testes; o Inventario ja esta pronto). Aldeao.new(inventario). Aldeao:estado() devolve \"nova\", \"ativa\" ou \"concluida\". Aldeao:falar() devolve {fala=texto, opcoes={textos}}: nova -> opcoes {\"Aceitar\",\"Recusar\"}; ativa -> a fala contem \"voce tem N/5\" (N = madeiras no inventario, em minusculas e sem acento) e opcoes {\"Entregar\",\"Voltar\"} se tiver 5 ou mais madeiras, senao so {\"Voltar\"}; concluida -> opcoes vazias. Aldeao:escolher(i) escolhe a opcao i da fala atual e devolve: nova 1 -> \"aceita\" (estado ativa), nova 2 -> \"recusada\" (continua nova); ativa+Entregar -> remove 5 madeiras, da 3 esmeraldas e devolve \"entregue\", 50 (o segundo valor e o XP; estado concluida); se as 3 esmeraldas nao couberem no inventario, NADA muda e devolve \"sem_espaco\"; ativa+Voltar -> \"voltou\"; opcao inexistente ou estado concluida -> \"invalido\".",
+ "orcamento": {
+  "tokens": 70000,
+  "passos": 6
+ }
+}

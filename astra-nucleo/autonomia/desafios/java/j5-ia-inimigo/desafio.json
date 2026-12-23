@@ -1,0 +1,17 @@
+{
+ "id": "j5-ia-inimigo",
+ "lang": "java",
+ "nivel": 4,
+ "titulo": "IA de inimigo: A* e máquina de estados",
+ "categorias": [
+  "IA de inimigos",
+  "mapas"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente a IA do inimigo em dois arquivos. (1) Pathfinding.caminho(grade, sx, sy, gx, gy): menor caminho de 4 direcoes (sem diagonais) desviando de paredes, como lista de {x,y} incluindo inicio e destino; null se nao ha caminho; precisa ser rapido (grade 150x150 vazia em menos de 1 s). (2) Inimigo.tick(jx, jy): maquina de estados PATRULHA/PERSEGUE/ATACA. Ele ve o jogador se existe caminho de no maximo 8 passos; vendo, PERSEGUE e anda 1 passo por tick pelo caminho; encostado (distancia de Manhattan 1) ATACA: causa 5 de dano no primeiro tick encostado e depois a cada 3 ticks (tick() devolve o dano causado). Sem ver o jogador por 5 ticks seguidos volta a PATRULHA, que anda 1 passo por tick pelo caminho ate o proximo ponto da ronda, ciclicamente.",
+ "orcamento": {
+  "tokens": 90000,
+  "passos": 8,
+  "minutos": 45
+ }
+}

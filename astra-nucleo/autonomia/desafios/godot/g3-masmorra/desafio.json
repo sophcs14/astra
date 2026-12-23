@@ -1,0 +1,15 @@
+{
+ "id": "g3-masmorra",
+ "lang": "godot",
+ "nivel": 3,
+ "titulo": "Gerador de masmorra procedural",
+ "categorias": [
+  "mapas"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente gerar(largura, altura, semente) em src/masmorra.gd: devolve um Array de Strings (uma por linha, \"#\" parede e \".\" chao) com altura linhas de largura caracteres. Regras: largura ou altura menor que 5 devolve um Array vazio; a borda inteira e parede; a casa (1,1) (coluna 1, linha 1, contando de 0) e chao; todo o chao e conectado (4 direcoes) a partir de (1,1); pelo menos 30% da area interna (sem a borda) e chao; a mesma semente gera sempre o mesmo mapa e sementes diferentes (1 e 2) geram mapas diferentes; 64x64 gera em menos de 1 segundo. Use RandomNumberGenerator com a semente (rng.seed), nunca randi() global.",
+ "orcamento": {
+  "tokens": 80000,
+  "passos": 6
+ }
+}

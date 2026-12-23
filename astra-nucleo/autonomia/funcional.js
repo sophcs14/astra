@@ -46,8 +46,88 @@ function perfilAstra(raiz, original) {
   return { falhas, texto: falhas.join('\n') };
 }
 function procurarGodot(ferramentas) {
-  try { for (const d of fs.readdirSync(ferramentas)) { if (!/^godot/i.test(d)) continue; const p = path.join(ferramentas, d); for (const f of fs.readdirSync(p)) if (/^Godot.*(console)?\.exe$/i.test(f) && !/_console/i.test(f)) return path.join(p, f); } } catch { }
+  /* prefere Godot*_console.exe (o unico que escreve no terminal no Windows); aceita o normal como reserva */
+  let normal = null;
+  try { for (const d of fs.readdirSync(ferramentas)) { if (!/^godot/i.test(d)) continue; const p = path.join(ferramentas, d); for (const f of fs.readdirSync(p)) { if (!/^Godot.*\.exe$/i.test(f)) continue; if (/_console/i.test(f)) return path.join(p, f); normal = normal || path.join(p, f); } } } catch { }
+  return normal;
+}
+function procurarLuau(ferramentas) {
+  try { for (const d of fs.readdirSync(ferramentas).sort().reverse()) { if (!/^luau/i.test(d)) continue; const b = path.join(ferramentas, d, 'bin'), ex = process.platform === 'win32' ? '.exe' : ''; const run = path.join(b, 'luau' + ex), an = path.join(b, 'luau-analyze' + ex); if (fs.existsSync(run)) return { run, analisar: fs.existsSync(an) ? an : null }; } } catch { }
   return null;
+}
+function procurarJavac(ferramentas, javaHome) {
+  const ex = process.platform === 'win32' ? '.exe' : '', cand = [];
+  if (javaHome) cand.push(path.join(javaHome, 'bin'));
+  try { for (const d of fs.readdirSync(ferramentas)) if (/jdk|java/i.test(d)) cand.push(path.join(ferramentas, d, 'bin'), path.join(ferramentas, d, 'jdk', 'bin')); } catch { }
+  if (process.env.JAVA_HOME) cand.push(path.join(process.env.JAVA_HOME, 'bin'));
+  for (const b of cand) if (fs.existsSync(path.join(b, 'javac' + ex))) return { javac: path.join(b, 'javac' + ex), java: path.join(b, 'java' + ex) };
+  return { javac: 'javac', java: 'java' };     // PATH
+}
+/** Protocolo dos testes de comportamento (igual em Java, Luau e GDScript): ASTRA_OK nome | ASTRA_FALHA nome: motivo | ASTRA_RESUMO ok=N falha=M */
+function lerProtocolo(saida) {
+  const falhas = [], ok = []; for (const l of String(saida).split(/\r?\n/)) { let m; if ((m = /^ASTRA_FALHA\s+([^:]+?)(?::\s*(.*))?$/.exec(l.trim()))) falhas.push('teste:' + m[1].trim() + (m[2] ? ' (' + m[2].slice(0, 90) + ')' : '')); else if ((m = /^ASTRA_OK\s+(.+)$/.exec(l.trim()))) ok.push(m[1]); }
+  return { falhas, ok };
+}
+/** Copia as pastas de teste do ORIGINAL por cima da cópia (a IA não consegue editar teste) e devolve como desfazer. */
+function sobrepor(original, raiz, pastas) {
+  const feitos = [];
+  for (const rel of pastas) { const o = path.join(original || '', rel); if (!original || !fs.existsSync(o)) continue; for (const f of A.listar(o)) { const dst = path.join(raiz, rel, f), ja = fs.existsSync(dst); const antes = ja ? fs.readFileSync(dst) : null; fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(path.join(o, f), dst); feitos.push([dst, antes]); } }
+  return () => { for (const [dst, antes] of feitos.reverse()) { try { if (antes === null) fs.unlinkSync(dst); else fs.writeFileSync(dst, antes); } catch { } } };
+}
+const temTestes = (original, rels) => !!original && rels.some(r => { try { return fs.existsSync(path.join(original, r)) && A.listar(path.join(original, r)).length > 0; } catch { return false; } });
+const resp = (codigo, saida, falhas, ms, extra = {}) => ({ codigo, saida, falhas, ms, ...extra });
+const primeira = (s, re, d) => (String(s).split('\n').find(l => re.test(l)) || d).trim().slice(0, 110);
+
+async function perfilJava(raiz, original, ferramentas, projeto) {
+  const t0 = Date.now(), J = procurarJavac(ferramentas || '', projeto?.compilar?.java), src = path.join(raiz, 'src');
+  const fonte = fs.existsSync(src) ? A.listar(src).filter(f => f.endsWith('.java')).map(f => path.join(src, f)) : [], tdir = original ? path.join(original, 'testes') : '';
+  const testes = tdir && fs.existsSync(tdir) ? A.listar(tdir).filter(f => f.endsWith('.java')).map(f => path.join(tdir, f)) : [];
+  const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'astra-j-'));
+  try {
+    const c = await A.executarTeste({ tipo: 'comando', argv: [J.javac, '-Xlint:all', '-encoding', 'UTF-8', '-d', out, ...fonte, ...testes], timeoutS: 120 }, raiz);
+    if (c.codigo) { const erros = [...new Set(String(c.saida).split('\n').filter(l => /error:/.test(l)).map(l => 'compila:' + l.replace(/^.*[\\/]/, '').slice(0, 100)))].slice(0, 8); return resp(1, c.saida, erros.length ? erros : ['compila:falhou'], Date.now() - t0, { comportamento: false }); }
+    if (!testes.length) return resp(0, 'compilou (sem testes de comportamento)', [], Date.now() - t0, { comportamento: false, avisos: (String(c.saida).match(/warning:/g) || []).length });
+    const x = await A.executarTeste({ tipo: 'comando', argv: [J.java, '-cp', out, 'Testes'], timeoutS: 90 }, raiz), P = lerProtocolo(x.saida);
+    const falhas = P.falhas.length ? P.falhas : (x.codigo ? ['exec:' + primeira(x.saida, /./, 'falhou')] : []);
+    return resp(falhas.length ? 1 : 0, x.saida, falhas, Date.now() - t0, { comportamento: true, testes: { ok: P.ok.length, falha: P.falhas.length }, avisos: (String(c.saida).match(/warning:/g) || []).length });
+  } finally { try { fs.rmSync(out, { recursive: true, force: true }); } catch { } }
+}
+async function perfilLuau(raiz, original, ferramentas) {
+  const t0 = Date.now(), L = procurarLuau(ferramentas || ''); if (!L) return resp(2, 'Luau nao encontrado em ferramentas', ['ambiente:luau'], 0);
+  const desfaz = sobrepor(original, raiz, ['testes']);
+  try {
+    if (L.analisar && fs.existsSync(path.join(raiz, 'src'))) { const a = await A.executarTeste({ tipo: 'comando', argv: [L.analisar, 'src'], timeoutS: 120 }, raiz); if (a.codigo) return resp(1, a.saida, ['luau-analyze:' + primeira(a.saida, /\(\d+,\d+\)|Error|error/, 'erro')], Date.now() - t0, { comportamento: false }); }
+    if (!fs.existsSync(path.join(raiz, 'testes', 'rodar.luau'))) return resp(0, 'analise ok (sem testes de comportamento)', [], Date.now() - t0, { comportamento: false });
+    const x = await A.executarTeste({ tipo: 'comando', argv: [L.run, 'testes/rodar.luau'], timeoutS: 90 }, raiz), P = lerProtocolo(x.saida);
+    const falhas = P.falhas.length ? P.falhas : (x.codigo ? ['exec:' + primeira(x.saida, /./, 'falhou')] : []);
+    return resp(falhas.length ? 1 : 0, x.saida, falhas, Date.now() - t0, { comportamento: true, testes: { ok: P.ok.length, falha: P.falhas.length } });
+  } finally { desfaz(); }
+}
+async function perfilGodot(raiz, original, ferramentas) {
+  const t0 = Date.now(), g = procurarGodot(ferramentas || ''); if (!g) return resp(2, 'Godot nao encontrado em ferramentas', ['ambiente:godot'], 0);
+  const comTestes = temTestes(original, ['tests']), desfaz = sobrepor(original, raiz, ['tests']);
+  try {
+    const argv = [g, '--headless', '--path', raiz, ...(comTestes ? ['--script', 'res://tests/run_all.gd'] : ['--quit-after', '60'])];
+    const x = await A.executarTeste({ tipo: 'comando', argv, timeoutS: 180 }, raiz), P = lerProtocolo(x.saida);
+    const erroScript = /SCRIPT ERROR|Parse Error/i.test(x.saida) ? ['godot:' + primeira(x.saida, /SCRIPT ERROR|Parse Error/i, 'erro de script')] : [];
+    const falhas = [...erroScript, ...P.falhas]; if (!falhas.length && x.codigo) falhas.push('godot:' + primeira(x.saida, /./, 'falhou'));
+    return resp(falhas.length ? 1 : 0, x.saida, falhas, Date.now() - t0, { comportamento: comTestes, testes: comTestes ? { ok: P.ok.length, falha: P.falhas.length } : undefined });
+  } finally { desfaz(); }
+}
+async function perfilGradle(raiz, original, ferramentas, projeto) {
+  const t0 = Date.now(), c = projeto?.compilar; if (!c) return resp(2, 'projeto sem compilar', ['ambiente:gradle'], 0);
+  const base = process.platform === 'win32' ? ['cmd.exe', '/c', c.programa] : ['./' + c.programa.replace(/\.bat$/, '')], args = String(c.args || '').split(/\s+/).filter(Boolean);
+  const env = { ...process.env, JAVA_HOME: c.java || process.env.JAVA_HOME };
+  const roda = (extra, seg) => new Promise(res => { let o = ''; const p = cp.spawn(base[0], [...base.slice(1), ...extra], { cwd: raiz, env, windowsHide: true }); const tm = setTimeout(() => { try { p.kill('SIGKILL'); } catch { } }, seg * 1000); p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('error', e => { clearTimeout(tm); res({ codigo: 127, saida: e.message }); }); p.on('close', k => { clearTimeout(tm); res({ codigo: k, saida: o }); }); });
+  const x = await roda(args, 600);
+  if (x.codigo) return resp(x.codigo, x.saida, ['gradle:' + primeira(x.saida, /error:/, 'falhou')], Date.now() - t0, { comportamento: false });
+  if (!temTestes(original, ['src/test'])) return resp(0, x.saida, [], Date.now() - t0, { comportamento: false });     // compilou, mas nada prova o comportamento
+  const desfaz = sobrepor(original, raiz, ['src/test']);
+  try {
+    const y = await roda(['--offline', '--no-daemon', '--console=plain', 'test'], 900), falhas = [...String(y.saida).matchAll(/^(\S.* > .+?) FAILED$/gm)].map(m => 'teste:' + m[1].slice(0, 100));
+    if (y.codigo && !falhas.length) falhas.push('gradle-test:' + primeira(y.saida, /FAILED|error:|BUILD FAILED/, 'falhou'));
+    return resp(falhas.length ? 1 : 0, y.saida, falhas, Date.now() - t0, { comportamento: true });
+  } finally { desfaz(); }
 }
 
 /** perfil: 'estudio' | 'astra' | 'js' | 'godot' | 'gradle'. Devolve {codigo, saida, falhas[]}. */
@@ -57,17 +137,10 @@ async function portao({ raiz, original, perfil = 'js', projeto, ferramentas }) {
   let r = { falhas: [], texto: '' };
   if (perfil === 'estudio') r = perfilEstudio(raiz, original || raiz);
   else if (perfil === 'astra') r = perfilAstra(raiz, original || raiz);
-  else if (perfil === 'godot') {
-    const g = procurarGodot(ferramentas || ''); if (!g) return { codigo: 2, saida: 'Godot nao encontrado em ferramentas', falhas: ['ambiente:godot'], ms: 0 };
-    const x = await A.executarTeste({ tipo: 'comando', argv: [g, '--headless', '--path', raiz, '--quit-after', '60'], timeoutS: 180 }, raiz);
-    return { codigo: x.codigo, saida: x.saida, falhas: x.codigo ? ['godot:' + (x.saida.split('\n').find(l => /ERROR|SCRIPT ERROR|Parse Error/i.test(l)) || 'falhou').slice(0, 100)] : [], ms: x.ms };
-  } else if (perfil === 'gradle') {
-    const c = projeto?.compilar; if (!c) return { codigo: 2, saida: 'projeto sem compilar', falhas: ['ambiente:gradle'], ms: 0 };
-    const argv = process.platform === 'win32' ? ['cmd.exe', '/c', c.programa, ...String(c.args || '').split(/\s+/).filter(Boolean)] : ['./' + c.programa.replace(/\.bat$/, ''), ...String(c.args || '').split(/\s+/).filter(Boolean)];
-    const env = { ...process.env, JAVA_HOME: c.java || process.env.JAVA_HOME };
-    const x = await new Promise(res => { let o = ''; const p = cp.spawn(argv[0], argv.slice(1), { cwd: raiz, env, windowsHide: true }); const tm = setTimeout(() => { try { p.kill('SIGKILL'); } catch { } }, 600000); p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('error', e => { clearTimeout(tm); res({ codigo: 127, saida: e.message }); }); p.on('close', k => { clearTimeout(tm); res({ codigo: k ?? 1, saida: o.slice(-30000) }); }); });
-    return { codigo: x.codigo, saida: x.saida, falhas: x.codigo ? ['gradle:' + (x.saida.split('\n').find(l => /error:/.test(l)) || 'falhou').slice(0, 120)] : [], ms: Date.now() - t0 };
-  }
-  return { codigo: r.falhas.length ? 1 : 0, saida: r.falhas.length ? r.texto : `ok (${perfil}): sintaxe, carga e testes`, falhas: r.falhas, ms: Date.now() - t0 };
+  else if (perfil === 'godot') return perfilGodot(raiz, original, ferramentas);
+  else if (perfil === 'gradle') return perfilGradle(raiz, original, ferramentas, projeto);
+  else if (perfil === 'luau') return perfilLuau(raiz, original, ferramentas);
+  else if (perfil === 'java') return perfilJava(raiz, original, ferramentas, projeto);
+  return { codigo: r.falhas.length ? 1 : 0, saida: r.falhas.length ? r.texto : `ok (${perfil}): sintaxe, carga e testes`, falhas: r.falhas, ms: Date.now() - t0, comportamento: perfil === 'js' ? false : true };
 }
-module.exports = { portao, contexto };
+module.exports = { portao, contexto, procurarGodot, procurarLuau, procurarJavac, lerProtocolo, sobrepor };

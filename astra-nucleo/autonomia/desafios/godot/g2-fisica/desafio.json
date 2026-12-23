@@ -1,0 +1,15 @@
+{
+ "id": "g2-fisica",
+ "lang": "godot",
+ "nivel": 2,
+ "titulo": "Projétil e quique (GDScript, vários arquivos)",
+ "categorias": [
+  "física"
+ ],
+ "tipo": "bug",
+ "objetivo": "A fisica dos projeteis esta errada: o arremesso nao sobe e cai como deveria e o quique no chao ganha energia em vez de perder. Ache e corrija a causa nos arquivos src/fisica.gd, src/projetil.gd e src/mundo.gd (gravidade 9,8 m/s2 apontando para baixo; passo: primeiro a velocidade e depois a posicao; quique com a restituicao do mundo, que perde energia). O eixo y cresce para CIMA.",
+ "orcamento": {
+  "tokens": 70000,
+  "passos": 6
+ }
+}

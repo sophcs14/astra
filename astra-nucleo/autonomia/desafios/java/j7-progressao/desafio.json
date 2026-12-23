@@ -1,0 +1,15 @@
+{
+ "id": "j7-progressao",
+ "lang": "java",
+ "nivel": 4,
+ "titulo": "Sistema de progressão com salvamento",
+ "categorias": [
+  "progressão"
+ ],
+ "tipo": "bug",
+ "objetivo": "O sistema de progressao tem erros e falta o salvamento. Regras: XP total para chegar ao nivel n e 50*n*(n-1) (nivel 2 = 100, nivel 3 = 300, nivel 4 = 600), nivel maximo 20; xp negativo e erro (IllegalArgumentException); o ouvinte aoSubir e chamado UMA vez por nivel ganho (ganhar xp suficiente para 2 niveis chama 2 vezes, com o novo nivel); habilidades: nivel 2 pulo-duplo, 4 visao-noturna, 7 voo (em ordem). serializar() devolve \"v1;<xp>\" e Progressao.ler(texto) reconstroi, lancando IllegalArgumentException para texto invalido (versao desconhecida, xp nao numerico, negativo ou acima de 10000000).",
+ "orcamento": {
+  "tokens": 80000,
+  "passos": 8
+ }
+}

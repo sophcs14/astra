@@ -16,17 +16,17 @@ const plano = a => JSON.stringify({ passos: [{ arquivo: a, acao: 'editar', descr
 const modelo = (...f) => { let i = 0; return async () => ({ texto: f[Math.min(i++, f.length - 1)], tokens: 50 }); };
 (async () => {
   await t('Godot: não achando o executável, o portão diz "ambiente" e não aprova nada', async () => { const m = mundo(); w(path.join(m.raiz, 'p.gd'), 'x\n'); const r = await G.portao({ raiz: m.raiz, perfil: 'godot', ferramentas: m.ferr }); assert.strictEqual(r.codigo, 2); assert(r.falhas[0].startsWith('ambiente:')); });
-  await t('Godot: acha Godot*.exe na pasta godot*, ignora o _console, lê Parse Error e aprova quando corrige', async () => {
-    const m = mundo(); w(path.join(m.ferr, 'godot-4.2', 'Godot_v4.2-stable_win64_console.exe'), '#!/bin/false\n', true); w(path.join(m.ferr, 'godot-4.2', 'Godot_v4.2-stable_win64.exe'), godotFalso, true);
+  await t('Godot: acha Godot*.exe na pasta godot* (prefere o _console, que escreve no terminal), lê Parse Error e aprova quando corrige', async () => {
+    const m = mundo(); w(path.join(m.ferr, 'godot-4.2', 'Godot_v4.2-stable_win64.exe'), '#!/bin/false\n', true); w(path.join(m.ferr, 'godot-4.2', 'Godot_v4.2-stable_win64_console.exe'), godotFalso, true);
     w(path.join(m.raiz, 'p.gd'), 'extends Node\nvar x = BROKEN\n'); let r = await G.portao({ raiz: m.raiz, perfil: 'godot', ferramentas: m.ferr }); assert.strictEqual(r.codigo, 1, r.saida); assert(/^godot:.*Parse Error/.test(r.falhas[0]), r.falhas[0]);
     w(path.join(m.raiz, 'p.gd'), 'extends Node\nvar x = 1\n'); r = await G.portao({ raiz: m.raiz, perfil: 'godot', ferramentas: m.ferr }); assert.strictEqual(r.codigo, 0, r.saida);
   });
-  await t('tarefa de bug em projeto Godot: corrige o .gd na cópia e só conclui quando o portão passa', async () => {
+  await t('tarefa de bug em projeto Godot: corrige o .gd na cópia e corrige e, sem teste de comportamento, fica sem_prova (nao aprovada)', async () => {
     const m = mundo(); w(path.join(m.ferr, 'godot-4.2', 'Godot_v4.2-stable_win64.exe'), godotFalso, true); w(path.join(m.raiz, 'p.gd'), 'extends Node\nvar x = BROKEN\n');
     const x = T.criar(dados0(m), { projeto: 'jogo', raiz: m.raiz, perfil: 'godot', tipo: 'bug', objetivo: 'o script nao carrega, corrija', modo: 'codigo' });
     const portao = o => G.portao({ ...o, ferramentas: m.ferr });
     const r = await T.rodar(m.dados, x.id, { dados: m.dados, chat: modelo(plano('p.gd'), bloco('var x = BROKEN', 'var x = 1')), portao, javaAberto: () => false }, 'tudo');
-    assert.strictEqual(r.estado, 'concluida', r.motivo); assert(fs.readFileSync(path.join(m.raiz, 'p.gd'), 'utf8').includes('var x = 1'));
+    assert.strictEqual(r.estado, 'sem_prova', r.motivo); assert(fs.readFileSync(path.join(m.raiz, 'p.gd'), 'utf8').includes('var x = 1'));
   });
   await t('tarefa Godot: correção que não resolve é desfeita (a cópia volta ao que estava)', async () => {
     const m = mundo(); w(path.join(m.ferr, 'godot-4.2', 'Godot_v4.2-stable_win64.exe'), godotFalso, true); const orig = 'extends Node\nvar x = BROKEN\nvar y = 2\n'; w(path.join(m.raiz, 'p.gd'), orig);

@@ -1,0 +1,17 @@
+{
+ "id": "j6-multiplayer",
+ "lang": "java",
+ "nivel": 4,
+ "titulo": "Multiplayer: servidor autoritativo e previsão no cliente",
+ "categorias": [
+  "multiplayer",
+  "física"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente o multiplayer com servidor autoritativo. Servidor.receber(comando): jogador desconhecido ou seq ja visto/antigo (seq <= ultimo) e ignorado (false, sem efeito); passo maior que PASSO_MAX (0,5 de modulo) e tentativa de trapaca: nao move, conta uma violacao, mas o seq avanca (false); senao move e devolve true. Cliente.mover(dx,dy) preve o movimento NA HORA (posicao local ja muda), guarda o comando como pendente e o devolve; Cliente.aplicarSnapshot(sx,sy,ack) volta a posicao para a do servidor, descarta pendentes com seq <= ack e REAPLICA os que sobraram (reconciliacao).",
+ "orcamento": {
+  "tokens": 80000,
+  "passos": 8,
+  "minutos": 40
+ }
+}

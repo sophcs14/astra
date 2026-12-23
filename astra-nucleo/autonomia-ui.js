@@ -5,8 +5,8 @@
 const P=window.AstraPainel,$=i=>document.getElementById(i);if(!P||!$('v-alteracoes'))return;
 const api=P.api,el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const TIPOS={bug:'Corrigir bug',funcionalidade:'Criar funcionalidade',interface:'Melhorar a interface',otimizar:'Otimizar (sem mudar o comportamento)'};
-const ESTADOS={criada:'na fila',planejando:'planejando…',planejada:'plano pronto: revise e execute',rodando:'executando…',concluida:'concluída: revise e aplique',falhou:'falhou',parada:'parada',interrompida:'interrompida: pode retomar',desfeita:'desfeita'};
-const COR={concluida:'var(--a2)',falhou:'var(--r)',parada:'var(--o)',interrompida:'var(--o)',rodando:'var(--a)',planejando:'var(--a)'};
+const ESTADOS={criada:'na fila',planejando:'planejando…',planejada:'plano pronto: revise e execute',rodando:'executando…',concluida:'concluída: revise e aplique',sem_prova:'sem prova de funcionamento: não aprovada',falhou:'falhou',parada:'parada',interrompida:'interrompida: pode retomar',desfeita:'desfeita'};
+const COR={concluida:'var(--a2)',sem_prova:'var(--o)',falhou:'var(--r)',parada:'var(--o)',interrompida:'var(--o)',rodando:'var(--a)',planejando:'var(--a)'};
 const PASSO={pendente:'○',rodando:'◐',ok:'✔',falhou:'✘',pulado:'–'};
 const SUPORTADOS=new Set(['astra','estudio','godot','mod']);
 let est=null,aberta=null,detalhe={},msg={};const blocos=[];
@@ -38,9 +38,9 @@ function linhaTarefa(t,b){
  if(t.estado==='planejada')btn('▶ Executar o plano',()=>chamar('executar',{id:t.id}),'p');
  if(['rodando','planejando','criada'].includes(t.estado)&&t.viva)btn('Cancelar esta tarefa',()=>chamar('cancelar',{id:t.id}));
  if(['interrompida','falhou','parada'].includes(t.estado))btn('↻ Retomar',()=>chamar('retomar',{id:t.id}));
- if(['concluida','falhou','parada','interrompida'].includes(t.estado)&&t.passos?.some(p=>p.estado==='ok'))btn('Ver o que mudou',async()=>{detalhe[t.id]=await chamar('resumo',{id:t.id});desenhar()});
+ if(['concluida','sem_prova','falhou','parada','interrompida'].includes(t.estado)&&t.passos?.some(p=>p.estado==='ok'))btn('Ver o que mudou',async()=>{detalhe[t.id]=await chamar('resumo',{id:t.id});desenhar()});
  if(t.estado==='concluida')btn('Revisar e aplicar (você aprova)',async()=>{const bt=$('rev');if(!bt||bt.disabled)throw new Error('Abra o projeto e use Alterações › Revisar e aplicar.');window.AstraApp?.ir?.('alteracoes');bt.click()});
- if(['concluida','falhou','parada','interrompida'].includes(t.estado)&&t.passos?.some(p=>p.estado==='ok'))btn('Desfazer na cópia',async()=>{if(!confirm('Desfazer as mudanças desta tarefa na cópia de trabalho? (o original não foi tocado)'))return;await chamar('desfazer',{id:t.id});delete detalhe[t.id]});
+ if(['concluida','sem_prova','falhou','parada','interrompida'].includes(t.estado)&&t.passos?.some(p=>p.estado==='ok'))btn('Desfazer na cópia',async()=>{if(!confirm('Desfazer as mudanças desta tarefa na cópia de trabalho? (o original não foi tocado)'))return;await chamar('desfazer',{id:t.id});delete detalhe[t.id]});
  d.append(ac);
  const r=detalhe[t.id];if(r){const pre=el('pre');pre.style.cssText='max-height:200px;overflow:auto;white-space:pre-wrap';pre.textContent=(r.mudancas.length?r.mudancas.map(m=>`${m.tipo==='novo'?'+ novo':'~ mudou'}  ${m.rel}  (${m.linhas} linhas)${m.seguranca?'   ⚠ toca em segurança: '+m.seguranca:''}`).join('\n'):'Nenhum arquivo mudou.')+'\n\nRegistro:\n'+r.log.join('\n');d.append(pre)}
  return d}

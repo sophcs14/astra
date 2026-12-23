@@ -1,0 +1,19 @@
+{
+ "id": "j8-integracao",
+ "lang": "java",
+ "nivel": 5,
+ "titulo": "Integração: combate, drops, progressão, comerciante e salvamento",
+ "categorias": [
+  "inventário",
+  "NPC",
+  "progressão",
+  "multiplayer"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Integre as mecanicas na classe Jogo (arquivo novo). Jogo(inventario, progressao, comerciante). matar(tipo) devolve a lista de eventos (strings, nesta ordem): \"xp+N\", depois \"drop:<item>x<qtd>\", depois um \"nivel:<n>\" para cada nivel ganho. Tabela: zumbi 25 xp e 2 carne; esqueleto 40 xp e 3 osso; chefe 500 xp e 5 diamante; tipo desconhecido gera IllegalArgumentException. O drop vai para o inventario do jogador (o que nao couber se perde, sem erro). Cada nivel ganho da 3 pontos de reputacao ao comerciante (acrescente Comerciante.reputacao(int pontos), que soma aos pontos de experiencia dele). comprar(indice) usa o comerciante. salvar() devolve progressao.serializar(); carregar(texto) devolve false (sem mudar nada) se o texto for invalido e true se carregou, trocando o XP atual pelo salvo (sem disparar eventos de nivel).",
+ "orcamento": {
+  "tokens": 100000,
+  "passos": 8,
+  "minutos": 45
+ }
+}

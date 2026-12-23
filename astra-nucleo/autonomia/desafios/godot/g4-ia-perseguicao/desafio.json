@@ -1,0 +1,17 @@
+{
+ "id": "g4-ia-perseguicao",
+ "lang": "godot",
+ "nivel": 4,
+ "titulo": "Inimigo que patrulha, persegue e ataca (grade, GDScript)",
+ "categorias": [
+  "IA de inimigos",
+  "mapas"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Implemente src/grade.gd e src/inimigo.gd. grade.caminho(grade, a, b) com a e b Vector2i (x = coluna, y = linha, a partir de 0) numa grade Array de Strings onde \"#\" e parede: menor caminho (BFS, 4 direcoes, sem diagonais) como Array de Vector2i SEM o ponto de partida e COM o destino; [] se partida == destino; null se nao ha caminho ou algum ponto e parede/fora da grade. inimigo.iniciar(pos: Vector2i, visao, alcance, paciencia, patrulha: Array de Vector2i); inimigo.pos e inimigo.estado (\"patrulha\" no inicio). inimigo.tick(grade, alvo: Vector2i) anda no maximo UMA casa e devolve o estado: \"atacar\" se a distancia de Manhattan ate o alvo <= alcance (nao anda); \"perseguir\" se a distancia <= visao e existe caminho de no maximo 2*visao passos (anda 1 passo); senao, se viu o alvo ha ate paciencia ticks, continua \"perseguir\" ate o ULTIMO PONTO VISTO (gasta um tick de paciencia por passo; ao chegar la esquece); senao \"patrulha\": vai ao waypoint atual pelo menor caminho e, ao chegar num waypoint, passa ao proximo (ciclico). Nunca entra em parede.",
+ "orcamento": {
+  "tokens": 90000,
+  "passos": 8,
+  "minutos": 45
+ }
+}

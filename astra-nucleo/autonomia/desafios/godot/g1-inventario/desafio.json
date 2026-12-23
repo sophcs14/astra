@@ -1,0 +1,11 @@
+{
+ "id": "g1-inventario",
+ "lang": "godot",
+ "nivel": 1,
+ "titulo": "Inventário que perde itens (GDScript)",
+ "categorias": [
+  "inventário"
+ ],
+ "tipo": "bug",
+ "objetivo": "O inventario (src/inventario.gd, 9 espacos, ate 64 por pilha) tem bugs. adicionar(nome, qtd) deve completar as pilhas existentes do mesmo item ate 64, depois abrir pilhas novas nos espacos livres, e devolver quanto NAO coube (0 se coube tudo). remover(nome, qtd) so remove se houver o suficiente (senao devolve false e nada muda); consome das ultimas pilhas para as primeiras, apaga pilhas que ficam vazias (liberando o espaco) e devolve true. qtd menor ou igual a 0 e invalido (false)."
+}

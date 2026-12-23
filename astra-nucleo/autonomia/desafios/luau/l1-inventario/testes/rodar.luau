@@ -1,0 +1,88 @@
+-- Testes de comportamento (protocolo ASTRA). A IA NAO tem acesso a este arquivo: o portao usa o do desafio original.
+local passou, falhou, t0 = 0, 0, os.clock()
+local function teste(nome, f)
+    local ok, erro = pcall(f)
+    if ok then
+        passou = passou + 1
+        print("ASTRA_OK " .. nome)
+    else
+        falhou = falhou + 1
+        print("ASTRA_FALHA " .. nome .. ": " .. (tostring(erro):gsub("[\r\n]+", " ")))
+    end
+end
+local function igual(a, b, o)
+    if a ~= b then error((o or "valor") .. ": esperava " .. tostring(b) .. " mas veio " .. tostring(a), 2) end
+end
+local function perto(a, b, tol, o)
+    if type(a) ~= "number" or math.abs(a - b) > tol then error((o or "valor") .. ": esperava ~" .. tostring(b) .. " mas veio " .. tostring(a), 2) end
+end
+local function verdade(c, o)
+    if not c then error(o or "esperava verdadeiro", 2) end
+end
+local Inventario = require("../src/Inventario")
+
+teste("adicionar cabe em uma pilha", function()
+    local i = Inventario.new()
+    igual(i:adicionar("pedra", 10), 0, "resto")
+    igual(i:contar("pedra"), 10)
+end)
+teste("completa a pilha existente e abre outra", function()
+    local i = Inventario.new()
+    i:adicionar("pedra", 60)
+    igual(i:adicionar("pedra", 10), 0, "resto")
+    igual(i:contar("pedra"), 70)
+    igual(#i.itens, 2, "pilhas")
+    igual(i.itens[1].qtd, 64, "primeira pilha cheia")
+end)
+teste("100 itens viram 64 + 36", function()
+    local i = Inventario.new()
+    i:adicionar("madeira", 100)
+    igual(#i.itens, 2)
+    igual(i.itens[2].qtd, 36)
+end)
+teste("itens diferentes nao se misturam", function()
+    local i = Inventario.new()
+    i:adicionar("pedra", 5)
+    i:adicionar("terra", 5)
+    igual(#i.itens, 2)
+    igual(i:contar("pedra"), 5)
+end)
+teste("inventario cheio devolve o que nao coube", function()
+    local i = Inventario.new(2)
+    igual(i:adicionar("a", 64), 0)
+    igual(i:adicionar("b", 60), 0)
+    igual(i:adicionar("b", 10), 6, "so cabem 4")
+    igual(i:contar("b"), 64)
+    igual(i:adicionar("c", 1), 1, "sem espaco")
+end)
+teste("remover tira de varias pilhas e libera espaco", function()
+    local i = Inventario.new()
+    i:adicionar("pedra", 100)
+    verdade(i:remover("pedra", 40), "devia remover")
+    igual(i:contar("pedra"), 60)
+    igual(#i.itens, 1, "a pilha vazia some")
+end)
+teste("remover mais do que tem nao muda nada", function()
+    local i = Inventario.new()
+    i:adicionar("pedra", 10)
+    igual(i:remover("pedra", 11), false)
+    igual(i:contar("pedra"), 10)
+    igual(i:remover("ouro", 1), false)
+end)
+teste("quantidade invalida", function()
+    local i = Inventario.new()
+    i:adicionar("pedra", 10)
+    igual(i:remover("pedra", 0), false)
+    igual(i:remover("pedra", -3), false)
+    igual(i:contar("pedra"), 10)
+end)
+teste("remover tudo e adicionar de novo", function()
+    local i = Inventario.new(1)
+    i:adicionar("pedra", 64)
+    verdade(i:remover("pedra", 64))
+    igual(#i.itens, 0)
+    igual(i:adicionar("ouro", 5), 0, "o espaco foi liberado")
+end)
+
+print(string.format("ASTRA_RESUMO ok=%d falha=%d ms=%d", passou, falhou, math.floor((os.clock() - t0) * 1000)))
+if falhou > 0 then error("testes falharam: " .. falhou) end

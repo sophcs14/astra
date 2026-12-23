@@ -1,0 +1,11 @@
+{
+ "id": "j2-fisica",
+ "lang": "java",
+ "nivel": 2,
+ "titulo": "Projétil e quique",
+ "categorias": [
+  "física"
+ ],
+ "tipo": "bug",
+ "objetivo": "A fisica dos projeteis esta errada: o arremesso nao sobe e cai como deveria e o quique no chao ganha energia em vez de perder. Ache e corrija a causa nos arquivos de fisica (gravidade 9,8 m/s2 apontando para baixo, e quique com restituicao do mundo)."
+}

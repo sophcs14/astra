@@ -55,3 +55,14 @@ node astra-auto.js aplicar --confirmo
 - Delegar: aba Alterações/Início › "Planejar e executar" (ou `api criar`). A IA local planeja e edita a cópia; você só lê "Ver o que mudou" e aprova em "Revisar e aplicar". Nenhum token externo é usado.
 - Na interface: Controle autônomo › "Atualizar a Astra" (ver → aplicar → desfazer).
 - Validar o Qwen real e a ponte PowerShell: `..\validar-autonomia.cmd` (Ally). Os portões Godot/Gradle têm testes com executáveis falsos (`teste-gates.js`).
+
+## Desafios de jogos e medição de autonomia (`desafios.js`)
+
+- `node astra-auto.js desafios listar|validar|rodar|aprendizado [--lang java|luau|godot] [--nivel N] [--nivel-max N] [--id x] [--modelo m]` (no Ally: `..\validar-jogos.cmd`).
+- 17 desafios em `desafios\<linguagem>\<id>\{desafio.json, inicio, solucao, testes|tests}`. Os testes ficam FORA da cópia que a IA recebe; o portão os usa da pasta original e a IA não pode editar `tests/`/`testes/`.
+- Aprovação = testes de comportamento passando (protocolo `ASTRA_OK/ASTRA_FALHA/ASTRA_RESUMO`), re-verificados por um portão independente ao fim. Só compilar/analisar dá `sem_prova`.
+- Reparo automático: depois dos passos, se os testes ainda falham, até 2 rodadas de replanejamento com os testes que falham (e só um trecho da saída, para economizar tokens).
+- Memória: lições do projeto e lições gerais da linguagem (erro resolvido numa nova tentativa). `aprendizado` mede a economia de tokens da 2ª rodada.
+- Relatório (`dados\autonomia\desafios-*.json`): resolvido, tokens (externos sempre 0), tentativas, reparos, arquivos tocados, tempo, ms dos testes, qualidade do código, autonomia ponderada por nível.
+- `lua-shim.lua`: confere só a LÓGICA dos desafios Luau num Lua comum quando não há `luau.exe` (não confere tipos). Godot e `luau-analyze` só no Ally.
+- Testes: `node teste-desafios.js` (javac real + modelo-oráculo).
