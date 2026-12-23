@@ -11,6 +11,11 @@ Precisa (instalacao sua, com autorizacao):
 - Node.js 18 ou mais novo (servidor da Astra, sem PowerShell). Duas opcoes: (a) bash preparar-node-mac.sh (vem no .dmg e na pasta mac): baixa do nodejs.org, confere o SHA-256 e instala so para a Astra, sem senha; ou (b) instalar pelo site oficial nodejs.org. Sem Node (e sem PowerShell 7, que ainda serve de reserva) a Astra avisa e nao abre.
 - Opcional: Ollama para Mac (IA local). A Astra funciona sem ele, so sem as respostas da IA.
 
+Aviso "o arquivo esta danificado" ou "nao pode ser aberto": e a quarentena do macOS em apps que vieram por download/AirDrop e nao tem assinatura paga da Apple. O app nao esta danificado. Solucoes:
+- Montar no proprio Mac (montar-mac.sh) e copiar o Astra.app direto para Aplicativos: nao ha quarentena e nao aparece aviso.
+- Vindo de outro Mac: rode liberar-astra.command (botao direito > Abrir) ou cole no Terminal: xattr -cr /Applications/Astra.app
+- Sem nenhum passo extra so com assinatura Developer ID + notarizacao da Apple (conta paga, decisao sua).
+
 Como funciona:
 - Janela nativa do Mac (WebKit do sistema), sem navegador. So abre http://localhost:8737 (este Mac).
 - Projetos e dados ficam em ~/Library/Application Support/Astra. Comeca sem projetos.

@@ -31,7 +31,10 @@ xattr -cr "$APP"; codesign --force --deep --sign - "$APP"; codesign --verify "$A
 
 echo "5/5 imagem de disco"
 cp "$MAC/LEIA-ME-MAC.txt" "$OUT/"
-mkdir -p "$OUT/dmg"; cp -R "$APP" "$OUT/dmg/"; cp "$MAC/LEIA-ME-MAC.txt" "$MAC/preparar-node-mac.sh" "$OUT/dmg/"; ln -s /Applications "$OUT/dmg/Aplicativos"
+mkdir -p "$OUT/dmg"; cp -R "$APP" "$OUT/dmg/"; cp "$MAC/LEIA-ME-MAC.txt" "$MAC/preparar-node-mac.sh" "$MAC/liberar-astra.command" "$OUT/dmg/"; ln -s /Applications "$OUT/dmg/Aplicativos"
 hdiutil create -volname "Astra 1.0.0" -srcfolder "$OUT/dmg" -ov -format UDZO "$OUT/Astra-1.0.0.dmg" >/dev/null; rm -rf "$OUT/dmg"
 shasum -a 256 "$OUT/Astra-1.0.0.dmg"
+xattr -cr "$APP" "$OUT/Astra-1.0.0.dmg" 2>/dev/null
 echo "Pronto: $OUT/Astra-1.0.0.dmg  (arraste a Astra para Aplicativos)"
+echo "SEM AVISO de arquivo danificado: neste Mac que montou, use direto: cp -R \"$APP\" /Applications  (nada foi baixado, entao nao ha quarentena)."
+echo "Em OUTRO Mac (AirDrop/download): rode liberar-astra.command (botao direito > Abrir) ou: xattr -cr /Applications/Astra.app"
