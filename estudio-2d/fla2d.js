@@ -51,6 +51,22 @@ const caminho=lista=>{/* junta segmentos em contornos fechados quando possível 
 let gid=0;
 /* máscara do Flash ignora transparência: tudo que tem alfa vira opaco */const OPACO='<filter id="astraOpaco" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 255 0"/></filter>';
 /** Transformação de cor do Animate (multiplicadores, deslocamentos, tinta, brilho) como filtro SVG. */
+/* ---------- filtros de exibição do Flash → filtros SVG (blur, brilho, sombra, ajuste de cor) e blendMode → mix-blend-mode ---------- */
+F.perdas=new Set();let nFiltro=0;
+const corF=(c,a)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');return{c:m?'#'+m[1]:'#000000',a:Math.max(0,Math.min(1,a==null?1:+a))}};
+F.filtros=(el,defs)=>{const fl=filho(el,'filters');if(!fl)return[];const r=[],reg='x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB"';
+ for(const f of filhos(fl)){const n=f.localName,g=(k,p)=>f.hasAttribute(k)?+f.getAttribute(k):p,id='astraF'+(++nFiltro);
+  if(n==='BlurFilter'){defs.push(`<filter id="${id}" ${reg}><feGaussianBlur stdDeviation="${g('blurX',4)/2} ${g('blurY',4)/2}"/></filter>`);r.push(id)}
+  else if(n==='GlowFilter'||n==='DropShadowFilter'){if(f.getAttribute('inner')==='true'){F.perdas.add(n+' interno não é suportado (ignorado)');continue}const {c,a}=corF(f.getAttribute('color'),f.hasAttribute('alpha')?g('alpha',1):1),st=Math.max(0,g('strength',100))/100,bx=g('blurX',5)/2,by=g('blurY',5)/2;let dx=0,dy=0;if(n==='DropShadowFilter'){const d=g('distance',5),an=g('angle',45)*Math.PI/180;dx=+(Math.cos(an)*d).toFixed(2);dy=+(Math.sin(an)*d).toFixed(2)}
+   const ko=f.getAttribute('knockout')==='true',oc=n==='DropShadowFilter'&&f.getAttribute('hideObject')==='true';
+   defs.push(`<filter id="${id}" ${reg}><feGaussianBlur in="SourceAlpha" stdDeviation="${bx} ${by}" result="b"/><feOffset in="b" dx="${dx}" dy="${dy}" result="o"/><feComponentTransfer in="o" result="s"><feFuncA type="linear" slope="${st}"/></feComponentTransfer><feFlood flood-color="${c}" flood-opacity="${a}" result="c"/><feComposite in="c" in2="s" operator="in" result="g"/>${ko||oc?(ko?'<feComposite in="g" in2="SourceAlpha" operator="out"/>':''):'<feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>'}</filter>`);r.push(id)}
+  else if(n==='AdjustColorFilter'){const br=g('brightness',0)/100,ct=1+g('contrast',0)/100,sa=1+g('saturation',0)/100,hu=g('hue',0);const ic=.5*(1-ct)+br;defs.push(`<filter id="${id}" ${reg}><feColorMatrix type="saturate" values="${Math.max(0,sa)}"/><feColorMatrix type="hueRotate" values="${hu}"/><feComponentTransfer><feFuncR type="linear" slope="${ct}" intercept="${ic}"/><feFuncG type="linear" slope="${ct}" intercept="${ic}"/><feFuncB type="linear" slope="${ct}" intercept="${ic}"/></feComponentTransfer></filter>`);r.push(id)}
+  else F.perdas.add(n+' não é suportado (ignorado)')}
+ return r};
+const BLEND={multiply:'multiply',screen:'screen',overlay:'overlay',darken:'darken',lighten:'lighten',difference:'difference',hardlight:'hard-light',add:'plus-lighter'};
+F.misturar=el=>{const b=el.getAttribute&&el.getAttribute('blendMode');if(!b||b==='normal'||b==='layer')return'';if(BLEND[b])return`mix-blend-mode:${BLEND[b]};`;F.perdas.add('blendMode "'+b+'" não é suportado (ignorado)');return''};
+/** envolve o conteúdo já montado com filtros e modo de mistura do elemento (símbolo/bitmap) */
+F.decorar=(el,dentro,defs)=>{let o=dentro;for(const id of F.filtros(el,defs))o=`<g filter="url(#${id})">${o}</g>`;const m=F.misturar(el);return m?`<g style="${m}">${o}</g>`:o};
 F.filtroCor=(ct,defs)=>{if(!ct)return'';const n=(k,p)=>ct.hasAttribute(k)?+ct.getAttribute(k):p;let rm=n('redMultiplier',1),gm=n('greenMultiplier',1),bm=n('blueMultiplier',1),am=n('alphaMultiplier',1),ro=n('redOffset',0),go=n('greenOffset',0),bo=n('blueOffset',0),ao=n('alphaOffset',0);
  const tm=n('tintMultiplier',0),tc=ct.getAttribute('tintColor');if(tm&&/^#[0-9a-f]{6}$/i.test(tc||'')){rm=gm=bm=1-tm;ro=tm*parseInt(tc.slice(1,3),16);go=tm*parseInt(tc.slice(3,5),16);bo=tm*parseInt(tc.slice(5,7),16)}
  const br=n('brightness',0);if(br>0){rm=gm=bm=1-br;ro=go=bo=br*255}else if(br<0){rm=gm=bm=1+br}
@@ -78,8 +94,8 @@ F.elemento=(X,el,f,inicio,defs,op,prof)=>{if(prof>24)return'';const n=el.localNa
  if(n==='DOMGroup')return`<g>${filhos(filho(el,'members')).map(m=>F.elemento(X,m,f,inicio,defs,op,prof+1)).join('')}</g>`;
  if(n==='DOMSymbolInstance'){const s=X.sim.get(el.getAttribute('libraryItemName'));if(!s)return'';const tl=filho(filho(s,'timeline'),'DOMTimeline');const q=op.trocar&&op.trocar.has(el)?op.trocar.get(el):F.quadroInterno(el,f,inicio,tl);
   const ct=filho(filho(el,'color'),'Color');if(el.getAttribute('isVisible')==='false')return'';const cf=op.mascara?'':F.filtroCor(ct,defs);
-  return`<g transform="matrix(${matriz(el).join(' ')})"${cf}>${F.linha(X,tl,q,defs,op,prof+1)}</g>`}
- if(n==='DOMBitmapInstance'){const b=X.bmp&&X.bmp.get(el.getAttribute('libraryItemName'));if(!b)return'';return`<g transform="matrix(${matriz(el).join(' ')})"><image href="${b.url}" x="0" y="0" width="${b.w}" height="${b.h}"/></g>`}
+  return F.decorar(el,`<g transform="matrix(${matriz(el).join(' ')})"${cf}>${F.linha(X,tl,q,defs,op,prof+1)}</g>`,defs)}
+ if(n==='DOMBitmapInstance'){const b=X.bmp&&X.bmp.get(el.getAttribute('libraryItemName'));if(!b)return'';return F.decorar(el,`<g transform="matrix(${matriz(el).join(' ')})"><image href="${b.url}" x="0" y="0" width="${b.w}" height="${b.h}"/></g>`,defs)}
  return''};
 /** SVG de uma linha do tempo no quadro f (camadas de baixo para cima, com máscaras). op.so: Set de camadas permitidas nesta linha. */
 F.linha=(X,tl,f,defs,op={},prof=0,so)=>{const cs=camadas(tl);let o='';const mascaras=new Map();
@@ -102,9 +118,13 @@ const decomp=m=>({a:Math.atan2(m[1],m[0])*180/Math.PI,sx:Math.hypot(m[0],m[1]),s
 const alfaDe=e=>{const c=filho(filho(e,'color'),'Color');return c&&c.hasAttribute('alphaMultiplier')?+c.getAttribute('alphaMultiplier'):1};
 const elInst=q=>filhos(filho(q,'elements')).find(x=>/^DOM(SymbolInstance|BitmapInstance|Group|Shape)$/.test(x.localName));
 /** instância de uma camada no quadro f, com interpolação de tween clássico (posição, rotação, escala, transparência, ponto de giro): {M,tp,al,tw} */
+/** CustomEase do Flash: curva Bézier cúbica por partes com pontos (âncora,controle,controle,âncora,…) em 0..1; devolve y para o tempo x=t */
+F.easeCustom=(pts,t)=>{if(!pts||pts.length<4||(pts.length-1)%3||pts.some(p=>!isFinite(p[0])||!isFinite(p[1])))return t;t=Math.max(0,Math.min(1,t));
+ for(let i=0;i+3<pts.length;i+=3){const [p0,p1,p2,p3]=[pts[i],pts[i+1],pts[i+2],pts[i+3]];if(t<=p3[0]||i+4>=pts.length){const B=(u,k)=>{const v=1-u;return v*v*v*p0[k]+3*v*v*u*p1[k]+3*v*u*u*p2[k]+u*u*u*p3[k]};let lo=0,hi=1;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(B(m,0)<t)lo=m;else hi=m}return B((lo+hi)/2,1)}}return t};
 const instEm=(c,f)=>{const q=c&&quadroEm(c,f),e=q&&elInst(q);if(!e)return null;let M=matriz(e),al=alfaDe(e),tw=false;const tp=pontoGiro(e);
  if(q.getAttribute('tweenType')==='motion'){const fr=filhos(filho(c,'frames'),'DOMFrame'),nx=fr[fr.indexOf(q)+1],e2=nx&&elInst(nx);if(e2){const ini=+q.getAttribute('index'),d=+(q.getAttribute('duration')||1);let t=Math.max(0,Math.min(1,(f-ini)/d));tw=true;
-   const ac=+(q.getAttribute('acceleration')||0)/100;if(ac>0)t=1-Math.pow(1-t,1+ac);else if(ac<0)t=Math.pow(t,1-ac);
+   const ce=filho(filho(q,'tweens'),'CustomEase');if(ce){const pts=filhos(ce,'Point').map(p=>[+p.getAttribute('x'),+p.getAttribute('y')]);t=F.easeCustom(pts,t)}else{
+   const ac=+(q.getAttribute('acceleration')||0)/100;if(ac>0)t=1-Math.pow(1-t,1+ac);else if(ac<0)t=Math.pow(t,1-ac)}
    const M2=matriz(e2),dir=q.getAttribute('motionTweenRotate'),n=+(q.getAttribute('motionTweenRotateTimes')||0),L=(x,y)=>x+(y-x)*t;
    if(dir==='clockwise'||dir==='counter-clockwise'){const A=decomp(M),B=decomp(M2);let da=B.a-A.a;while(da>180)da-=360;while(da<-180)da+=360;if(dir==='clockwise'){if(da<0)da+=360;da+=360*n}else{if(da>0)da-=360;da-=360*n}
     const an=(A.a+da*t)*Math.PI/180,sx=L(A.sx,B.sx),sy=L(A.sy,B.sy),k=Math.atan2(M[3],M[2])-Math.atan2(M[1],M[0]);/* cisalhamento mantido do quadro inicial */M=[Math.cos(an)*sx,Math.sin(an)*sx,Math.cos(an+k)*sy,Math.sin(an+k)*sy,L(A.tx,B.tx),L(A.ty,B.ty)]}
