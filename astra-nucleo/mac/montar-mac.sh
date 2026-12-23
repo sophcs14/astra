@@ -1,40 +1,50 @@
 #!/bin/bash
-# Monta Astra.app e Astra-1.0.0.dmg NO MAC (Apple Silicon ou Intel). Nao instala nada e nao usa senha de administrador.
-# Precisa das Ferramentas de Linha de Comando da Apple (swiftc, sips, iconutil, hdiutil, codesign): xcode-select --install
-set -e
+# Monta o Astra.app NESTE Mac (compilacao local). Nao instala nada, nao usa senha, nao mexe em /Applications nem apaga nada seu:
+# cada montagem vai para uma pasta nova em saida/. NAO remove quarentena e NAO mexe no Gatekeeper.
+# Assinatura: ad hoc (gratuita, ferramenta da Apple) ou, se voce tiver, um certificado de assinatura local seu:
+#   ASTRA_ASSINATURA="Nome do certificado" bash montar-mac.sh      (padrao: "-" = ad hoc)
+# Precisa das Ferramentas de Linha de Comando da Apple (swiftc, lipo, codesign, hdiutil): xcode-select --install
+set -euo pipefail
 cd "$(dirname "$0")"
-MAC="$(pwd)"; N="$(cd .. && pwd)"; EL="$(cd ../.. && pwd)"
-command -v swiftc >/dev/null || { echo "Falta o swiftc. Rode: xcode-select --install"; exit 1; }
-OUT="$MAC/saida"; APP="$OUT/Astra.app"; RES="$APP/Contents/Resources/EclipseLink"
-rm -rf "$OUT"; mkdir -p "$APP/Contents/MacOS" "$RES"
+MAC="$(pwd)"; N="$(cd .. && pwd)"; EL="$(cd ../.. && pwd)"; ID="${ASTRA_ASSINATURA:--}"; VER="1.0.0"
+for c in swiftc lipo codesign hdiutil shasum sips iconutil plutil; do command -v "$c" >/dev/null || { echo "Falta '$c'. Rode: xcode-select --install"; exit 1; }; done
+OUT="$MAC/saida/$(date +%Y%m%d-%H%M%S)"; APP="$OUT/Astra.app"; RES="$APP/Contents/Resources/EclipseLink"
+mkdir -p "$APP/Contents/MacOS" "$RES"; echo "Saida (nova, nada anterior e apagado): $OUT"
 
-echo "1/5 janela nativa"
-swiftc -O AstraJanela.swift -o "$APP/Contents/MacOS/AstraJanela" -framework Cocoa -framework WebKit
-cp Astra "$APP/Contents/MacOS/Astra"; chmod +x "$APP/Contents/MacOS/Astra" "$APP/Contents/MacOS/AstraJanela"
-cp Info.plist "$APP/Contents/Info.plist"
+echo "1/6 janela nativa (universal: Apple Silicon + Intel)"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; OK=""
+for a in arm64 x86_64; do swiftc -O -target "$a-apple-macos12.0" AstraJanela.swift -o "$T/j-$a" -framework Cocoa -framework WebKit 2>"$T/e-$a" && OK="$OK $T/j-$a" || echo "  aviso: nao compilou para $a ($(tail -1 "$T/e-$a"))"; done
+[ -n "$OK" ] || { echo "Falha ao compilar a janela."; exit 1; }
+# shellcheck disable=SC2086
+lipo -create $OK -output "$APP/Contents/MacOS/AstraJanela"; echo "  arquiteturas: $(lipo -archs "$APP/Contents/MacOS/AstraJanela")"
+cp Astra "$APP/Contents/MacOS/Astra"; chmod 755 "$APP/Contents/MacOS/Astra" "$APP/Contents/MacOS/AstraJanela"
+cp Info.plist "$APP/Contents/Info.plist"; plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
-echo "2/5 codigo da Astra (sem dados, backups, projetos nem programas do Windows)"
-rsync -a --exclude dados --exclude backup --exclude 'Astra*.exe' --exclude lancador --exclude mac --exclude projetos.json "$N/" "$RES/astra-nucleo/"
-rsync -a "$EL/estudio-2d/" "$RES/estudio-2d/"
-[ -d "$EL/modelos" ] && rsync -a "$EL/modelos/" "$RES/modelos/"; [ -d "$EL/jogos3d/modelo-godot" ] && mkdir -p "$RES/jogos3d" && rsync -a "$EL/jogos3d/modelo-godot" "$RES/jogos3d/"; [ -d "$EL/roblox/modelo-roblox" ] && mkdir -p "$RES/roblox" && rsync -a "$EL/roblox/modelo-roblox" "$RES/roblox/"
+echo "2/6 codigo da Astra (sem dados, backups, projetos, atalhos nem lixo do Finder)"
+X=(--exclude dados --exclude backup --exclude 'Astra*.exe' --exclude lancador --exclude mac --exclude projetos.json --exclude .DS_Store --exclude '._*' --exclude .git)
+rsync -a --no-links "${X[@]}" "$N/" "$RES/astra-nucleo/"; rsync -a --no-links "${X[@]}" "$EL/estudio-2d/" "$RES/estudio-2d/"
+for m in modelos jogos3d/modelo-godot roblox/modelo-roblox; do [ -d "$EL/$m" ] && mkdir -p "$RES/$(dirname "$m")" && rsync -a --no-links "${X[@]}" "$EL/$m" "$RES/$(dirname "$m")/" || true; done
+[ -z "$(find "$APP" -type l)" ] || { echo "Ha atalhos (symlinks) dentro do app; a assinatura nao aceita atalhos para fora."; exit 1; }
 
-echo "3/5 icone"
-mkdir -p "$OUT/astra.iconset"; sips -s format png "$N/astra.ico" --out "$OUT/base.png" >/dev/null
-for s in 16 32 128 256 512; do
-  sips -z $s $s "$OUT/base.png" --out "$OUT/astra.iconset/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s*2)) $((s*2)) "$OUT/base.png" --out "$OUT/astra.iconset/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$OUT/astra.iconset" -o "$APP/Contents/Resources/astra.icns"; rm -rf "$OUT/astra.iconset" "$OUT/base.png"
+echo "3/6 icone"
+mkdir -p "$T/i.iconset"; sips -s format png "$N/astra.ico" --out "$T/base.png" >/dev/null
+for s in 16 32 128 256 512; do sips -z $s $s "$T/base.png" --out "$T/i.iconset/icon_${s}x${s}.png" >/dev/null; sips -z $((s*2)) $((s*2)) "$T/base.png" --out "$T/i.iconset/icon_${s}x${s}@2x.png" >/dev/null; done
+iconutil -c icns "$T/i.iconset" -o "$APP/Contents/Resources/astra.icns"
 
-echo "4/5 assinatura local (ad hoc)"
-xattr -cr "$APP"; codesign --force --deep --sign - "$APP"; codesign --verify "$APP"
+echo "4/6 manifesto de integridade (SHA-256 de cada arquivo, ANTES de assinar)"
+( cd "$RES" && find . -type f ! -name MANIFESTO.sha256 | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done ) > "$APP/Contents/Resources/MANIFESTO.sha256"
+echo "  $(wc -l < "$APP/Contents/Resources/MANIFESTO.sha256" | tr -d ' ') arquivos"
 
-echo "5/5 imagem de disco"
-cp "$MAC/LEIA-ME-MAC.txt" "$OUT/"
-mkdir -p "$OUT/dmg"; cp -R "$APP" "$OUT/dmg/"; cp "$MAC/LEIA-ME-MAC.txt" "$MAC/preparar-node-mac.sh" "$MAC/liberar-astra.command" "$OUT/dmg/"; ln -s /Applications "$OUT/dmg/Aplicativos"
-hdiutil create -volname "Astra 1.0.0" -srcfolder "$OUT/dmg" -ov -format UDZO "$OUT/Astra-1.0.0.dmg" >/dev/null; rm -rf "$OUT/dmg"
-shasum -a 256 "$OUT/Astra-1.0.0.dmg"
-xattr -cr "$APP" "$OUT/Astra-1.0.0.dmg" 2>/dev/null
-echo "Pronto: $OUT/Astra-1.0.0.dmg  (arraste a Astra para Aplicativos)"
-echo "SEM AVISO de arquivo danificado: neste Mac que montou, use direto: cp -R \"$APP\" /Applications  (nada foi baixado, entao nao ha quarentena)."
-echo "Em OUTRO Mac (AirDrop/download): rode liberar-astra.command (botao direito > Abrir) ou: xattr -cr /Applications/Astra.app"
+echo "5/6 assinatura (de dentro para fora, sem --deep) e verificacao"
+codesign --force --sign "$ID" --timestamp=none -i local.astra.app.janela "$APP/Contents/MacOS/AstraJanela"
+codesign --force --sign "$ID" --timestamp=none -i local.astra.app "$APP"
+codesign --verify --strict --verbose=2 "$APP"
+if xattr -lr "$APP" 2>/dev/null | grep -q com.apple.quarantine; then echo "ERRO: o app recem-montado ja tem quarentena; algo copiou de um download. Nao vou continuar."; exit 1; fi
+
+echo "6/6 imagem de disco e SHA-256"
+cp LEIA-ME-MAC.txt instalar-mac.sh verificar-mac.sh diagnosticar-mac.sh preparar-node-mac.sh "$OUT/"
+mkdir -p "$T/dmg"; cp -R "$APP" "$T/dmg/"; cp LEIA-ME-MAC.txt instalar-mac.sh verificar-mac.sh diagnosticar-mac.sh preparar-node-mac.sh "$T/dmg/"
+hdiutil create -volname "Astra $VER" -srcfolder "$T/dmg" -ov -format UDZO "$OUT/Astra-$VER.dmg" >/dev/null
+( cd "$OUT" && shasum -a 256 "Astra-$VER.dmg" | tee "Astra-$VER.dmg.sha256" )
+echo; echo "Pronto em $OUT"
+echo "Proximo passo (voce decide): bash \"$OUT/instalar-mac.sh\"   |   conferir: bash \"$OUT/verificar-mac.sh\" \"$APP\""
