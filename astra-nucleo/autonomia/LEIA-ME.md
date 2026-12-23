@@ -48,3 +48,9 @@ node astra-auto.js aplicar --confirmo
 - Node portátil: `powershell -File ..\preparar-node.ps1` (pergunta antes de baixar; oficial, SHA256). Validar o Qwen real: `node validar-real.js`.
 - Modelo de 7B conserta erros pequenos e localizados; não espere refatoração grande.
 - Aplicar ao original continua sendo um passo seu (`--confirmo`). Isso é de propósito.
+
+## Atualizar a Astra e delegar à IA local
+
+- `node astra-auto.js atualizar --de <pasta nova>` (mostra) → `--confirmo` (aplica com backup) → `desfazer-aplicacao <lote>` (volta). Detalhes em `atualizar.js`; testes em `teste-atualizar.js`.
+- Delegar: aba Alterações/Início › "Planejar e executar" (ou `api criar`). A IA local planeja e edita a cópia; você só lê "Ver o que mudou" e aprova em "Revisar e aplicar". Nenhum token externo é usado.
+- Validar o Qwen real: `..\validar-autonomia.cmd` (Ally).

@@ -14,7 +14,8 @@ const AJUDA = `Astra autonomia (so em copias, so IA local, parada de emergencia 
   node astra-auto.js tarefa-rodar <id> [--ate planejar|tudo]                                          (segundo plano)
   node astra-auto.js tarefas | memoria
   node astra-auto.js copiar-astra [--repo <pasta do repositorio>]   |   melhorar [--repo ...]   |   diferencas
-  node astra-auto.js aplicar --confirmo        (so depois de revisar 'diferencas')
+  node astra-auto.js aplicar --confirmo [--aceito-seguranca]   (so depois de revisar 'diferencas')
+  node astra-auto.js atualizar --de <pasta com a versao nova do repositorio> [--confirmo]    (mostra o que muda; aplica so com --confirmo; backup e desfazer)
   node astra-auto.js desfazer-aplicacao <pasta do lote>
 Opcoes gerais: --dados <pasta> (padrao astra-nucleo/dados), --base http://127.0.0.1:11434`;
 
@@ -47,7 +48,8 @@ const saida = o => console.log(typeof o === 'string' ? o : JSON.stringify(o, nul
       case 'copiar-astra': saida(A.copiarAstra({ repo, dados })); break;
       case 'melhorar': { const r = await A.melhorarAstra({ repo, dados, modelo: o.modelo }, ctx); saida(r); process.exitCode = r.ciclo.ok ? 0 : (r.ciclo.codigo || 1); break; }
       case 'diferencas': saida(A.diferencas({ copia: path.join(dados, 'areas', 'astra-cli') })); break;
-      case 'aplicar': saida(A.aplicar({ copia: path.join(dados, 'areas', 'astra-cli'), dados, confirmo: o.confirmo === true })); break;
+      case 'aplicar': saida(A.aplicar({ copia: path.join(dados, 'areas', 'astra-cli'), dados, confirmo: o.confirmo === true, aceitoSeguranca: o['aceito-seguranca'] === true })); break;
+      case 'atualizar': saida(require('./atualizar').atualizar({ de: o.de, repo, dados, confirmo: o.confirmo === true })); break;
       case 'desfazer-aplicacao': saida(A.desfazerAplicacao({ dados, lote: path.resolve(o._[1] || '') })); break;
       case 'api': {
         const corpo = o.entrada ? JSON.parse(fs.readFileSync(o.entrada, 'utf8').replace(/^\uFEFF/, '')) : (o.json ? JSON.parse(o.json) : {});

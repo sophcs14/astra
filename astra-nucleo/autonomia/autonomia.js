@@ -333,7 +333,7 @@ function diferencas({ copia }) {
   return { origem: b.origem, mudancas: [...mudou, ...novos] };
 }
 /** Aplica a cópia ao original. Exige confirmo:true (o "clique" da pessoa), sintaxe ok na cópia e original igual ao que foi copiado. */
-function aplicar({ copia, dados = DADOS_PADRAO, confirmo = false }) {
+function aplicar({ copia, dados = DADOS_PADRAO, confirmo = false, aceitoSeguranca = false }) {
   if (confirmo !== true) throw new Recusa('Aplicar ao original exige confirmacao explicita (--confirmo) depois de revisar as diferencas.');
   checaParada(dados);
   const d = diferencas({ copia }), b = lerJson(path.join(copia, '.astra', 'base.json'), null);
@@ -343,6 +343,10 @@ function aplicar({ copia, dados = DADOS_PADRAO, confirmo = false }) {
   for (const m of alvos) {
     const dst = path.join(d.origem, m.rel); if (!EXT_ASTRA.test(m.rel) || SENSIVEL.test(m.rel) || FORA.test(m.rel.split('/').slice(1).join('/'))) throw new Recusa('tipo recusado: ' + m.rel);
     const real = fs.existsSync(dst) ? sha(fs.readFileSync(dst)) : null;
+    if (!aceitoSeguranca) {   // defesa em profundidade: mesmo revisada, mudanca em arquivo/linha de seguranca so passa com aceite explicito
+      if (PROTEGIDOS.test(m.rel.split('/').slice(1).join('/')) || PROTEGIDOS.test(m.rel)) throw new Recusa(`${m.rel} e arquivo protegido; nada foi aplicado (use --aceito-seguranca so se voce mesmo revisou).`, 6);
+      if (m.tipo === 'mudou' && real) { const ts = tocaSeguranca(fs.readFileSync(dst, 'utf8'), fs.readFileSync(path.join(copia, m.rel), 'utf8')); if (ts) throw new Recusa(`${m.rel} mexe em linha de seguranca (${ts}); nada foi aplicado (use --aceito-seguranca so se voce mesmo revisou).`, 6); }
+    }
     if (m.tipo === 'mudou' && real !== b.base[m.rel]) throw new Recusa(`o original mudou depois da copia (${m.rel}); nada foi aplicado. Refaca a copia.`, 5);
     if (m.tipo === 'novo' && real) throw new Recusa(`ja existe no original: ${m.rel}; nada foi aplicado.`, 5);
   }

@@ -87,7 +87,7 @@ function criar(dados, { projeto, raiz, original, perfil = 'js', tipo = 'bug', ob
   if (!TIPOS[tipo]) throw new Recusa('tipo invalido: ' + tipo, 1);
   objetivo = String(objetivo || '').trim(); if (objetivo.length < 8 || objetivo.length > 1200) throw new Recusa('descreva o que quer em 8 a 1200 letras', 1);
   if (!raiz || !fs.existsSync(raiz) || !A.ehCopia(raiz)) throw new Recusa('RECUSADO: so trabalho em copias (crie a copia de trabalho em Alteracoes).');
-  const t = { id: novoId(), projeto, raiz: fs.realpathSync(raiz), original: original || '', perfil, tipo, objetivo, modelo, modo, orcamento: { ...ORCAMENTO, ...orcamento }, estado: 'criada', plano: [], tokens: 0, criados: [], base: null, log: [], criadoEm: A.agora() };
+  const t = { id: novoId(), projeto, raiz: fs.realpathSync(raiz), original: original || '', perfil, tipo, objetivo, modelo, modo, orcamento: { ...ORCAMENTO, ...orcamento }, estado: 'criada', ordem: Date.now(), plano: [], tokens: 0, criados: [], base: null, log: [], criadoEm: A.agora() };
   salvar(dados, t); A.registrar(dados, `${t.id}: criada (${tipo}) em ${projeto}: ${objetivo.slice(0, 80)}`); return t;
 }
 const viva = t => t.estado === 'rodando' && Date.now() - (t.batida || 0) < VIVA_MS;
@@ -229,7 +229,7 @@ function recuperar(dados) {
 }
 function listar(dados, max = 20) {
   const d = dirTarefas(dados); if (!fs.existsSync(d)) return [];
-  return fs.readdirSync(d).map(id => A.lerJson(arqEstado(dados, id), null)).filter(Boolean).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).slice(0, max)
+  return fs.readdirSync(d).map(id => A.lerJson(arqEstado(dados, id), null)).filter(Boolean).sort((a, b) => ((b.ordem || 0) - (a.ordem || 0)) || b.criadoEm.localeCompare(a.criadoEm)).slice(0, max)
     .map(t => ({ id: t.id, projeto: t.projeto, tipo: t.tipo, objetivo: t.objetivo, estado: t.estado, motivo: t.motivo || '', tokens: t.tokens, passos: t.plano.map(p => ({ arquivo: p.arquivo, acao: p.acao, descricao: p.descricao, estado: p.estado, motivo: p.motivo || '' })), criadoEm: t.criadoEm, viva: viva(t) }));
 }
 function resumo(dados, id) {

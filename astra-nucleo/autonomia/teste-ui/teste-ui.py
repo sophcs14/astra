@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         assert pg.locator('#auto-alt button:has-text("Planejar")').first.is_disabled(); assert 'cópia de trabalho' in pg.inner_text('#auto-alt')
     t('Projeto sem cópia: botões desligados com explicação', projeto_sem_copia)
     def estreito():
-        pg.set_viewport_size({'width': 800, 'height': 1280}); ir('alteracoes'); pg.select_option('#proj', 'astra'); pg.wait_for_timeout(1200); ir('alteracoes')
+        pg.set_viewport_size({'width': 800, 'height': 1280}); pg.evaluate("AstraApp.ir('alteracoes')"); pg.wait_for_timeout(500); pg.select_option('#proj', 'astra'); pg.wait_for_timeout(1200); pg.evaluate("AstraApp.ir('alteracoes')"); pg.wait_for_timeout(500)
         w = pg.evaluate("document.querySelector('#auto-alt').scrollWidth <= document.querySelector('#v-alteracoes').clientWidth + 2"); assert w, 'estoura a largura (tela do Ally)'
         pg.screenshot(path='/tmp/ui-estreito.png')
     t('Tela pequena (Ally/toque): painel cabe na largura', estreito)

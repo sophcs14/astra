@@ -19,6 +19,25 @@ const CASOS = [
     teste: c => c.contem([1, 2, 3], 2) === true && c.contem([1, 2, 3], 9) === false && c.contem([], 1) === false },
 ];
 
+/* Casos no CÓDIGO REAL do Estúdio 2D: planta-se um bug conhecido numa cópia e o portão funcional real (testes2d/testes-magia do original) julga. */
+const REPO = path.resolve(__dirname, '..', '..'), ORIG = path.join(REPO, 'estudio-2d');
+const REAIS = [
+  { nome: 'real: bug de limite em nucleo2d.js', arquivo: 'nucleo2d.js', de: 'cl=(v,a,b)=>Math.min(b,Math.max(a,v))', para: 'cl=(v,a,b)=>Math.min(a,Math.max(b,v))', objetivo: 'o limitador de valores cl(v,a,b) esta devolvendo valores fora do intervalo entre a e b; corrija a funcao cl' },
+  { nome: 'real: bug de limite em magia2d.js', arquivo: 'magia2d.js', de: 'cl=(v,a,b)=>Math.min(b,Math.max(a,v))', para: 'cl=(v,a,b)=>Math.max(a,Math.max(b,v))', objetivo: 'cl(v,a,b) deveria limitar v ao intervalo entre a e b mas nunca limita o maximo; corrija a funcao cl' },
+];
+async function casoReal(c, tmp) {
+  const G = require('./funcional'), dados = path.join(tmp, 'real_' + c.nome.replace(/\W+/g, '_'), 'dados'), raiz = path.join(dados, 'areas', 'estudio2d'); fs.mkdirSync(raiz, { recursive: true });
+  for (const f of ['nucleo2d.js', 'magia2d.js', 'fla2d.js', 'fla-ext.js']) fs.copyFileSync(path.join(ORIG, f), path.join(raiz, f));
+  const alvo = path.join(raiz, c.arquivo), src = fs.readFileSync(alvo, 'utf8'); if (!src.includes(c.de)) return { caso: c.nome, ok: false, estado: 'pulado', motivo: 'o trecho a quebrar nao existe mais nesta versao do estudio', tokens: 0, passos: 0, segundos: 0 };
+  fs.writeFileSync(alvo, src.replace(c.de, c.para));
+  const antes = await G.portao({ raiz, original: ORIG, perfil: 'estudio' }); if (antes.codigo === 0) return { caso: c.nome, ok: false, estado: 'pulado', motivo: 'o bug plantado nao quebra nenhum teste; caso inutil', tokens: 0, passos: 0, segundos: 0 };
+  const t0 = Date.now(); let r;
+  try { const x = T.criar(dados, { projeto: 'estudio2d', raiz, original: ORIG, perfil: 'estudio', tipo: 'bug', objetivo: c.objetivo, modelo, modo: 'astra' }); r = await T.rodar(dados, x.id, { dados, base, portao: G.portao, ferramentas: path.join(REPO, 'astra-nucleo', 'dados', 'ferramentas') }, 'tudo'); }
+  catch (e) { r = { estado: 'erro', motivo: e.message, tokens: 0, plano: [] }; }
+  const depois = await G.portao({ raiz, original: ORIG, perfil: 'estudio' });
+  return { caso: c.nome, ok: r.estado === 'concluida' && depois.codigo === 0, estado: r.estado, motivo: r.motivo, tokens: r.tokens, passos: (r.plano || []).length, segundos: Math.round((Date.now() - t0) / 1000), falhasAntes: antes.falhas.length, falhasDepois: depois.falhas.length };
+}
+
 (async () => {
   if (!(await A.ollamaLigado(base).catch(() => false))) { console.error(`Ollama nao respondeu em ${base}. Ligue-o e tente de novo.`); process.exit(2); }
   if (A.javaAberto()) { console.error('Ha um Java aberto (Minecraft): feche-o antes, a IA local nao roda junto.'); process.exit(2); }
@@ -37,9 +56,10 @@ const CASOS = [
     saida.push({ caso: c.nome, ok, estado: r.estado, motivo: r.motivo, tokens: r.tokens, passos: (r.plano || []).length, segundos: seg, falhavaAntes: !antes });
     console.log(`${ok ? 'OK    ' : 'FALHOU'} ${c.nome} · ${r.estado} · ${r.tokens} tokens · ${seg}s${ok ? '' : ' · ' + String(r.motivo).slice(0, 160)}`);
   }
+  if (!process.argv.includes('--sem-estudio') && fs.existsSync(ORIG)) for (const c of REAIS) { const r = await casoReal(c, tmp); saida.push(r); console.log(`${r.ok ? 'OK    ' : (r.estado === 'pulado' ? 'PULOU ' : 'FALHOU')} ${r.caso} · ${r.estado} · ${r.tokens} tokens · ${r.segundos}s${r.ok ? '' : ' · ' + String(r.motivo).slice(0, 160)}`); }
   const acertos = saida.filter(s => s.ok).length, tok = saida.reduce((n, s) => n + (s.tokens || 0), 0);
-  console.log(`\n${acertos} de ${saida.length} casos resolvidos com ${modelo} · ${tok} tokens locais no total`);
-  try { const d = path.join(__dirname, '..', 'dados', 'autonomia'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'validacao-real.json'), JSON.stringify({ quando: A.agora(), modelo, acertos, total: saida.length, tokens: tok, casos: saida }, null, 2)); } catch { }
+  console.log(`\n${acertos} de ${saida.filter(x => x.estado !== 'pulado').length} casos resolvidos com ${modelo} · ${tok} tokens locais no total`);
+  try { const d = path.join(__dirname, '..', 'dados', 'autonomia'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'validacao-real.json'), JSON.stringify({ quando: A.agora(), modelo, acertos, total: saida.filter(x => x.estado !== 'pulado').length, tokens: tok, casos: saida }, null, 2)); } catch { }
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { }
-  process.exit(acertos === saida.length ? 0 : 1);
+  process.exit(acertos === saida.filter(x => x.estado !== 'pulado').length ? 0 : 1);
 })();
