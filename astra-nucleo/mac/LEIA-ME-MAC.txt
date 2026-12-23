@@ -11,6 +11,13 @@ Precisa (instalacao sua, com autorizacao):
 - Node.js 18 ou mais novo (servidor da Astra, sem PowerShell). Duas opcoes: (a) bash preparar-node-mac.sh (vem no .dmg e na pasta mac): baixa do nodejs.org, confere o SHA-256 e instala so para a Astra, sem senha; ou (b) instalar pelo site oficial nodejs.org. Sem Node (e sem PowerShell 7, que ainda serve de reserva) a Astra avisa e nao abre.
 - Opcional: Ollama para Mac (IA local). A Astra funciona sem ele, so sem as respostas da IA.
 
+Instalar sem avisos falsos (sem remover quarentena, sem desligar o Gatekeeper):
+- bash montar-mac.sh : compila neste Mac (arm64+x86_64), gera MANIFESTO SHA-256, assina localmente (ad hoc, gratis) e cria o .dmg + .sha256 em saida/<data>. Nunca apaga saidas antigas.
+- bash instalar-mac.sh [Astra.app] : confere o pacote, pede sua confirmacao, copia para Aplicativos (um Astra.app existente e RENOMEADO para Astra.app.anterior-<data>, nao apagado) e confere a copia.
+- bash verificar-mac.sh [Astra.app] [Astra-1.0.0.dmg] : assinatura, arquiteturas, SHA-256 dos arquivos e do .dmg (so le).
+- bash diagnosticar-mac.sh [Astra.app] : mostra a causa exata do aviso "danificado" (so le).
+Causas possiveis: (1) assinatura ausente ou quebrada apos copiar (a mais comum no Apple Silicon): o instalar-mac.sh reassina LOCALMENTE so se voce confirmar; (2) arquivo alterado no download: compare o SHA-256; (3) falta apenas a notarizacao da Apple (exige conta paga): o macOS oferece "Abrir Mesmo Assim" em Ajustes do Sistema > Privacidade e Seguranca; a decisao e sua. Montar no proprio Mac evita o download e portanto o aviso.
+
 Como funciona:
 - Janela nativa do Mac (WebKit do sistema), sem navegador. So abre http://localhost:8737 (este Mac).
 - Projetos e dados ficam em ~/Library/Application Support/Astra. Comeca sem projetos.

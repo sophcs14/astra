@@ -5,8 +5,10 @@
 set -euo pipefail
 DADOS="${ASTRA_DADOS:-$HOME/Downloads/astra-mac}"; FERR="$DADOS/ferramentas"
 API="https://api.github.com/repos/jindrapetrik/jpexs-decompiler/releases/latest"
-pergunta(){ local r; read -r -p "$1 [s/N] " r </dev/tty || r=n; [[ "$r" =~ ^([sS]|[sS][iI][mM]|[yY])$ ]]; }
-[ -t 0 ] || [ -r /dev/tty ] || { echo "Rode este script num Terminal (ele precisa da sua resposta)."; exit 2; }
+SIM=0;SO_FFMPEG=0;for a in "$@";do [ "$a" = "--sim" ]&&SIM=1;[ "$a" = "--so-ffmpeg" ]&&SO_FFMPEG=1;done
+pergunta(){ [ "$SIM" = 1 ]&&return 0; local r; read -r -p "$1 [s/N] " r </dev/tty || r=n; [[ "$r" =~ ^([sS]|[sS][iI][mM]|[yY])$ ]]; }
+[ "$SIM" = 1 ] || [ -t 0 ] || [ -r /dev/tty ] || { echo "Rode este script num Terminal (ele precisa da sua resposta)."; exit 2; }
+[ "$SO_FFMPEG" = 1 ]&&{ echo "No Mac/Linux o ffmpeg vem do gerenciador do sistema (ex.: brew install ffmpeg), com a autorização do dono do aparelho. Nada foi instalado."; exit 9; }
 echo "== FFDec para a Astra =="
 echo "Pasta exclusiva: $DADOS  (nada fora dela será modificado)"
 # 1) Java

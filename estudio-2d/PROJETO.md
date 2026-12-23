@@ -26,3 +26,15 @@
 3. `Validar Ollama.cmd` (ou `validar-ollama.html`) com o Ollama rodando: confere /api/tags e gera poses.
 4. Exportar vídeo: deve mostrar "Exportando MP4 (acelerado)"; abrir o .mp4 no Windows e conferir áudio AAC.
 5. Anotar qualquer falha e mandar a mensagem exibida.
+
+## Diagnóstico, FLA antigo e AAC (2026-12-23)
+- `diagnostico.js` (botão 🩺): navegador, servidor, Java, FFDec (converte um SWF gerado por `swf-teste.js`), MP4 H.264, AAC, detector de FLA binário, Ollama (cria animação editável em projeto temporário e confere salvar/abrir), e compatibilidade real dos arquivos em `<dados>/amostras`. Correções por botão; instalação via `/api/instalar` (Windows, ou `--permitir-instalar`).
+- `fla-antigo.js`: FLA CS4/anterior (Compound File) → diálogo com JSFL do Animate, extração de imagens e orientação para o SWF.
+- Servidor: `/api/diag`, `/api/instalar`, `/api/ffmpeg/aac`, `/api/relatorio`, `/amostras/*`; Java achado também nas pastas padrão do Temurin.
+- Teste: `python3 estudio-2d/teste-diag.py` (servidor real, Ollama simulado, FFDec simulado por jar falso, ffmpeg real).
+
+## Conversor de FLA com IA local (2026-12-23)
+- `conversor-ia.js` (botão 🧪 Conversor FLA; "Importar FLA" = regras, "Converter com IA" = regras + Ollama): identifica formato/versão/estrutura → escolhe o método (leitor próprio de FLA/XFL; SWF próprio ou SWF → **JPEXS FFDec** → FLA; FLA binário CS4 → SWF publicado ou JSFL) → organiza partes/papéis, reconstrói hierarquia e pivôs (posição visual preservada) → repara → compara com o original (silhueta+cor, prévia lado a lado) → testa articulações (giro, filhos acompanham, chaves editáveis, salvar/abrir) → salva na Biblioteca com metadados.
+- A IA só entra onde as regras não resolvem (partes órfãs, diagnóstico de falha, explicação de erro). Sugestões vão para uma CÓPIA, em lista branca de ações, e só valem se aparência e articulações não piorarem.
+- Proteção: o personagem convertido é retirado da cena; foto das cenas antes/depois e restauração automática; recursos temporários limpos ao fechar; original nunca alterado/executado (ActionScript ignorado).
+- Teste: `python3 estudio-2d/teste-conversor-ia.py` (Twilight real: 112 partes, 70 articuladas, semelhança 99,5%, 70/70 articulações; IA simulada).

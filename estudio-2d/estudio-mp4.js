@@ -113,6 +113,9 @@ async function exportarBlob({cenas,onProg,cancelado}={}){
  onProg({fase:'mp4',pct:1});
  const blob=empacotar({v:{itens,avcC},a:aud,larg:s.w,alt:s.h,fps});
  return{blob,info:{codec:s.codec,largura:s.w,altura:s.h,quadros:total,fps,audio:audioInfo,segundosVideo:total/fps,segundosReais:(performance.now()-t0)/1000}}}
+/** áudio Opus -> AAC pelo ffmpeg do servidor local (vídeo H.264 copiado sem recodificar). Devolve {blob,convertido} */
+async function converterAAC(blob){try{const st=await fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(!st||!st.ffmpeg)return{blob,convertido:false,motivo:'sem ffmpeg'};
+ const r=await fetch('/api/ffmpeg/aac',{method:'POST',body:blob});if(!r.ok){const j=await r.json().catch(()=>({}));return{blob,convertido:false,motivo:j.erro||'falhou'}}return{blob:new Blob([await r.arrayBuffer()],{type:'video/mp4'}),convertido:true}}catch(e){return{blob,convertido:false,motivo:e.message}}}
 /* ---------- botão ---------- */
 const velho=$('bExport').onclick;
 const baixar=(blob,nome)=>{const a=el('a',null,{href:URL.createObjectURL(blob),download:nome});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
@@ -124,7 +127,8 @@ $('bExport').onclick=async ev=>{
  let cancelar=false;const prog=el('p','Preparando…'),bc=botao('Cancelar',()=>{cancelar=true});
  caixa([el('h3','Exportando MP4 (acelerado)'),prog,el('p','Sem gravação em tempo real. Shift+clique no botão usa o modo em tempo real.',{className:'s'}),bc]);
  try{const r=await exportarBlob({cenas:lista,cancelado:()=>cancelar,onProg:p=>{prog.textContent=p.fase==='video'?`${Math.round(p.pct*100)}% (${p.quadro} de ${p.total} quadros)`:p.fase==='audio'?'Mixando áudio…':'Gravando MP4…'}});
-  baixar(r.blob,nomeArq()+'.mp4');const i=r.info;prog.textContent=`Pronto: ${i.segundosVideo.toFixed(1)} s de vídeo em ${i.segundosReais.toFixed(1)} s (${i.largura}×${i.altura}, H.264, ${i.audio}).`;bc.textContent='Fechar';bc.onclick=()=>$('dlg').close()}
+  let fb=r.blob,au=r.info.audio;if(au==='OPUS'){prog.textContent='Convertendo o áudio para AAC (ffmpeg)…';const q=await converterAAC(fb);if(q.convertido){fb=q.blob;au='AAC (convertido)'}else au='OPUS (AAC indisponível: '+q.motivo+'; instale o conversor em 🩺 Diagnóstico)'}
+  baixar(fb,nomeArq()+'.mp4');const i=r.info;prog.textContent=`Pronto: ${i.segundosVideo.toFixed(1)} s de vídeo em ${i.segundosReais.toFixed(1)} s (${i.largura}×${i.altura}, H.264, ${au}).`;bc.textContent='Fechar';bc.onclick=()=>$('dlg').close()}
  catch(e){try{$('dlg').close()}catch(x){}if(cancelar||e.message==='cancelado')return aviso('Exportação cancelada.');aviso('Modo acelerado falhou ('+e.message+'); usando gravação em tempo real.',5000);return velho.call($('bExport'),ev)}};
-window.__estudioMP4={suportado:sup,exportarBlob,empacotar};
+window.__estudioMP4={suportado:sup,exportarBlob,empacotar,converterAAC};
 })();

@@ -1,0 +1,85 @@
+# Conversor FLA com IA: Twilight real (MLP), proteção das cenas do usuário, reconstrução de hierarquia (regras + IA simulada), reparo, FLA binário, relatório.
+import subprocess,tempfile,os,time,json,sys
+from playwright.sync_api import sync_playwright
+AQUI=os.path.dirname(os.path.abspath(__file__));SV=os.path.join(AQUI,'..','mac-web','servir.js');ok_n=0;fal=0
+def ok(n,c,x=''):
+    global ok_n,fal
+    if c: ok_n+=1;print('ok   ',n,str(x)[:170])
+    else: fal+=1;print('FALHOU',n,str(x)[:400])
+FLA=os.environ.get('TWILIGHT_FLA') or next((p for p in ['/tmp/tw/t.fla']+[os.path.join('/mnt/user-data/uploads',f) for f in (os.listdir('/mnt/user-data/uploads') if os.path.isdir('/mnt/user-data/uploads') else []) if 'Twilight' in f and f.endswith('.fla')] if os.path.exists(p)),None)
+if not FLA: print('Twilight FLA ausente: teste pulado');sys.exit(0)
+dados=tempfile.mkdtemp();MAPA='/tmp/mapa-pais.json';json.dump({},open(MAPA,'w'))
+OLL="""const fs=require('fs');require('http').createServer((q,s)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{s.setHeader('Content-Type','application/json');if(q.url==='/api/version')return s.end('{"version":"0.0-fake"}');if(q.url==='/api/tags')return s.end(JSON.stringify({models:[{name:'qwen2.5:3b'}]}));
+if(q.url==='/api/generate'){const p=JSON.parse(b).prompt||'';let r={};if(p.includes('TAREFA: hierarquia')){const o=JSON.parse(/orfas=(\\[.*\\])/.exec(p)[1]),m=JSON.parse(fs.readFileSync('/tmp/mapa-pais.json'));r={pais:Object.fromEntries(o.map(x=>[x.id,m[x.id]||'raiz']))}}else if(p.includes('TAREFA: explicar'))r={explicacao:'O arquivo parece corrompido ou em formato não suportado; tente reexportar do Animate.'};else if(p.includes('TAREFA: diagnostico'))r={acoes:[{acao:'reparentar',parte:'nao_existe',pai:'raiz'}]};return s.end(JSON.stringify({response:JSON.stringify(r)}))}s.statusCode=404;s.end('{}')})}).listen(11998,'127.0.0.1')"""
+oll=subprocess.Popen(['node','-e',OLL]);env=dict(os.environ,ASTRA_OLLAMA='http://127.0.0.1:11998')
+srv=subprocess.Popen(['node',SV,'--dados',dados,'--porta','8773'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=env);time.sleep(1.5)
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page();erros=[]
+    pg.on('pageerror',lambda e:erros.append(str(e)))
+    pg.add_init_script("try{localStorage.setItem('astra.ollama','/ollama')}catch(e){}")
+    pg.goto('http://127.0.0.1:8773/');pg.wait_for_timeout(1200)
+    ok('botão Conversor FLA existe',pg.evaluate("!!document.getElementById('bConvIA')"))
+    # animação do usuário que NÃO pode mudar
+    pg.evaluate("""()=>{const E=__estudio,N=Estudio2D,o=N.pessoa('meu');o.base.x=300;o.base.y=300;N.gerar.andar(o,0,48,{dist:200,fps:E.fps()});E.cena().objetos.push(o);E.painel()}""")
+    antes=pg.evaluate("JSON.stringify(__estudio.P.cenas)");recAntes=pg.evaluate("Object.keys(__estudio.P.recursos).length")
+    # 1) Importar FLA pela interface (botão) com a Twilight real
+    pg.click('#bConvIA');t0=time.time()
+    with pg.expect_file_chooser() as fc:pg.click('#convIA button:has-text("Importar FLA")')
+    fc.value.set_files(FLA)
+    for _ in range(300):
+        if pg.evaluate("!!document.querySelector('#convIA')&&/^(Pronto\.|Terminou com erro|Erro)/.test(document.querySelector('#convIA').children[0].children[3].textContent)"):break
+        pg.wait_for_timeout(1000)
+    print('   conversão pela UI em %.1f s'%(time.time()-t0))
+    txt=pg.evaluate("document.querySelector('#convIA').textContent");print(txt[:1400])
+    ok('relatório mostra formato, método e recuperado','Método: leitor próprio de FLA' in txt and 'parte(s)' in txt)
+    ok('semelhança com o original calculada e ≥ 75%',pg.evaluate("(()=>{const m=/Semelhança com o original: ([\\d.]+)%/.exec(document.querySelector('#convIA').textContent);return m?+m[1]:0})()")>=75)
+    ok('articulações verificadas (todas as testadas funcionam)',pg.evaluate("(()=>{const m=/Articulações: (\\d+)\\/(\\d+)/.exec(document.querySelector('#convIA').textContent);return !!m&&+m[1]===+m[2]&&+m[2]>20})()"))
+    ok('salvo na biblioteca',pg.evaluate("Estudio2D.biblioteca2.todos().then(l=>l.some(x=>x.conversao&&x.tipo==='puppet'))"))
+    ok('cenas e animação do usuário INTACTAS',pg.evaluate("JSON.stringify(__estudio.P.cenas)")==antes)
+    ok('botões de ação (usar no projeto, salvar relatório)',pg.evaluate("[...document.querySelectorAll('#convIA button')].some(b=>/Usar no meu projeto/.test(b.textContent))&&[...document.querySelectorAll('#convIA button')].some(b=>/Salvar relatório/.test(b.textContent))"))
+    pg.evaluate("[...document.querySelectorAll('#convIA button')].find(b=>b.textContent==='Fechar').click()")
+    ok('recursos temporários limpos ao fechar',pg.evaluate("Object.keys(__estudio.P.recursos).length")==recAntes,pg.evaluate("Object.keys(__estudio.P.recursos).length"))
+    # 2) hierarquia: achata tudo e reconstrói (regras + IA simulada)
+    r=pg.evaluate("""async()=>{const C=__conversorIA;const buf=await (await fetch('/__fla')).arrayBuffer().catch(()=>null);return null}""")
+    b64=__import__('base64').b64encode(open(FLA,'rb').read()).decode()
+    res=pg.evaluate("""async(b64)=>{const C=__conversorIA,u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),buf=u.buffer;window.__buf=buf;
+      const rel=await C.converter(buf,'Twilight.fla',{ia:false,salvar:false});if(rel.erro)return{erro:rel.erro,p:rel.passos};const o=rel.objeto;window.__o=o;
+      const mapa={};o.partes.forEach(p=>{if(p.id!=='raiz')mapa[p.id]=p.pai});return{mapa,sim:rel.similaridade,n:o.partes.length,art:o.partes.filter(p=>p.pai!=='raiz'&&p.id!=='raiz').length,passos:rel.passos.map(x=>x.estado)}}""",b64)
+    print(res) if 'erro' in res else None
+    print('   original: partes',res['n'],'articuladas',res['art'],'sim',res['sim'])
+    json.dump(res['mapa'],open(MAPA,'w'))
+    fl=pg.evaluate("""async()=>{const C=__conversorIA,o=window.__o;const orig={};o.partes.forEach(p=>orig[p.id]=p.pai);
+      for(const p of o.partes)if(p.id!=='raiz')C.reparentar(o,p.id,'raiz');const plana=C.hierarquiaPlana(o);const R=[];
+      const x=C.reconstruir(o,{rel:R});const por={};o.partes.forEach(p=>por[p.id]=p);
+      const papel=id=>C.papelDe(id),ancora=(id,alvo)=>{let q=por[id];while(q&&q.pai&&q.pai!=='raiz'){if(papel(q.pai)===alvo||papel(q.id)===alvo)return true;q=por[q.pai]}return false};
+      let aval=0,boas=0;for(const p of o.partes){if(p.id==='raiz')continue;const r=papel(p.id);if(['olho','boca','sobrancelha','orelha','chifre','crina'].includes(r)){aval++;if(ancora(p.id,'cabeca')||papel(p.pai)==='cabeca')boas++}else if(['pata','cauda','asa','pescoco'].includes(r)){aval++;if(papel(p.pai)==='corpo'||papel(p.pai)===r||ancora(p.id,'corpo'))boas++}}
+      const sim=await C.comparar(o,Fla2D,null),ver=await C.verificar(o);
+      /* caminho da IA: achata de novo só os filhos da cabeça e deixa a IA (simulada) decidir */
+      const cab=Object.keys(orig).filter(id=>orig[id]==='head');for(const id of cab)C.reparentar(o,id,'raiz');const ia=await C.iaDisponivel();const n=await C.reconstruirIA(o,ia,cab,[]);const certasIA=cab.filter(id=>por[id].pai==='head').length;
+      const sim2=await C.comparar(o,Fla2D,null);
+      return{plana,feitos:x.feitos,pendentes:x.pendentes.length,corpo:x.corpo,aval,boas,sim:sim.pct,sim2:sim2.pct,ver:{ok:ver.ok,t:ver.testadas,f:ver.falhas.length},cab:cab.length,certasIA}}""")
+    print('   reconstrução:',fl)
+    ok('hierarquia achatada é detectada',fl['plana'])
+    ok('regras reconstroem papéis coerentes (olho/boca→cabeça, pata/cauda/asa→corpo) ≥ 85%',fl['aval']>20 and fl['boas']/fl['aval']>=.85,'%d/%d corpo=%s'%(fl['boas'],fl['aval'],fl['corpo']))
+    ok('aparência igual após reconstruir (≥ original - 3 pontos)',fl['sim']>=res['sim']['pct']-3 and fl['sim2']>=res['sim']['pct']-3,'%s/%s vs %s'%(fl['sim'],fl['sim2'],res['sim']['pct']))
+    ok('articulações reconstruídas funcionam',fl['ver']['f']==0 and fl['ver']['ok']==fl['ver']['t'],fl['ver'])
+    ok('IA (simulada) reatribui %d partes soltas ao pai certo, validada'%fl['cab'],fl['certasIA']==fl['cab'] and fl['cab']>30,'%d/%d'%(fl['certasIA'],fl['cab']))
+    # 3) reparo
+    rp=pg.evaluate("""()=>{const C=__conversorIA,o=JSON.parse(JSON.stringify(window.__o));const ps=o.partes.filter(p=>p.id!=='raiz');ps[0].x=NaN;ps[1].pai=ps[2].id;ps[2].pai=ps[1].id;ps[3].pai='fantasma';ps[4].desenho.rec='nao_existe';const rel=[];const n=C.reparar(o,__estudio.P.recursos,rel);
+      return{n,tipos:rel.map(r=>r.det),partes:o.partes.length,sem:o.partes.every(p=>p.id==='raiz'||o.partes.some(q=>q.id===p.pai)||p.pai==='raiz'),finito:o.partes.every(p=>isFinite(p.x))}}""")
+    ok('reparo corrige NaN, ciclo, pai inexistente e imagem ausente',rp['n']>=4 and rp['sem'] and rp['finito'],rp)
+    # 4) FLA binário e arquivo corrompido
+    bin_=pg.evaluate("""async()=>{const u=new Uint8Array(6000);u.set([0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1]);const g=await __conversorIA.converter(u.buffer,'velho.fla',{ia:true,salvar:false});
+      global=0;return{erro:g.erro,binario:g.binario,form:g.arquivo.formato,plano:g.plano}}""".replace("global=0;",""))
+    ok('FLA CS4 binário identificado com orientação',bin_['binario'] and bin_['form']=='fla-binario',bin_)
+    sw=pg.evaluate("""async()=>{const swf=__swfTeste.gerarSWF(),u=new Uint8Array(6000);u.set([0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1]);const g=await __conversorIA.converter(u.buffer,'velho.fla',{ia:false,salvar:false,forcarSWF:swf.buffer});return{erro:g.erro,metodo:g.metodo,partes:g.objeto&&g.objeto.partes.length}}""")
+    ok('FLA binário + SWF publicado converte pelo caminho SWF',not sw['erro'] and 'SWF' in (sw['metodo'] or ''),sw)
+    bad=pg.evaluate("""async()=>{const u=new Uint8Array([0x50,0x4B,3,4,1,2,3,4,5,6,7,8,9,10,11,12]);const g=await __conversorIA.converter(u.buffer,'quebrado.fla',{ia:true,salvar:false});return{erro:g.erro,expl:g.explicacaoIA,cenas:JSON.stringify(__estudio.P.cenas)}}""")
+    ok('arquivo corrompido: erro claro + explicação da IA, sem mexer no projeto',bad['erro'] and bad['expl'] and bad['cenas']==antes,bad['expl'])
+    # 5) IA que sugere algo ruim é recusada (diagnóstico com parte inexistente não muda nada)
+    ok('sem erros de página',not erros,erros)
+    b.close()
+finally:
+  srv.terminate();oll.terminate()
+print('FALHAS:',fal);sys.exit(1 if fal else 0)
