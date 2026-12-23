@@ -28,7 +28,7 @@ try:
     with pg.expect_file_chooser() as fc:pg.click('#convIA button:has-text("Importar FLA")')
     fc.value.set_files(FLA)
     for _ in range(300):
-        if pg.evaluate("!!document.querySelector('#convIA')&&/^(Pronto\.|Terminou com erro|Erro)/.test(document.querySelector('#convIA').children[0].children[3].textContent)"):break
+        if pg.evaluate(r"!!document.querySelector('#convIA')&&/^(Pronto\.|Terminou com erro|Erro)/.test(document.querySelector('#convIA').children[0].children[3].textContent)"):break
         pg.wait_for_timeout(1000)
     print('   conversão pela UI em %.1f s'%(time.time()-t0))
     txt=pg.evaluate("document.querySelector('#convIA').textContent");print(txt[:1400])
