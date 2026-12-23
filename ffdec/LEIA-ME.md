@@ -35,3 +35,9 @@ Desinstalar: apague `~/Downloads/astra-mac/ferramentas/ffdec_*`.
 4. **FLA antigo (CS4 ou anterior)**: ao importar, o app mostra as alternativas: script JSFL para o Adobe Animate regravar como FLA novo, imagens PNG/JPEG embutidas em .zip, ou importar o SWF publicado.
 5. **MP4**: H.264 sempre; áudio AAC nativo (Edge/Chrome do Windows) ou convertido pelo ffmpeg quando o navegador só gera Opus.
 6. 💾 Salvar relatório grava o diagnóstico em `%LOCALAPPDATA%\Astra\relatorios` para mandar a mensagem exata de qualquer falha.
+
+## Puppets de MLP para validar o conversor (amostras)
+Coloque os arquivos na pasta `amostras` dentro da pasta de dados do Astra e rode **🩺 Diagnóstico › Compatibilidade real**: cada arquivo é convertido, comparado ao original e as articulações são testadas.
+Fontes que o autor liberou para distribuição (baixe você mesmo e confira a licença na página; o Astra não baixa nada sozinho):
+- Puppets do *Double Rainboom* (Rainbow Dash, Twilight, Pinkie Pie, Rarity, Applejack, Fluttershy): páginas dos autores no DeviantArt (FlamingoRich / DILeak / jordo76), publicados como livres para promover MLP (Rainbow Dash: by‑nc‑sa). São **FLA binário CS4**: o conversor extrai a mídia, mas para linha do tempo/formas abra no Animate e salve como `.xfl`/CS6+, ou publique o `.swf` com o mesmo nome (o app detecta o `.swf` irmão).
+- *My Little Pony Flash resource kit* (drud14): puppets com ciclos de andar/correr; veja a licença na página.
