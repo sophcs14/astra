@@ -26,3 +26,9 @@
 3. `Validar Ollama.cmd` (ou `validar-ollama.html`) com o Ollama rodando: confere /api/tags e gera poses.
 4. Exportar vídeo: deve mostrar "Exportando MP4 (acelerado)"; abrir o .mp4 no Windows e conferir áudio AAC.
 5. Anotar qualquer falha e mandar a mensagem exibida.
+
+## Diagnóstico, FLA antigo e AAC (2026-12-23)
+- `diagnostico.js` (botão 🩺): navegador, servidor, Java, FFDec (converte um SWF gerado por `swf-teste.js`), MP4 H.264, AAC, detector de FLA binário, Ollama (cria animação editável em projeto temporário e confere salvar/abrir), e compatibilidade real dos arquivos em `<dados>/amostras`. Correções por botão; instalação via `/api/instalar` (Windows, ou `--permitir-instalar`).
+- `fla-antigo.js`: FLA CS4/anterior (Compound File) → diálogo com JSFL do Animate, extração de imagens e orientação para o SWF.
+- Servidor: `/api/diag`, `/api/instalar`, `/api/ffmpeg/aac`, `/api/relatorio`, `/amostras/*`; Java achado também nas pastas padrão do Temurin.
+- Teste: `python3 estudio-2d/teste-diag.py` (servidor real, Ollama simulado, FFDec simulado por jar falso, ffmpeg real).

@@ -2,11 +2,19 @@
 #   1) Java (Eclipse Temurin JRE 21, via winget oficial)   2) Node.js LTS (via winget oficial; roda o servidor do Estúdio)   3) JPEXS FFDec (GitHub oficial, SHA-256 conferido)
 # Tudo no seu usuário: nada de administrador, NENHUMA mudança em antivírus, Firewall ou Windows Defender. O servidor escuta só em 127.0.0.1 (não abre o Firewall).
 # Uso:  powershell -ExecutionPolicy Bypass -File ffdec\instalar-ffdec.ps1        (acrescente -Sim para responder "sim" a tudo; você já autorizou no chat)
-param([switch]$Sim)
+param([switch]$Sim,[switch]$SoFfmpeg)
 $ErrorActionPreference='Stop'
 $Dados=Join-Path $env:LOCALAPPDATA 'Astra'; $Ferr=Join-Path $Dados 'ferramentas'
 function Pergunta($t){ if($Sim){ Write-Host "$t -> sim (-Sim)"; return $true }; $r=Read-Host "$t [s/N]"; return ($r -match '^(s|sim|y|yes)$') }
 function Tem($c){ return [bool](Get-Command $c -ErrorAction SilentlyContinue) }
+
+# 0) Só o conversor de áudio (ffmpeg), pedido pelo Diagnóstico do app: serve para o MP4 sair com AAC quando o navegador não codifica AAC.
+if($SoFfmpeg){
+  if(Tem 'ffmpeg'){ Write-Host "ffmpeg já instalado."; exit 0 }
+  if(-not (Tem 'winget')){ Write-Host "winget não existe. Baixe o ffmpeg em https://www.gyan.dev/ffmpeg/builds/ e coloque em $Ferr\ffmpeg\<versao>\bin\ffmpeg.exe"; exit 8 }
+  if(Pergunta "Instalar o ffmpeg (Gyan.FFmpeg, via winget oficial)? Só converte o áudio dos seus vídeos para AAC."){ winget install --id Gyan.FFmpeg -e --source winget --accept-package-agreements --accept-source-agreements; exit $LASTEXITCODE }
+  Write-Host "Cancelado."; exit 0
+}
 Write-Host "== Estúdio 2D: instalação das dependências =="; Write-Host "Pasta de dados: $Dados"
 # 1) Java
 if(Tem 'java'){ Write-Host ("Java encontrado: "+((& java -version 2>&1)[0])) }

@@ -27,3 +27,11 @@ O MacBook do seu pai **não** é tocado: qualquer instalação lá exige a autor
 ## Segurança
 FFDec só lê o SWF e escreve arquivos. Os scripts ActionScript do arquivo não são executados (nem pela Astra, nem pelo servidor: sem shell, argumentos fixos, pasta temporária que é apagada no fim).
 Desinstalar: apague `~/Downloads/astra-mac/ferramentas/ffdec_*`.
+
+## Tudo pelo app (Ally) — sem comandos
+1. Dê duplo clique em `Abrir Estudio Pro.cmd`. Se faltar o Node, ele chama o instalador sozinho; na 1ª vez abre direto o **🩺 Diagnóstico**.
+2. No Diagnóstico, cada item ❌/⚠️ tem um botão: **Instalar Java + FFDec**, **Instalar conversor AAC (ffmpeg)**, **Criar essa animação no meu projeto** (teste do Ollama). Há um aviso de confirmação antes de instalar; antivírus, Firewall, projetos e backups não são tocados.
+3. **Compatibilidade real**: coloque seus .swf/.fla/.zip em `%LOCALAPPDATA%\Astra\amostras` e rode o Diagnóstico: cada arquivo é lido (SWF antigo pelo FFDec se preciso) e o resultado aparece por arquivo. O seu projeto aberto não é alterado.
+4. **FLA antigo (CS4 ou anterior)**: ao importar, o app mostra as alternativas: script JSFL para o Adobe Animate regravar como FLA novo, imagens PNG/JPEG embutidas em .zip, ou importar o SWF publicado.
+5. **MP4**: H.264 sempre; áudio AAC nativo (Edge/Chrome do Windows) ou convertido pelo ffmpeg quando o navegador só gera Opus.
+6. 💾 Salvar relatório grava o diagnóstico em `%LOCALAPPDATA%\Astra\relatorios` para mandar a mensagem exata de qualquer falha.
