@@ -103,6 +103,13 @@ try:
     rp=pg.evaluate("""()=>{const C=__conversorIA,o=JSON.parse(JSON.stringify(window.__o));const ps=o.partes.filter(p=>p.id!=='raiz');ps[0].x=NaN;ps[1].pai=ps[2].id;ps[2].pai=ps[1].id;ps[3].pai='fantasma';ps[4].desenho.rec='nao_existe';const rel=[];const n=C.reparar(o,__estudio.P.recursos,rel);
       return{n,tipos:rel.map(r=>r.det),partes:o.partes.length,sem:o.partes.every(p=>p.id==='raiz'||o.partes.some(q=>q.id===p.pai)||p.pai==='raiz'),finito:o.partes.every(p=>isFinite(p.x))}}""")
     ok('reparo corrige NaN, ciclo, pai inexistente e imagem ausente',rp['n']>=4 and rp['sem'] and rp['finito'],rp)
+    # leitor Compound File (CFB) com arquivo CFB SINTÉTICO (stream em mini-stream + stream grande): comportamento do leitor, não prova de compatibilidade com CS4 real
+    sys.path.insert(0,AQUI);import gerar_cfb_teste as GC
+    GC.cfb('/tmp/teste-cfb.fla');cb=__import__('base64').b64encode(open('/tmp/teste-cfb.fla','rb').read()).decode()
+    cf=pg.evaluate("""b64=>{const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),A=__flaAntigo.analisarBinario(u.buffer);return{cfb:A.cfb,st:A.streams,im:A.imagens.length,so:A.sons.map(x=>x.ext+':'+x.d.length),bin:__flaAntigo.ehBinario(u.buffer)}}""",cb)
+    print('   CFB sintético:',cf)
+    ok('CFB: lê diretório, mini-stream e stream grande',cf['cfb'] and sorted(s['nome'] for s in cf['st'])==['Grande','Pequeno'],cf['st'])
+    ok('CFB: extrai a imagem PNG do stream grande e o WAV do mini-stream',cf['im']==1 and any(x.startswith('wav:') for x in cf['so']),cf)
     # 4) FLA binário e arquivo corrompido
     bin_=pg.evaluate("""async()=>{const u=new Uint8Array(6000);u.set([0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1]);const g=await __conversorIA.converter(u.buffer,'velho.fla',{ia:true,salvar:false});
       global=0;return{erro:g.erro,binario:g.binario,form:g.arquivo.formato,plano:g.plano}}""".replace("global=0;",""))
