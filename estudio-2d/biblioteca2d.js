@@ -17,7 +17,7 @@ const B={todos:()=>tx('readonly',s=>s.getAll()),pegar:id=>tx('readonly',s=>s.get
 N.biblioteca2=B;
 
 /* ---------- empacotar puppets e partes com as imagens que usam ---------- */
-const recsDe=partes=>{const P=E().P,r={};for(const p of partes){const k=p.desenho?.rec;if(k&&P.recursos[k])r[k]=P.recursos[k]}return r};
+const recsDe=partes=>{const P=E().P,r={};for(const p of partes)for(const k of [p.desenho?.rec,p.desenho?.vetor])if(k&&P.recursos[k])r[k]=P.recursos[k];return r};
 const subarvore=(o,id)=>{const ids=new Set([id]);let m=true;while(m){m=false;for(const p of o.partes)if(p.pai&&ids.has(p.pai)&&!ids.has(p.id)){ids.add(p.id);m=true}}return o.partes.filter(p=>ids.has(p.id))};
 const miniDe=async(src,w=160,h=120)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');try{const im=new Image();im.src=src;await im.decode();const k=Math.min(w/im.width,h/im.height);g.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k)}catch(e){}return c.toDataURL('image/png')};
 /* miniatura de um puppet: desenha só ele num palco de rascunho */
@@ -30,7 +30,7 @@ N.guardarPuppet=async(o,{pasta,angulo='',nome}={})=>{const x=JSON.parse(JSON.str
 N.guardarParte=async(o,pid,{cat,pasta,angulo='',nome}={})=>{const ps=JSON.parse(JSON.stringify(subarvore(o,pid)));const it={id:uid(),tipo:'parte',cat:cat||'acessorio',nome:nome||pid,pasta:pasta||o.nome,angulo,mini:await miniParte(o,ps),dados:{raiz:pid,partes:ps,recursos:recsDe(ps)},criado:Date.now()};await B.por(it);return it};
 N.guardarImagem=async(url,{cat='objeto',pasta='Geral',nome='imagem',credito}={})=>{const it={id:uid(),tipo:'imagem',cat,nome,pasta,angulo:'',mini:await miniDe(url),dados:{url,credito},criado:Date.now()};await B.por(it);return it};
 const juntarRecursos=r=>{const P=E().P,mapa={};for(const[k,v]of Object.entries(r||{})){let n=k;if(P.recursos[n]&&P.recursos[n]!==v)n=k+'_'+uid();P.recursos[n]=v;mapa[k]=n}return mapa};
-const trocarRecs=(partes,mapa)=>{for(const p of partes)if(p.desenho?.rec&&mapa[p.desenho.rec])p.desenho.rec=mapa[p.desenho.rec]};
+const trocarRecs=(partes,mapa)=>{for(const p of partes)for(const k of ['rec','vetor'])if(p.desenho?.[k]&&mapa[p.desenho[k]])p.desenho[k]=mapa[p.desenho[k]]};
 
 /* ---------- usar um item na cena ---------- */
 N.usarItem=async(id,{x,y}={})=>{const es=E(),it=await B.pegar(id);if(!it)throw Error('item não encontrado');const cn=es.cena(),P=es.P;

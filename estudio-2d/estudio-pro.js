@@ -84,8 +84,15 @@ N.pele=(p,m,e,ix,iy)=>{const P=m&&m.pesos,o=e&&e.__o;if(!P||!o||P.ossos[0]!==p.i
  const Mn=e.__Mn||(Object.defineProperty(e,'__Mn',{value:N.locais(o,e),configurable:true}),e.__Mn),Mb=e.__Mb||(Object.defineProperty(e,'__Mb',{value:N.locais(o,REPOUSO),configurable:true}),e.__Mb);
  if(!Mn[p.id]||!Mb[p.id])return null;const inP=inv(mat(Mn[p.id])),Bp=mat(Mb[p.id]),T=P.ossos.map(id=>Mn[id]&&Mb[id]?mul(inP,mul(mat(Mn[id]),mul(inv(mat(Mb[id])),Bp))):null);
  return(v,k)=>{const w=P.w[k];if(!w)return v;const x=ix+v[0],y=iy+v[1];let X=0,Y=0,S=0;for(let n=0;n<w.length;n++){const t=T[n];if(!t||!w[n])continue;X+=w[n]*(t[0]*x+t[2]*y+t[4]);Y+=w[n]*(t[1]*x+t[3]*y+t[5]);S+=w[n]}return S?[X/S-ix,Y/S-iy]:v}};
+/* vetor original preservado por peça (desenho.vetor = recurso SVG). N.vetor=true desenha o SVG (nítido em qualquer zoom); false usa o PNG (rápido). */
+N.vetor=false;
+N.recDe=d=>{if(N.vetor&&d&&d.vetor){try{if(window.__estudio.P.recursos[d.vetor])return d.vetor}catch(e){}}return d.rec};
+/** SVG só passa se for 100% desenho: sem script, sem eventos, sem recursos externos (só #ids internos e imagens data: png/jpeg/gif/webp) */
+N.svgSeguro=t=>{if(typeof t!=='string'||t.length>3e6||!/^\s*<svg[\s>]/i.test(t))return false;if(/<\s*(script|foreignObject|iframe|embed|object|audio|video|link|meta|animate|set)\b|<!(ENTITY|DOCTYPE)|@import|javascript:|\bon[a-z]+\s*=/i.test(t))return false;
+ for(const m of t.matchAll(/(?:xlink:)?href\s*=\s*("([^"]*)"|'([^']*)')/gi)){const v=m[2]??m[3];if(!(v[0]==='#'||/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)))return false}
+ for(const m of t.matchAll(/url\(\s*(['"]?)([^)'"]*)\1\s*\)/gi))if(m[2][0]!=='#')return false;return true};
 const dp0=N.desenharParte;
-N.desenharParte=(c,p,d,e)=>{if(dp0&&dp0(c,p,d,e))return true;if(d&&d.tipo==='imagem'&&d.malha&&N.imagemDe){const img=N.imagemDe(d.rec);if(!img)return false;const fl=e.pm&&e.pm[p.id]||0,on=e.pw&&e.pw[p.id]||0;
+N.desenharParte=(c,p,d,e)=>{if(dp0&&dp0(c,p,d,e))return true;if(d&&d.tipo==='imagem'&&d.malha&&N.imagemDe){const img=N.imagemDe(N.recDe(d));if(!img)return false;const fl=e.pm&&e.pm[p.id]||0,on=e.pw&&e.pw[p.id]||0;
   const ix=d.ix??0,iy=d.iy??-(d.w/2);return N.desenharMalha(c,img,d.malha,ix,iy,d.iw??p.comp,d.ih??d.w,fl,on,e.t||0,N.pele(p,d.malha,e,ix,iy))}return false};
 
 /* ---------- 4) caminhos vetoriais: nós Bézier {x,y,ax,ay,bx,by} (alças relativas), preenchimento, borda, pincéis ---------- */

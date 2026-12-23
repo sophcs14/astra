@@ -118,5 +118,5 @@ N.executar=(c,cena,{fps=24,volumes}={})=>{const o=cena.objetos.find(x=>x.id===c.
 /* ---------- arquivo ---------- */
 N.salvar=p=>JSON.stringify(p);
 N.abrir=t=>{const p=JSON.parse(t);if(p.formato!=='estudio2d'||!Array.isArray(p.cenas))throw Error('não é um projeto do Estúdio 2D');p.recursos=p.recursos||{};p.poses=p.poses||[];
- for(const c of p.cenas)for(const o of c.objetos){o.base={...N.PROPS,...o.base};o.trilhas=o.trilhas||{};o.partes=o.partes||[]}for(const k in p.recursos)if(!/^data:(image\/(png|jpeg|gif|webp)|audio\/[\w.+-]+);base64,/.test(p.recursos[k]))delete p.recursos[k];return p};
+ for(const c of p.cenas)for(const o of c.objetos){o.base={...N.PROPS,...o.base};o.trilhas=o.trilhas||{};o.partes=o.partes||[]}for(const k in p.recursos){const u=p.recursos[k],svg=typeof u==='string'&&u.startsWith('data:image/svg+xml;base64,');let ok=!svg&&/^data:(image\/(png|jpeg|gif|webp)|audio\/[\w.+-]+);base64,/.test(u);if(svg)try{ok=!!(N.svgSeguro&&N.svgSeguro(decodeURIComponent(escape(atob(u.slice(26))))))}catch(e){}if(!ok)delete p.recursos[k]}return p};
 g.Estudio2D=N})(typeof window!=='undefined'?window:globalThis);

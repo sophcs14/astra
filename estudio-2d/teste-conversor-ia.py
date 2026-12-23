@@ -49,6 +49,24 @@ try:
     print(res) if 'erro' in res else None
     print('   original: partes',res['n'],'articuladas',res['art'],'sim',res['sim'])
     json.dump(res['mapa'],open(MAPA,'w'))
+    # vetores originais mantidos (SVG por peça) + segurança + desenho vetorial + ida e volta
+    ve=pg.evaluate("""async()=>{const E=__estudio,N=Estudio2D,o=window.__o,R=E.P.recursos;const ps=o.partes.filter(p=>p.desenho&&p.desenho.tipo==='imagem');
+      const vazios=ps.filter(p=>p.desenho.iw<=1&&p.desenho.ih<=1).length;const comV=ps.filter(p=>p.desenho.vetor&&R[p.desenho.vetor]);const tam=comV.reduce((a,p)=>a+R[p.desenho.vetor].length,0);
+      const ruins=comV.filter(p=>!N.svgSeguro(decodeURIComponent(escape(atob(R[p.desenho.vetor].slice(26)))))).length;
+      const maus=['<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>','<svg xmlns="http://www.w3.org/2000/svg" onload="x()"></svg>','<svg xmlns="http://www.w3.org/2000/svg"><image href="http://x/y.png"/></svg>','<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>','<svg xmlns="http://www.w3.org/2000/svg"><style>@import url(http://x)</style></svg>','<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(http://x#a)"/></svg>'].map(N.svgSeguro);
+      // desenha raster e vetor numa cena e compara
+      const cn=N.cena('v');cn.fundo='#00000000';const x=JSON.parse(JSON.stringify(o));x.base={...x.base,x:E.P.largura/2,y:E.P.altura/2};cn.objetos=[x];
+      const pinta=async v=>{N.vetor=v;const c=document.createElement('canvas');c.width=E.P.largura;c.height=E.P.altura;for(let k=0;k<3;k++){E.desenharCena(c.getContext('2d'),cn,0);await new Promise(r=>setTimeout(r,400))}return c.getContext('2d').getImageData(0,0,c.width,c.height).data};
+      const A=await pinta(false),B=await pinta(true);N.vetor=false;let u=0,i=0;for(let k=3;k<A.length;k+=4){const a=A[k]>40,b=B[k]>40;if(a||b)u++;if(a&&b)i++}
+      // ida e volta: salvar/abrir projeto mantém o vetor; um recurso SVG malicioso é descartado
+      const p=N.projeto();p.cenas[0].objetos.push(x);p.recursos={...R};p.recursos.mau='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>');const q=N.abrir(N.salvar(p));
+      const manteve=comV.slice(0,5).every(pp=>q.recursos[pp.desenho.vetor]);
+      return{vazios,img:ps.length,comV:comV.length,kb:Math.round(tam/1024),ruins,maus,iou:u?i/u:0,manteve,mauFora:!('mau' in q.recursos)}}""")
+    print('   vetores:',ve)
+    ok('toda peça de imagem guarda o SVG original',ve['img']>40 and ve['comV']+ve['vazios']==ve['img'],'%d/%d (+%d quadros vazios 1x1) %d KB'%(ve['comV'],ve['img'],ve['vazios'],ve['kb']))
+    ok('SVGs gerados passam no filtro; scripts/eventos/links externos são recusados',ve['ruins']==0 and not any(ve['maus']),ve['maus'])
+    ok('desenho em vetor ≈ raster (IoU ≥ 90%)',ve['iou']>=.9,round(ve['iou'],3))
+    ok('salvar/abrir mantém vetores e descarta SVG malicioso',ve['manteve'] and ve['mauFora'])
     fl=pg.evaluate("""async()=>{const C=__conversorIA,o=window.__o;const orig={};o.partes.forEach(p=>orig[p.id]=p.pai);
       for(const p of o.partes)if(p.id!=='raiz')C.reparentar(o,p.id,'raiz');const plana=C.hierarquiaPlana(o);const R=[];
       const x=C.reconstruir(o,{rel:R});const por={};o.partes.forEach(p=>por[p.id]=p);
