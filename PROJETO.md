@@ -125,3 +125,5 @@ Não é pendência: `mac-web/servir.js` serve só o Estúdio 2D (Mac/iPad) e nã
 ## Git
 
 Repositório `sophcs14/astra` (branch `main`), raiz em `EclipseLink-src`. Ficam fora: `ferramentas`, `backup`, `astra-nucleo/dados`, `puppets-baixados`, executáveis e `*.antes-*`. Não enviar `projetos.json` nem pastas de `projetos` do usuário sem perguntar.
+
+**Astra.app para Mac (23/12/2026):** `astra-nucleo/mac/` agora liga o servidor Node (`node/servidor.mjs`) em vez do PowerShell (PowerShell 7 só como reserva); `preparar-node-mac.sh` instala o Node 22 só para a Astra (SHA-256 oficial, sem senha); menu Janela › Rede e aparelhos. Lançador testado no Linux com janela simulada; `swiftc`, `.dmg` e assinatura **não foram testados** (só no Mac: `bash astra-nucleo/mac/montar-mac.sh`).

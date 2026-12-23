@@ -8,7 +8,7 @@ Como montar (uma vez, no Mac):
 4. Abra o .dmg e arraste a Astra para Aplicativos. Na primeira vez: botao direito > Abrir (o app e assinado so localmente).
 
 Precisa (instalacao sua, com autorizacao):
-- PowerShell 7 para macOS, da Microsoft (gratuito, site oficial learn.microsoft.com/powershell). Sem ele a Astra avisa e nao abre.
+- Node.js 18 ou mais novo (servidor da Astra, sem PowerShell). Duas opcoes: (a) bash preparar-node-mac.sh (vem no .dmg e na pasta mac): baixa do nodejs.org, confere o SHA-256 e instala so para a Astra, sem senha; ou (b) instalar pelo site oficial nodejs.org. Sem Node (e sem PowerShell 7, que ainda serve de reserva) a Astra avisa e nao abre.
 - Opcional: Ollama para Mac (IA local). A Astra funciona sem ele, so sem as respostas da IA.
 
 Como funciona:
@@ -16,6 +16,8 @@ Como funciona:
 - Projetos e dados ficam em ~/Library/Application Support/Astra. Comeca sem projetos.
 - Fechar a janela desliga o servidor. Se o servidor cair com a janela aberta, ele volta sozinho.
 - Salvar e Exportar video perguntam onde guardar (comeca em Downloads).
+
+iPhone e iPad: menu Janela > Rede e aparelhos (Cmd+Shift+R). Tudo comeca DESLIGADO; veja astra-nucleo/node/LEIA-ME.md.
 
 O que funciona no Mac nesta versao: Inicio, Conversar, Arquivos, Alteracoes, Animation Studio 2D, Central (com Astral e
 funcoes remotas bloqueados), Configuracoes. Minecraft Studio compila se o projeto tiver gradlew e Java configurados.

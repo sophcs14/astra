@@ -77,9 +77,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         jm.addItem(withTitle: "Minimizar", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         jm.addItem(withTitle: "Fechar", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         jm.addItem(withTitle: "Recarregar", action: #selector(App.recarregar), keyEquivalent: "r")
+        jm.addItem(withTitle: "Rede e aparelhos (iPhone, iPad)…", action: #selector(App.rede), keyEquivalent: "R")
+        jm.addItem(withTitle: "Voltar à Astra", action: #selector(App.inicio), keyEquivalent: "H")
         NSApp.mainMenu = m
     }
     @objc func recarregar() { web.reload() }
+    @objc func rede() { web.load(URLRequest(url: URL(string: "http://localhost:\(porta)/rede.html")!)) }
+    @objc func inicio() { web.load(URLRequest(url: URL(string: "http://localhost:\(porta)/")!)) }
 }
 
 let app = NSApplication.shared
