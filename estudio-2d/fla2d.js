@@ -25,7 +25,7 @@ F.abrirLeitor=async z=>{if(!z.nomes.includes('DOMDocument.xml'))throw Error('nã
   for(const c of cand){const u=z.nomes.includes(c)?await z.ler(c):null;const m=u&&mime(u);if(m){let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));const url='data:'+m+';base64,'+btoa(b);
     const d=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=url});if(d){bmp.set(nm,{url,w:d[0],h:d[1]});ok=true}break}}
   if(!ok)bmp.set(nm,null)}
- return{doc,sim,bmp,largura:+doc.getAttribute('width')||550,altura:+doc.getAttribute('height')||400}};
+ return{z,doc,sim,bmp,largura:+doc.getAttribute('width')||550,altura:+doc.getAttribute('height')||400}};
 const filhos=(el,nome)=>el?[...el.children].filter(c=>!nome||c.localName===nome):[],filho=(el,nome)=>filhos(el,nome)[0]||null;
 const camadas=tl=>filhos(filho(tl,'layers'),'DOMLayer');
 const quadroEm=(cam,f)=>filhos(filho(cam,'frames'),'DOMFrame').find(q=>{const i=+q.getAttribute('index'),d=+(q.getAttribute('duration')||1);return f>=i&&f<i+d})||null;

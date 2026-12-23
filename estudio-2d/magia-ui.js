@@ -144,7 +144,7 @@ async function deFLA2(nome,buf,op={}){const F=window.Fla2D;if(!F)throw Error('le
   const cv=await renderiza(F.svg(q.svg.c,q.svg.defs,[cx,cy,W0,H0]),W,H),b=caixaAlfa(cv);if(!b)continue;mapa.set(i,pecas.length);pecas.push({nome:q.nome,url:recorte(cv,b),vetor:vet(q.svg,b),x:b[0],y:b[1],w:b[2],h:b[3],pai,...piv})}
  for(const x of pecas)if(typeof x.pai==='string')x.pai=mapa.get(+x.pai.slice(1))??null;if(!pecas.some(q=>q.url))throw Error('o .fla não tem nada visível nesta vista');
  /* recorta a moldura ao redor do puppet para não carregar o palco inteiro */const xs=pecas.filter(q=>q.url),x0=Math.min(...xs.map(q=>q.x)),y0=Math.min(...xs.map(q=>q.y)),x1=Math.max(...xs.map(q=>q.x+q.w)),y1=Math.max(...xs.map(q=>q.y+q.h));
- for(const q of pecas){if(q.url){q.x-=x0;q.y-=y0}if(q.px!=null){q.px-=x0;q.py-=y0}}const o=montar(nome,pecas,x1-x0,y1-y0);Object.defineProperty(o,'__rast',{value:{lista,mapa,vista,cnt,s,cx,cy,x0,y0,W:x1-x0,H:y1-y0},enumerable:false,configurable:true});return o}
+ for(const q of pecas){if(q.url){q.x-=x0;q.y-=y0}if(q.px!=null){q.px-=x0;q.py-=y0}}const o=montar(nome,pecas,x1-x0,y1-y0);try{if(F.sons)Object.defineProperty(o,'__sons',{value:await F.sons(X),enumerable:false,configurable:true})}catch(e){}Object.defineProperty(o,'__rast',{value:{lista,mapa,vista,cnt,s,cx,cy,x0,y0,W:x1-x0,H:y1-y0},enumerable:false,configurable:true});return o}
  const vistasOk=op.todas&&v.lista.length>1?v.lista.filter(q=>q===vista||F.pecas(X,q).length):[vista];PG.n=vistasOk.length;PG.v=0;
  const o=await conv(vista,nome);const info=[];
  const angulos=async()=>{o.angulos=[{nome:'vista '+vista,partes:o.partes}];for(const q of vistasOk){if(q===vista)continue;PG.v++;try{const o2=await conv(q,nome+' v'+q),ob=E.cena().objetos,ix=ob.indexOf(o2);if(ix>=0)ob.splice(ix,1);o.angulos.push({nome:'vista '+q,partes:o2.partes});if(op.progressivo){E.painel()}}catch(e){info.push('vista '+q+': '+e.message)}}E.sel=o.id;info.push(o.angulos.length+' ângulo(s)')};
@@ -168,6 +168,7 @@ async function deSWF(nome,buf){const F=F2(),I=await F.swf(buf);
   if(pecas.length){const x0=Math.min(...pecas.map(q=>q.x)),y0=Math.min(...pecas.map(q=>q.y)),x1=Math.max(...pecas.map(q=>q.x+q.w)),y1=Math.max(...pecas.map(q=>q.y+q.h));for(const q of pecas){q.x-=x0;q.y-=y0;q.px-=x0;q.py-=y0}
    const o=montar(nome,pecas,x1-x0,y1-y0);let nAn=0;
    try{nAn=animaSWF(o,pecas,I,s,x0,y0,x1-x0,y1-y0)}catch(e){I.avisos.push('animação não lida: '+e.message)}
+   try{if(F.sonsSWF){const SS=F.sonsSWF(I,I.fps||24);Object.defineProperty(o,'__sons',{value:SS,enumerable:false,configurable:true});for(const w of SS.avisos)I.avisos.push(w)}}catch(e){I.avisos.push('áudio do SWF não lido: '+e.message)}
    aviso('SWF: '+pecas.length+' camada(s) vetorial(is) viraram partes'+(nAn?' com '+nAn+' chave(s) de animação ('+I.nq+' quadros)':' (1º quadro)')+'. '+I.avisos.join('; ')+'.',9000);return o}}
  const ims=[];for(const b of I.bitmaps){let cv;if(b.canvas)cv=b.canvas;else{const u=URL.createObjectURL(b.blob);try{const im=await imgDe(u);cv=el('canvas',null,{width:im.naturalWidth,height:im.naturalHeight});cv.getContext('2d').drawImage(im,0,0)}finally{URL.revokeObjectURL(u)}}
   ims.push(new File([await new Promise(r=>cv.toBlob(r,'image/png'))],'bitmap_'+b.id+'.png',{type:'image/png'}))}

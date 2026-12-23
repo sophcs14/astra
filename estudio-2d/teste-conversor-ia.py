@@ -83,6 +83,22 @@ try:
     ok('aparência igual após reconstruir (≥ original - 3 pontos)',fl['sim']>=res['sim']['pct']-3 and fl['sim2']>=res['sim']['pct']-3,'%s/%s vs %s'%(fl['sim'],fl['sim2'],res['sim']['pct']))
     ok('articulações reconstruídas funcionam',fl['ver']['f']==0 and fl['ver']['ok']==fl['ver']['t'],fl['ver'])
     ok('IA (simulada) reatribui %d partes soltas ao pai certo, validada'%fl['cab'],fl['certasIA']==fl['cab'] and fl['cab']>30,'%d/%d'%(fl['certasIA'],fl['cab']))
+    # áudio: FLA SINTÉTICO (Twilight + 1 WAV gerado + 1 disparo por quadro). Teste de COMPORTAMENTO do leitor; o Twilight real não tem sons.
+    au=pg.evaluate("""async(b64)=>{const F=Fla2D,E=__estudio,N=Estudio2D,u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),z=await F.lerZip(u.buffer);
+      const sr=22050,n=sr,w=new DataView(new ArrayBuffer(44+n*2)),S=(o,t)=>{for(let i=0;i<t.length;i++)w.setUint8(o+i,t.charCodeAt(i))};S(0,'RIFF');w.setUint32(4,36+n*2,true);S(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);w.setUint32(24,sr,true);w.setUint32(28,sr*2,true);w.setUint16(32,2,true);w.setUint16(34,16,true);S(36,'data');w.setUint32(40,n*2,true);for(let i=0;i<n;i++)w.setInt16(44+i*2,Math.round(12000*Math.sin(i*2*Math.PI*440/sr)),true);
+      const itens=[];for(const nm of z.nomes){if(nm.endsWith('/'))continue;itens.push([nm,nm==='DOMDocument.xml'?null:await z.ler(nm)])}
+      let d=await z.texto('DOMDocument.xml');d=d.replace(/<media>/,'<media><DOMSoundItem name="bip.wav" href="bip.wav" format="22 kHz Mono 16 bit" sampleRate="22050" sampleCount="'+n+'"/>');if(!d.includes('DOMSoundItem'))d=d.replace(/<timelines>/,'<media><DOMSoundItem name="bip.wav" href="bip.wav"/></media><timelines>');
+      let k=0;d=d.replace(/<DOMFrame /,m=>(k++?m:'<DOMFrame soundName="bip.wav" soundSync="event" soundLoop="2" inPoint44="0" outPoint44="22050" '));
+      for(const it of itens)if(it[0]==='DOMDocument.xml')it[1]=d;itens.push(['LIBRARY/bip.wav',new Uint8Array(w.buffer)]);
+      const buf=F.zipar(itens),rel=await __conversorIA.converter(buf.buffer||buf,'Som.fla',{ia:false,salvar:false});if(rel.erro)return{erro:rel.erro};
+      const S2=rel.objeto.__sons;let faixa=null;if(S2&&S2.eventos[0]){const url=await F.prepararSom(S2.itens[0].url,S2.eventos[0]);const ab=await(await fetch(url)).arrayBuffer(),ac=new AudioContext(),b=await ac.decodeAudioData(ab);faixa={dur:b.duration,mime:S2.itens[0].mime}}
+      return{itens:rel.sons&&rel.sons.itens.length,ev:rel.sons&&rel.sons.eventos.length,ev0:rel.sons&&rel.sons.eventos[0],faixa,rec:rel.recuperado.sons}}""",b64)
+    print('   áudio sintético:',au)
+    ok('XFL com som: lê o item de áudio e o disparo por quadro (sync/loop/in/out)',au.get('itens')==1 and au.get('ev')==1 and au['ev0']['loop']==2 and au['ev0']['out44']==22050,au)
+    ok('corte/repetição: som de 1 s cortado em 0,5 s (out44=22050 a 44,1 kHz) e repetido 2x = 1 s decodificado',au.get('faixa') and abs(au['faixa']['dur']-1)<.05,au.get('faixa'))
+    sw=pg.evaluate("""async()=>{const F=Fla2D,u=__swfTeste.gerarSWF({som:true,quadros:8,fps:12}),I=await F.swf(u.buffer),S=F.sonsSWF(I,12);let dur=null;if(S.itens[0]){const ab=await(await fetch(S.itens[0].url)).arrayBuffer(),b=await new AudioContext().decodeAudioData(ab);dur=b.duration}return{itens:S.itens.length,ev:S.eventos,dur,av:S.avisos}}""")
+    print('   áudio SWF sintético:',sw)
+    ok('SWF com DefineSound+StartSound: som decodificável (0,5 s) disparado no quadro 3',sw['itens']==1 and len(sw['ev'])==1 and sw['ev'][0]['quadro']==3 and abs((sw['dur'] or 0)-.5)<.05,sw)
     # 3) reparo
     rp=pg.evaluate("""()=>{const C=__conversorIA,o=JSON.parse(JSON.stringify(window.__o));const ps=o.partes.filter(p=>p.id!=='raiz');ps[0].x=NaN;ps[1].pai=ps[2].id;ps[2].pai=ps[1].id;ps[3].pai='fantasma';ps[4].desenho.rec='nao_existe';const rel=[];const n=C.reparar(o,__estudio.P.recursos,rel);
       return{n,tipos:rel.map(r=>r.det),partes:o.partes.length,sem:o.partes.every(p=>p.id==='raiz'||o.partes.some(q=>q.id===p.pai)||p.pai==='raiz'),finito:o.partes.every(p=>isFinite(p.x))}}""")

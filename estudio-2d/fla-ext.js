@@ -155,7 +155,7 @@ F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u
  if(sig==='CWS')u=new Uint8Array([...u.subarray(0,8),...await inflar(u.subarray(8))]);
  else if(sig==='ZWS'){if(tam<9)throw Error('swf inválido');const dv=new DataView(u.buffer,u.byteOffset);void dv;const props=u.subarray(12,17),corpo=F.lzma(u,17,props,tam-8);u=new Uint8Array(tam);u.set(buf.slice?new Uint8Array(buf).subarray(0,8):[],0);u.set(corpo,8)}
  const B0=bits(u,8),nb=B0.ler(5),r=[0,0,0,0].map(()=>B0.sin(nb));let p=8+Math.ceil((5+nb*4)/8);const fps=u[p+1]+u[p]/256,qd=u[p+2]|u[p+3]<<8;p+=4;
- const info={versao:ver,fps,quadros:qd,larg:(r[1]-r[0])/20,alt:(r[3]-r[2])/20,formas:0,sprites:0,scripts:0,bitmaps:[],shapes:new Map(),sprs:new Map(),disp:new Map(),sprq:new Map(),avisos:[]};const snap2=m=>new Map([...m].map(([k,v])=>[k,{...v}]));
+ const info={versao:ver,fps,quadros:qd,larg:(r[1]-r[0])/20,alt:(r[3]-r[2])/20,formas:0,sprites:0,scripts:0,bitmaps:[],sons:[],disparos:[],fluxo:null,shapes:new Map(),sprs:new Map(),disp:new Map(),sprq:new Map(),avisos:[]};const snap2=m=>new Map([...m].map(([k,v])=>[k,{...v}]));
  const dv=new DataView(u.buffer,u.byteOffset);let guard=0;
  const corre=async(p,fim,ctx,topo)=>{let q1=true;ctx.quadros=[];const snap=()=>new Map([...ctx.disp].map(([k,v])=>[k,{...v}]));while(p+2<=fim&&guard++<400000){const h=dv.getUint16(p,true);p+=2;const t=h>>6;let l=h&63;if(l===63){l=dv.getUint32(p,true);p+=4}const d=u.subarray(p,p+l);p+=l;if(t===0)break;
   if(t===1){q1=false;if(ctx.quadros.length<4000)ctx.quadros.push(snap());continue}
@@ -166,6 +166,10 @@ F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u
    let it=ctx.disp.get(dep);const novoId=f&2,qNow=ctx.quadros.length;if(!it||(novoId&&!(f&1)))it={id:null,m:[1,0,0,1,0,0],al:1,f0:qNow};if(novoId){const id=B.u16();if(id!==it.id)it.f0=qNow;it.id=id}if(f&4)it.m=B.mat();
    if(f&8){B.alinhar();const ha=B.ler(1),hm=B.ler(1),nb=B.ler(4);let am=256;if(hm){B.sin(nb);B.sin(nb);B.sin(nb);am=B.sin(nb)}if(ha){B.sin(nb);B.sin(nb);B.sin(nb);B.sin(nb)}it.al=Math.max(0,Math.min(1,am/256))}
    ctx.disp.set(dep,it)}
+  else if(t===14&&topo){/* DefineSound */const id=d[0]|d[1]<<8,fl=d[2],fmt=fl>>4,rate=[5512,11025,22050,44100][(fl>>2)&3],b16=(fl>>1)&1,st=fl&1,ns=d[3]|d[4]<<8|d[5]<<16|d[6]<<24,dados=d.subarray(7);info.sons.push({id,fmt,rate,b16,st,ns,dados:fmt===2?dados.subarray(2):dados})}
+  else if(t===15&&topo){/* StartSound */const id=d[0]|d[1]<<8,fl=d[2];let o=3,ini=null,fim=null,lp=1;if(fl&1){ini=(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0;o+=4}if(fl&2){fim=(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0;o+=4}if(fl&4){lp=d[o]|d[o+1]<<8;o+=2}info.disparos.push({id,quadro:ctx.quadros.length,parar:!!(fl&32),ini,fim,loop:lp})}
+  else if(t===18&&topo){info.fluxo={fmt:d[1]>>4,rate:[5512,11025,22050,44100][(d[1]>>2)&3],blocos:[],q0:null}}
+  else if(t===19&&topo&&info.fluxo){if(info.fluxo.q0===null)info.fluxo.q0=ctx.quadros.length;info.fluxo.blocos.push(d.subarray(4))}
   else if(t===12||t===82||t===59)info.scripts++;
   else if(t===21||t===35){let o=2;const id=d[0]|d[1]<<8;if(t===35)o=6;const j=d.subarray(o);let k=0;if(j[0]===0xFF&&j[1]===0xD9&&j[2]===0xFF&&j[3]===0xD8)k=4;const mime=j[k]===0x89?'image/png':'image/jpeg';info.bitmaps.push({id,blob:new Blob([j.subarray(k)],{type:mime})})}
   else if(t===20||t===36){const id=d[0]|d[1]<<8,fm=d[2],w=d[3]|d[4]<<8,h2=d[5]|d[6]<<8;if(w*h2>16e6)continue;let o=7,cn=0;if(fm===3){cn=d[7]+1;o=8}if(fm!==3&&fm!==5)continue;try{const z=await inflar(d.subarray(o)),cv=document.createElement('canvas');cv.width=w;cv.height=h2;const cx=cv.getContext('2d'),im=cx.createImageData(w,h2),a=t===36;
@@ -185,4 +189,42 @@ F.swf=async buf=>{let u=new Uint8Array(buf);const sig=String.fromCharCode(u[0],u
  info.camadas=[];for(const[nome,c]of info.quadroDe(0))info.camadas.push({nome,svg:info.shapes.get(c.id),m:c.m,al:c.al,id:c.id});
  if(info.formas&&!info.camadas.length)info.avisos.push('formas definidas mas não exibidas no 1º quadro');
  if(info.scripts)info.avisos.push('ActionScript ignorado (nunca é executado)');return info};
+/* ---------- ÁUDIO do XFL: DOMSoundItem (biblioteca) + DOMFrame soundName/soundSync/inPoint44/outPoint44/soundLoop ----------
+   Só lê os bytes como dados (nunca executa nada). Reconhece WAV/MP3/OGG/FLAC pelo cabeçalho; formatos que o navegador não decodifica
+   (ADPCM cru, Speex/Nellymoser dentro de .dat) são listados em avisos, não inventados. */
+F.mimeSom=u=>{if(u.length<12)return null;const t4=String.fromCharCode(u[0],u[1],u[2],u[3]);if(t4==='RIFF'&&String.fromCharCode(u[8],u[9],u[10],u[11])==='WAVE')return'audio/wav';if(t4==='OggS')return'audio/ogg';if(t4==='fLaC')return'audio/flac';
+ if(u[0]===0x49&&u[1]===0x44&&u[2]===0x33)return'audio/mpeg';let n=0;for(let i=0;i<Math.min(u.length-4,4096);i++)if(u[i]===0xFF&&(u[i+1]&0xE0)===0xE0&&((u[i+1]>>3)&3)!==1&&((u[i+2]>>4)&15)!==15){n=i;break}
+ if(u[n]===0xFF&&(u[n+1]&0xE0)===0xE0){/* 10 quadros MP3 seguidos = é MP3 de verdade */const br=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],sr=[44100,48000,32000];let p=n,k=0;while(p+4<u.length&&k<10){if(u[p]!==0xFF||(u[p+1]&0xE0)!==0xE0)break;const L=(u[p+1]>>3)&3,b=br[(u[p+2]>>4)&15],r=sr[(u[p+2]>>2)&3];if(!b||!r||L!==3)break;const len=Math.floor(144000*b/r)+((u[p+2]>>1)&1);p+=len;k++}if(k>=10)return'audio/mpeg'}return null};
+F.sons=async(X,opts={})=>{const R={itens:[],eventos:[],avisos:[],dentroDeSimbolos:0},z=X.z;if(!z||!X.doc)return R;const doc=X.doc,fps=+doc.getAttribute('frameRate')||24,LIM=(opts.limiteMB||40)*2**20;
+ for(const it of doc.getElementsByTagName('DOMSoundItem')){const nm=it.getAttribute('name'),href=it.getAttribute('href')||nm,cand=[href,'LIBRARY/'+href,nm,'LIBRARY/'+nm,'bin/'+(it.getAttribute('soundDataHRef')||'-')];let ok=false;
+  for(const c of cand){if(!z.nomes.includes(c))continue;const u=await z.ler(c),m=F.mimeSom(u);if(!m)continue;if(u.length>LIM){R.avisos.push('som '+nm+' maior que '+(LIM>>20)+' MB: não importado');ok=true;break}let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+   R.itens.push({nome:nm,mime:m,url:'data:'+m+';base64,'+btoa(b),bytes:u.length,taxa:+it.getAttribute('sampleRate')||null,amostras:+it.getAttribute('sampleCount')||null,formato:it.getAttribute('format')||null});ok=true;break}
+  if(!ok)R.avisos.push('som '+nm+': dados não encontrados ou em formato que o navegador não decodifica ('+(it.getAttribute('format')||'?')+')')}
+ const noPrincipal=(fr)=>{let n=fr;while(n){if(n.localName==='DOMSymbolItem')return false;if(n.localName==='DOMDocument')return true;n=n.parentElement}return true};
+ for(const fr of doc.getElementsByTagName('DOMFrame')){const nome=fr.getAttribute('soundName');if(!nome)continue;if(!noPrincipal(fr)){R.dentroDeSimbolos++;continue}
+  R.eventos.push({nome,quadro:+fr.getAttribute('index')||0,sync:fr.getAttribute('soundSync')||'event',loop:+fr.getAttribute('soundLoop')||(fr.getAttribute('soundLoopMode')==='loop'?999:1),in44:fr.hasAttribute('inPoint44')?+fr.getAttribute('inPoint44'):null,out44:fr.hasAttribute('outPoint44')?+fr.getAttribute('outPoint44'):null,fps})}
+ /* os símbolos (doc externo em LIBRARY/*.xml) também podem ter som: conta, mas não posiciona */
+ for(const [n,s] of X.sim)for(const fr of s.getElementsByTagName('DOMFrame'))if(fr.getAttribute('soundName'))R.dentroDeSimbolos++;
+ if(R.dentroDeSimbolos)R.avisos.push(R.dentroDeSimbolos+' som(ns) tocado(s) por dentro de símbolos/clipes: o tempo deles depende do clipe e não foi posicionado na linha do tempo');
+ return R};
+/** corta (in/out em amostras a 44,1 kHz) e repete (loop) o som decodificado; devolve WAV 16 bits em data URL */
+F.prepararSom=async(url,ev)=>{const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||(ev.in44==null&&ev.out44==null&&(ev.loop||1)<=1))return url;
+ const ab=await (await fetch(url)).arrayBuffer(),dec=new (window.AudioContext||window.webkitAudioContext)();let buf;try{buf=await dec.decodeAudioData(ab)}finally{dec.close&&dec.close()}
+ const sr=buf.sampleRate,i0=Math.max(0,Math.min(buf.length,Math.round((ev.in44||0)/44100*sr))),i1=ev.out44!=null&&ev.out44>0?Math.min(buf.length,Math.round(ev.out44/44100*sr)):buf.length,base=Math.max(1,i1-i0);
+ const rep=Math.max(1,Math.min(ev.loop||1,Math.floor(600*sr/base))),tot=base*rep,ch=Math.min(2,buf.numberOfChannels),dados=new Int16Array(tot*ch);
+ for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let r=0;r<rep;r++)for(let i=0;i<base;i++){const v=Math.max(-1,Math.min(1,d[i0+i]));dados[(r*base+i)*ch+c]=v<0?v*32768:v*32767}}
+ const h=new ArrayBuffer(44+dados.length*2),w=new DataView(h),S=(o,t)=>{for(let i=0;i<t.length;i++)w.setUint8(o+i,t.charCodeAt(i))};S(0,'RIFF');w.setUint32(4,36+dados.length*2,true);S(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,ch,true);w.setUint32(24,sr,true);w.setUint32(28,sr*ch*2,true);w.setUint16(32,ch*2,true);w.setUint16(34,16,true);S(36,'data');w.setUint32(40,dados.length*2,true);new Int16Array(h,44).set(dados);
+ const u=new Uint8Array(h);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return 'data:audio/wav;base64,'+btoa(b)};
+
+/** sons do SWF (DefineSound/StartSound + fluxo MP3 da linha do tempo) → {itens:[{nome,url,mime}],eventos:[{nome,quadro,loop,...}],avisos} */
+F.sonsSWF=(I,fps)=>{const R={itens:[],eventos:[],avisos:[],dentroDeSimbolos:0},b64=u=>{let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b)};
+ const wav=(pcm,sr,ch,b16)=>{const n=pcm.length,h=new ArrayBuffer(44+n),w=new DataView(h),S=(o,t)=>{for(let i=0;i<t.length;i++)w.setUint8(o+i,t.charCodeAt(i))};S(0,'RIFF');w.setUint32(4,36+n,true);S(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,ch,true);w.setUint32(24,sr,true);w.setUint32(28,sr*ch*(b16?2:1),true);w.setUint16(32,ch*(b16?2:1),true);w.setUint16(34,b16?16:8,true);S(36,'data');w.setUint32(40,n,true);new Uint8Array(h,44).set(pcm);return new Uint8Array(h)};
+ const mk=(nome,fmt,rate,st,b16,dados)=>{if(fmt===2){R.itens.push({nome,mime:'audio/mpeg',url:'data:audio/mpeg;base64,'+b64(dados),bytes:dados.length});return true}
+  if(fmt===0||fmt===3){let p=dados;if(fmt===0&&b16){p=new Uint8Array(dados.length);for(let i=0;i+1<dados.length;i+=2){p[i]=dados[i+1];p[i+1]=dados[i]}}/* fmt 0 = PCM na ordem nativa; Flash grava little-endian na prática */const u=wav(fmt===0?dados:p,rate,st?2:1,!!b16);R.itens.push({nome,mime:'audio/wav',url:'data:audio/wav;base64,'+b64(u),bytes:u.length});return true}
+  R.avisos.push('som '+nome+': codec '+({1:'ADPCM',4:'Nellymoser 16 kHz',5:'Nellymoser 8 kHz',6:'Nellymoser',11:'Speex'}[fmt]||fmt)+' não decodificado pelo navegador (precisa do FFDec)');return false};
+ for(const s of I.sons)mk('som'+s.id,s.fmt,s.rate,s.st,s.b16,s.dados);
+ for(const d of I.disparos){const it=R.itens.find(x=>x.nome==='som'+d.id);if(it&&!d.parar)R.eventos.push({nome:it.nome,quadro:d.quadro,sync:'event',loop:d.loop,in44:d.ini,out44:d.fim,fps})}
+ if(I.fluxo&&I.fluxo.blocos.length){const n=I.fluxo.blocos.reduce((a,b)=>a+b.length,0),u=new Uint8Array(n);let o=0;for(const b of I.fluxo.blocos){u.set(b,o);o+=b.length}if(I.fluxo.fmt===2&&mk('fluxo',2,I.fluxo.rate,1,1,u))R.eventos.push({nome:'fluxo',quadro:I.fluxo.q0||0,sync:'stream',loop:1,in44:null,out44:null,fps});else if(I.fluxo.fmt!==2)R.avisos.push('som em fluxo (codec '+I.fluxo.fmt+') não decodificado')}
+ return R};
+
 })();
