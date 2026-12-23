@@ -3,6 +3,12 @@
 **O que é:** JPEXS Free Flash Decompiler, código aberto (GPL-3.0), em Java. Fonte oficial: https://github.com/jindrapetrik/jpexs-decompiler (releases).
 A Astra **não embute nem baixa nada sozinha**: você roda `instalar-ffdec.sh`, que pede autorização para cada passo.
 
+## No Ally / Windows (autorizado pelo dono)
+1. Dê dois cliques em `Instalar FFDec e dependencias.cmd` (ou `powershell -ExecutionPolicy Bypass -File ffdec\instalar-ffdec.ps1 -Sim`). Instala só no seu usuário, sem administrador: Java (Temurin JRE 21 e Node.js LTS via **winget** oficial, se faltarem) e o FFDec (GitHub oficial, SHA-256 conferido) em `%LOCALAPPDATA%\Astra\ferramentas`.
+2. Abra com `Abrir Estudio Pro.cmd` (servidor só em 127.0.0.1: não abre o Firewall e não mexe em antivírus, Defender ou Firewall).
+3. Para medir a compatibilidade com SWF antigos no Windows: `java -jar %LOCALAPPDATA%\Astra\ferramentas\ffdec_X\ffdec.jar -cli -format fla:cs6 -export fla saida arquivo.swf`, ou arraste o `.swf` no Estúdio.
+O MacBook do seu pai **não** é tocado: qualquer instalação lá exige a autorização dele.
+
 ## Como usar (no Mac, em ~/Downloads/astra-mac)
 1. `bash ffdec/instalar-ffdec.sh` — confere o Java (reaproveita o que existir; se faltar, **pergunta** antes de qualquer `brew install`), consulta a última versão estável pela API oficial do GitHub, mostra a versão e o destino, **pergunta**, baixa o `ffdec_X.zip`, confere o SHA-256 publicado pelo GitHub (se não houver, mostra o valor e pergunta) e extrai só em `ferramentas/ffdec_X`.
 2. `bash ffdec/verificar-compat.sh [seus.swf]` — **mede a compatibilidade real**: gera SWFs de teste nas versões 4 a 10 (raw, zlib, lzma), converte para FLA (cs6) e confere o pacote. Passe seus SWFs antigos como argumento.

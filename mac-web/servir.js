@@ -2,12 +2,12 @@
 /* Astra Estúdio 2D para Mac, iPad e celular. Sem dependências (só o Node). Uso:
      node servir.js                 só este aparelho (127.0.0.1:8738)
      node servir.js --lan           libera iPad/celular na mesma rede Wi-Fi, COM senha (token) impresso aqui
-   Pasta de dados exclusiva: ~/Downloads/astra-mac (nada fora dela é lido ou escrito, além do próprio estudio-2d, só leitura). */
+   Pasta de dados exclusiva: ~/Downloads/astra-mac (Mac) ou %LOCALAPPDATA%\\Astra (Windows/Ally) (nada fora dela é lido ou escrito, além do próprio estudio-2d, só leitura). */
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),{spawn,spawnSync}=require('child_process');
 const arg=n=>{const i=process.argv.indexOf('--'+n);return i<0?null:(process.argv[i+1]&&!process.argv[i+1].startsWith('--')?process.argv[i+1]:true)};
 const PORTA=+(arg('porta')||8738),LAN=!!arg('lan'),RAIZ=path.resolve(__dirname,'..','estudio-2d');
-const DADOS=path.resolve(arg('dados')&&arg('dados')!==true?arg('dados'):path.join(os.homedir(),'Downloads','astra-mac')),TMP=path.join(DADOS,'tmp'),FERR=path.join(DADOS,'ferramentas');
+const DADOS=path.resolve(arg('dados')&&arg('dados')!==true?arg('dados'):(process.platform==='win32'?path.join(process.env.LOCALAPPDATA||path.join(os.homedir(),'AppData','Local'),'Astra'):path.join(os.homedir(),'Downloads','astra-mac'))),TMP=path.join(DADOS,'tmp'),FERR=path.join(DADOS,'ferramentas');
 const OLLAMA=process.env.ASTRA_OLLAMA||'http://127.0.0.1:11434',MAX=200*1024*1024;
 const TOKEN=LAN?crypto.randomBytes(18).toString('base64url'):null;
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json','.wasm':'application/wasm'};
@@ -33,7 +33,7 @@ async function converter(rq,rs,url){const J=jar();if(!J||!javaOk())return json(r
  const t=setTimeout(()=>p.kill('SIGKILL'),180000);
  p.on('close',c=>{clearTimeout(t);try{const f=fs.existsSync(sai)?fs.readdirSync(sai).map(n=>path.join(sai,n)):[];const arq=f.find(x=>x.endsWith('.'+fmt))||(fmt==='xfl'&&f.find(x=>fs.statSync(x).isDirectory()));
   if(c!==0||!arq){lim();return json(rs,500,{erro:'o FFDec não converteu este SWF',saida:log.slice(-600)})}
-  if(fmt==='xfl'){/* XFL vira pasta: empacota num zip mínimo via "zip" do sistema */const z=path.join(d,'x.zip');const r=spawnSync('zip',['-qr',z,'.'],{cwd:arq});if(r.status!==0){lim();return json(rs,500,{erro:'faltou o utilitário zip'})}const b=fs.readFileSync(z);lim();rs.writeHead(200,cab({'Content-Type':'application/zip'}));return rs.end(b)}
+  if(fmt==='xfl'){/* XFL vira pasta: empacota num zip mínimo via "zip" do sistema */const z=path.join(d,'x.zip');const r=process.platform==='win32'?spawnSync('tar',['-a','-c','-f',z,'-C',arq,'.']):spawnSync('zip',['-qr',z,'.'],{cwd:arq});if(r.status!==0){lim();return json(rs,500,{erro:'faltou o utilitário zip'})}const b=fs.readFileSync(z);lim();rs.writeHead(200,cab({'Content-Type':'application/zip'}));return rs.end(b)}
   const b=fs.readFileSync(arq);lim();rs.writeHead(200,cab({'Content-Type':'application/octet-stream','X-Ffdec':ver}));rs.end(b)}catch(e){lim();json(rs,500,{erro:String(e.message)})}})}
 /* ---------- proxy do Ollama: só 127.0.0.1, só estes caminhos ---------- */
 function ollama(rq,rs,url){const alvo=new URL(OLLAMA);if(!['127.0.0.1','localhost','::1'].includes(alvo.hostname)&&!process.env.ASTRA_OLLAMA_REMOTO)return json(rs,403,{erro:'Ollama só local (use ASTRA_OLLAMA_REMOTO=1 para outro aparelho da sua rede)'});
