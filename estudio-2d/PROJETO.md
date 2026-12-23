@@ -10,3 +10,8 @@
 - `../mac-web/servir.js`: servidor Node sem dependências (Mac; `--lan` para iPad/celular com token), proxy do Ollama, FFDec, puppets baixados. PWA (`manifest.webmanifest`, `sw.js`, `icone.svg`) e layout de celular (`estudio-mobile.js`).
 - IA local: `N.pedirPosesIA` (frase → passos validados) usado pelo botão 🧠 e por `validar-ollama.html` (10 frases, critério ≥80% válidas e ≥60% com a pose certa; no Ally: `Validar Ollama.cmd`). Endereço: `N.ollamaBase()` (`localStorage astra.ollama`).
 - Testes: `teste-fla.py` (+cache/progressivo, +validade do pacote exportado), `teste-mobile.py`.
+
+## Episódio completo com puppet real (23/12/2026)
+- `teste-episodio-mlp.py` (precisa do .fla real; `TWILIGHT_FLA=...`): importa a Twilight (113 partes em ~6 s), anima por texto, fala com áudio + sincronia labial, exporta e confere com ffprobe/ffmpeg (MP4 H.264, 640×360, ~4 s, áudio audível, quadros diferentes). Desenho: mediana ~2 ms, p95 ~5 ms por quadro sem GPU.
+- Exportação MP4: prefere H.264 + AAC (`avc1.640028,mp4a.40.2`); Chrome do Linux não codifica AAC e cai para Opus (Chrome/Edge do Windows e do Mac codificam AAC). Gravação em tempo real (limite do MediaRecorder).
+- Ally/Windows: `ffdec/instalar-ffdec.ps1` + `Abrir Estudio Pro.cmd` (servidor `mac-web/servir.js`, dados em `%LOCALAPPDATA%\Astra`).
