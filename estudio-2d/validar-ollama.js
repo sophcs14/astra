@@ -1,0 +1,20 @@
+(()=>{'use strict';const N=window.Estudio2D,$=i=>document.getElementById(i);
+/* frases de teste: cada uma com a pose/expressão que um modelo razoável deve escolher */
+const CASOS=[['levanta os dois braços e fica feliz','bracosCima','feliz'],['pensa um pouco sobre o problema','pensar',null],['abaixa a cabeça, triste','abaixarCabeca','triste'],['dá um chute com raiva','chutar','brava'],['soca o ar, brava','socar','brava'],['olha para cima, surpresa','olharCima','surpresa'],['empina nas patas de trás','empinar',null],['abre os braços e agacha','bracosAbertos',null],['volta para a posição de descanso','repouso','neutra'],['agacha e depois pula de alegria','agachar','feliz']];
+let relatorio=null;
+$('base').value=N.ollamaBase();
+const st=t=>$('st').textContent=t;
+$('bTestar').onclick=async()=>{try{const b=$('base').value.trim().replace(/\/$/,'');try{localStorage.setItem('astra.ollama',b)}catch(e){}st('Procurando…');const v=await fetch(b+'/api/version').then(r=>r.json()).catch(()=>null),t=await fetch(b+'/api/tags').then(r=>r.json());const m=(t.models||[]).map(x=>x.name);$('mod').replaceChildren(...m.map(x=>new Option(x,x)));const pre=N.modeloOllama(m);if(pre)$('mod').value=pre;st((v?'Ollama '+v.version+'. ':'')+m.length+' modelo(s) instalado(s).'+(m.length?'':' Instale um (ex.: no Terminal do Ally: ollama pull qwen2.5:3b) e clique de novo.'))}catch(e){st('Não achei o Ollama em '+$('base').value+'. Abra o Ollama no Ally e confira o endereço.')}};
+$('bRodar').onclick=async()=>{const modelo=$('mod').value;if(!modelo){st('Escolha um modelo (passo 1).');return}$('bRodar').disabled=true;const linhas=[];let validos=0,certas=0,soma=0,primeira=null;
+ for(let i=0;i<CASOS.length;i++){const[txt,pose,expr]=CASOS[i];st('Teste '+(i+1)+' de '+CASOS.length+'… (o 1º demora: o modelo está sendo carregado)');let r;try{r=await N.pedirPosesIA(txt,{base:$('base').value.trim().replace(/\/$/,''),modelo})}catch(e){r={erro:e.message,passos:[],ms:0}}
+  const valido=!r.erro&&r.passos.length>0,achou=valido&&r.passos.some(p=>p.pose===pose),exprOk=!expr||(valido&&r.passos.some(p=>p.expressao===expr));if(valido)validos++;if(achou)certas++;if(primeira==null)primeira=r.ms;if(i>0)soma+=r.ms;
+  linhas.push({texto:txt,esperado:pose+(expr?' + '+expr:''),recebido:r.erro||r.passos.map(p=>(p.pose||'—')+(p.expressao?'+'+p.expressao:'')+' '+p.dur+'s').join(' → ')||'(nada válido)',valido,poseCerta:achou,exprCerta:exprOk,ms:r.ms,bruto:(r.bruto||'').slice(0,300)})}
+ const n=CASOS.length,medio=Math.round(soma/Math.max(1,n-1)),aprovado=validos/n>=.8&&certas/n>=.6;
+ relatorio={quando:new Date().toISOString(),modelo,navegador:navigator.userAgent,fraseValida:validos+'/'+n,poseCerta:certas+'/'+n,msPrimeira:primeira,msMedia:medio,aprovado,criterio:'≥80% de respostas válidas e ≥60% com a pose esperada',linhas};
+ $('res').innerHTML='<h2 class="'+(aprovado?'ok':'no')+'">'+(aprovado?'APROVADO':'REPROVADO')+' — '+modelo+'</h2><p>Respostas válidas: <b>'+validos+'/'+n+'</b> · pose esperada: <b>'+certas+'/'+n+'</b> · 1ª resposta: '+primeira+' ms · média depois: '+medio+' ms</p><p class="s">'+(aprovado?'Este modelo serve para o botão 🧠 IA local.':'Tente um modelo maior (ex.: qwen2.5:7b) ou use "Entender" (regras offline), que não depende de IA.')+'</p>'
+  +'<table><tr><th>Frase</th><th>Esperado</th><th>Recebido</th><th>ms</th></tr>'+linhas.map(l=>'<tr><td></td><td></td><td class="'+(l.poseCerta?'ok':l.valido?'':'no')+'"></td><td></td></tr>').join('')+'</table>';
+ [...$('res').querySelectorAll('tr')].slice(1).forEach((tr,i)=>{const l=linhas[i],c=tr.children;c[0].textContent=l.texto;c[1].textContent=l.esperado;c[2].textContent=l.recebido;c[3].textContent=l.ms});
+ st('Terminou.');$('bRodar').disabled=false};
+$('bBaixar').onclick=()=>{if(!relatorio){st('Rode os testes primeiro.');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(relatorio,null,1)],{type:'application/json'}));a.download='validacao-ollama-'+relatorio.modelo.replace(/[^\w.-]+/g,'_')+'.json';document.body.append(a);a.click();a.remove()};
+window.__validarOllama={CASOS};
+})();

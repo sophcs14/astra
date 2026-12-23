@@ -1,0 +1,1 @@
+{"name":"astra-servidor","version":"1.0.0","private":true,"type":"module","description":"Servidor da Astra em Node.js (sem dependencias)","engines":{"node":">=18"},"scripts":{"start":"node servidor.mjs","test":"node --test testes.mjs"}}

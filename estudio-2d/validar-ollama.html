@@ -1,0 +1,9 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validar o Ollama no Ally</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:11434 http://localhost:11434; img-src data:; base-uri 'none'; form-action 'none'">
+<style>body{font:15px/1.45 system-ui,sans-serif;background:#0d1b2a;color:#dfe;margin:0;padding:14px;max-width:900px}button,select,input{font:inherit;min-height:42px;padding:4px 10px;background:#123;color:#dfe;border:1px solid #2bd;border-radius:8px}button.p{background:#2bd;color:#012;font-weight:700}
+table{border-collapse:collapse;width:100%;margin-top:10px}td,th{border-bottom:1px solid #234;padding:5px 6px;text-align:left;vertical-align:top;font-size:13px}.ok{color:#6f8}.no{color:#f87}.s{color:#9bd;font-size:13px}pre{background:#071420;padding:8px;border-radius:8px;overflow:auto;font-size:12px}</style></head><body>
+<h1>Validação real do Ollama (IA local de poses)</h1>
+<p class="s">Roda no aparelho onde o Ollama está aberto (o Ally). Cada frase vai ao modelo e a resposta passa pelo mesmo validador que a Astra usa: só pose e expressão conhecidas entram, nada é executado. O resultado fica só aqui (você baixa o relatório se quiser).</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label>Endereço <input id="base" size="26"></label><button id="bTestar" class="p">1. Procurar modelos</button><select id="mod" aria-label="Modelo"></select><button id="bRodar" class="p">2. Rodar os testes</button><button id="bBaixar">Baixar relatório</button></div>
+<p id="st" class="s">Pronto.</p><div id="res"></div>
+<script src="nucleo2d.js"></script><script src="estudio-pro.js"></script><script src="validar-ollama.js"></script></body></html>

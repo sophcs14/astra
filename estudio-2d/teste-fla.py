@@ -75,6 +75,16 @@ try:
   ok('exporta camadas (boca vira 1 camada com variantes)',r['camadas']==2 and r['boca']==1 and r['frames']==2,r)
   ok('exporta imagens, mimetype e interpolação',r['midias']==4 and r['mime']=='application/vnd.adobe.xfl' and r['tw'],r)
   ok('hierarquia no nome da camada (Pai ► Filho)',r['cad'],r)
+  # 5b validade do pacote exportado: XML bem formado, mimetype primeiro e sem compressão, mídias referenciadas existem
+  r=pg.evaluate("""async()=>{const e=window.__exp,b=e.bytes,L=await Fla2D.leitorZip(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),ruins=[];let xmls=0;
+   for(const n of L.nomes.filter(n=>/\.xml$/i.test(n))){xmls++;const d=new DOMParser().parseFromString(await L.texto(n),'application/xml');if(d.querySelector('parsererror'))ruins.push(n)}
+   const doc=await L.texto('DOMDocument.xml'),hr=[...doc.matchAll(/<DOMBitmapItem[^>]*href="([^"]+)"/g)].map(m=>m[1]),falta=hr.filter(h=>!L.nomes.some(n=>n.endsWith(h)));
+   const dv=new DataView(b.buffer,b.byteOffset),nomeLen=dv.getUint16(26,true),metodo=dv.getUint16(8,true),primeiro=new TextDecoder().decode(b.subarray(30,30+nomeLen));
+   return {xmls,ruins,hr:hr.length,falta,primeiro,metodo,pk:dv.getUint32(0,true)===0x04034b50,xflDoc:/<DOMDocument[^>]*xmlns="http:\/\/ns\.adobe\.com\/xfl\/2008\/"/.test(doc),fps:/frameRate="24"/.test(doc),w:/width="800"/.test(doc)}}""")
+  ok('exportação: todo XML é bem formado',r['xmls']>=4 and not r['ruins'],r)
+  ok('exportação: mimetype é a 1ª entrada e sem compressão (exigência do XFL)',r['pk'] and r['primeiro']=='mimetype' and r['metodo']==0,r)
+  ok('exportação: namespace XFL, tamanho e fps do projeto',r['xflDoc'] and r['fps'] and r['w'],r)
+  ok('exportação: toda imagem referenciada está no pacote',r['hr']>=4 and not r['falta'],r)
   # 6 ida e volta: reimporta o exportado
   r=pg.evaluate("""async()=>{const e=window.__exp,L=await Fla2D.leitorZip(e.bytes.buffer.slice(e.bytes.byteOffset,e.bytes.byteOffset+e.bytes.length)),o=await __estudioFLA('Reimport',null,{leitor:L});
    return {partes:o.partes.filter(p=>p.desenho.tipo==='imagem').length,troca:o.partes.filter(p=>p.desenho.troca).length,x:(o.trilhas.x||[]).length,pais:o.partes.filter(p=>p.pai&&p.pai!=='raiz').length}}""")
@@ -117,6 +127,15 @@ try:
   r=pg.evaluate("""async b=>{const I=await Fla2D.swf(new Uint8Array(b).buffer),q=I.quadroDe(1).get('camada 1'),q0=I.quadroDe(0).get('camada 1');window.prompt=()=>'0';const o=await __estudioSWF('Anim',new Uint8Array(b).buffer);
    const k=n=>Object.keys(o.trilhas).filter(x=>x.startsWith(n+':')).map(x=>o.trilhas[x].map(z=>[z.f,Math.round(z.v*100)/100]));return {nq:I.nq,al:q&&q.al,x0:q0.m[4],x1:q&&q.m[4],p:k('p'),ps:k('ps'),pa:k('pa'),px:k('px').length}}""",bb)
   ok('SWF animado: todos os quadros lidos, com posição, rotação, escala e transparência',r['nq']==2 and abs(r['al']-.5)<.01 and r['x1']==150 and any(any(abs(z[1]-45)<1 for z in t) for t in r['p']) and any(any(abs(z[1]-2)<.05 for z in t) for t in r['ps']) and any(any(abs(z[1]-.5)<.02 for z in t) for t in r['pa']) and r['px']>=1,r)
+  # cache + progressivo + indicador (arquivo sintético com 2 vistas)
+  r=pg.evaluate("""async()=>{const z=zipFix(),buf=()=>z.buffer.slice(z.byteOffset,z.byteOffset+z.length);window.prompt=()=>'0';await __astraCacheLimpar();
+   const L=await Fla2D.leitorZip(buf());let t0=performance.now();const o=await __estudioFLA('Pony',buf(),{todas:true,progressivo:true,leitor:L});const temBarra=!!document.getElementById('impProg'),antes=(o.angulos||[]).length;await o.__prontos;const t1=performance.now()-t0;
+   await new Promise(r=>setTimeout(r,1800));const sumiu=!document.getElementById('impProg');
+   const n0=__estudio.cena().objetos.length;t0=performance.now();const L2=await Fla2D.leitorZip(buf());const o2=await __estudioFLA('Pony',buf(),{todas:true,leitor:L2});const t2=performance.now()-t0;
+   const rec=o2.partes.filter(p=>p.desenho.rec).every(p=>__estudio.P.recursos[p.desenho.rec]);
+   return {temBarra,antes,ang:(o.angulos||[]).length,ang2:(o2.angulos||[]).length,sumiu,novo:__estudio.cena().objetos.length-n0,p1:o.partes.length,p2:o2.partes.length,tr1:Object.keys(o.trilhas).length,tr2:Object.keys(o2.trilhas).length,rec,id:o.id!==o2.id,t1,t2}}""")
+  ok('importação progressiva mostra barra e termina em __prontos',r['temBarra'] and r['antes']>=1 and r['ang']>=2 and r['sumiu'],r)
+  ok('2ª importação vem do cache, idêntica e com imagens',r['novo']==1 and r['p1']==r['p2'] and r['ang']==r['ang2'] and r['tr1']==r['tr2'] and r['rec'] and r['id'],r)
   ok('sem erros no console',not errs,errs[:3])
   # 10 testes unitários existentes
   pg.goto('http://localhost:8765/testes.html');pg.wait_for_timeout(2500);t=pg.inner_text('#r')
