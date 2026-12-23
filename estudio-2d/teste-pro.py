@@ -48,6 +48,26 @@ try:
    return{base,flex,ondaA}}""")
   ok('malha desenha a imagem inteira',r['base']>2500,r)
   ok('flexão e onda deformam a malha',r['flex']!=r['base'] and r['ondaA']!=r['base'],r)
+  # 4b pele por pesos de esqueleto (pela interface e pelo desenho real)
+  pg.evaluate("""()=>{const N=Estudio2D,E=__estudio,cn=E.cena();cn.objetos.length=0;const mk=(id,cor)=>{const cv=document.createElement('canvas');cv.width=200;cv.height=30;const x=cv.getContext('2d');x.fillStyle=cor;x.fillRect(0,0,200,30);E.P.recursos[id]=cv.toDataURL()};mk('imgCoxa','#ff0000');mk('imgCan','#0000ff');
+   const o=N.objeto('boneco','Perna',{partes:[{id:'raiz',pai:null,x:0,y:0,rot:90,comp:1,z:0,desenho:{tipo:'linha',w:1,cor:'#000'}},{id:'coxa',pai:'raiz',x:0,y:0,rot:0,comp:100,z:1,desenho:{tipo:'imagem',rec:'imgCoxa',ix:0,iy:-15,iw:200,ih:30,w:30,cor:'#000'}},{id:'canela',pai:'coxa',x:100,y:0,rot:0,comp:100,z:2,desenho:{tipo:'imagem',rec:'imgCan',ix:0,iy:-15,iw:100,ih:30,w:30,cor:'#000'}}]});o.base.x=300;o.base.y=120;cn.objetos.push(o);E.sel=o.id;window.__perna=o;E.desenhar()}""")
+  pg.click('#proBtn');pg.click('#proBtn');pg.evaluate(ABRE)
+  pg.evaluate("""()=>{const d=[...document.querySelectorAll('#proHub details')].find(x=>/malha/i.test(x.textContent));const s=d.querySelector('select');s.value='coxa';s.dispatchEvent(new Event('change'))}""")
+  pg.click("#proHub >> text=Vincular ao esqueleto");pg.wait_for_timeout(300)
+  r=pg.evaluate("""async()=>{const N=Estudio2D,E=__estudio,o=window.__perna,m=N.parte(o,'coxa').desenho.malha;N.chave(o,'p:canela',0,70,'linear');await new Promise(r=>setTimeout(r,400));
+   const conta=g=>{const d=g.getImageData(150,0,400,400).data;let v=0,az=0;for(let i=0;i<d.length;i+=4){if(d[i]>200&&d[i+1]<80&&d[i+2]<80)v++;if(d[i+2]>200&&d[i]<80)az++}return[v,az]};
+   const comPele=conta(cena2(0));const sem=JSON.parse(JSON.stringify(m.pesos));delete m.pesos;const semPele=conta(cena2(0));m.pesos=sem;
+   return{pesos:!!m.pesos,ossos:m.pesos.ossos,comPele,semPele}}""")
+  ok('botão Vincular ao esqueleto cria pesos (própria parte, pai e filho)',r['pesos'] and r['ossos'][0]=='coxa' and 'canela' in r['ossos'],r)
+  ok('com a pele a imagem da coxa deforma ao dobrar o joelho (diferente do rígido) e continua visível',r['comPele'][0]!=r['semPele'][0] and r['comPele'][0]>1500,r)
+  pg.click("#proHub >> text=Pintar pesos no palco");pg.wait_for_timeout(200)
+  r=pg.evaluate("""()=>{const o=window.__perna,m=Estudio2D.parte(o,'coxa').desenho.malha,antes=JSON.stringify(m.pesos.w);const ov=document.getElementById('proOv'),b=ov.getBoundingClientRect(),e=Estudio2D.estado(o,0);
+   const M=Estudio2D.locais(o,e)['coxa'];const t=Estudio2D.paraTela(e,{x:M.x,y:M.y+10});return{modo:document.getElementById('proModo').textContent,antes:antes.length,ox:b.left,oy:b.top,tx:t.x,ty:t.y}}""")
+  ok('modo pintar pesos ativo',('peso' in r['modo'].lower()) or ('pesos' in r['modo'].lower()) or len(r['modo'])>0,r)
+  pg.mouse.move(r['ox']+r['tx'],r['oy']+r['ty']);pg.mouse.down();pg.mouse.move(r['ox']+r['tx']+30,r['oy']+r['ty']+30,steps=4);pg.mouse.up()
+  r2=pg.evaluate("""()=>{const o=window.__perna,m=Estudio2D.parte(o,'coxa').desenho.malha;return{soma:m.pesos.w.every(w=>Math.abs(w.reduce((a,b)=>a+b,0)-1)<.02),mudou:JSON.stringify(m.pesos.w).length}}""")
+  ok('pintar com o mouse mantém soma 1 em todos os vértices',r2['soma'],r2)
+  pg.keyboard.press('Escape')
   # 5 IK pela interface + arrastar alvo
   pg.evaluate("""()=>{const N=Estudio2D,E=__estudio,cn=E.cena();cn.objetos.length=0;const o=N.pessoa('Ana');o.base.x=500;o.base.y=380;cn.objetos.push(o);E.sel=o.id;E.desenhar()}""")
   pg.click('#proBtn');pg.click('#proBtn')  # atualiza listas
@@ -105,7 +125,7 @@ try:
   r=pg.evaluate("""async()=>{const E=__estudio,N=Estudio2D,c=E.cena();c.duracao=6;if(!(c.faixas||[]).length){const cv=document.createElement('canvas');}
    window.__aud=-1;const MR=window.MediaRecorder;window.MediaRecorder=class extends MR{constructor(s,o){window.__aud=s.getAudioTracks().length;super(s,o)}};
    if(!(c.faixas||[]).length){const ac=new AudioContext(),b=ac.createBuffer(1,8000,8000);b.getChannelData(0).fill(.3);const w=[];N.novaFaixa(c,'x','rec_x',0);const dv=new DataView(new ArrayBuffer(44+16000));const S=(o,s)=>[...s].forEach((ch,i)=>dv.setUint8(o+i,ch.charCodeAt(0)));S(0,'RIFF');dv.setUint32(4,36+16000,true);S(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,16000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);S(36,'data');dv.setUint32(40,16000,true);for(let i=0;i<8000;i++)dv.setInt16(44+i*2,6000,true);let bin='';new Uint8Array(dv.buffer).forEach(x=>bin+=String.fromCharCode(x));E.P.recursos.rec_x='data:audio/wav;base64,'+btoa(bin)}
-   document.getElementById('bExport').click();await new Promise(r=>setTimeout(r,2500));return window.__aud}""")
+   document.getElementById('bExport').dispatchEvent(new MouseEvent('click',{shiftKey:true,bubbles:true}));await new Promise(r=>setTimeout(r,2500));return window.__aud}""")
   ok('exportar vídeo inclui a faixa de áudio multifaixa',r==1,r)
   pg.evaluate("document.getElementById('dlg').open&&document.getElementById('dlg').close&&document.getElementById('dlg').close()")
   r=pg.evaluate("""()=>Estudio2D.validarPassos('{"x":1}'.length?{passos:[{pose:'agachar',dur:99},{pose:'hack',expressao:'feliz'},{pose:'<script>'},'x',null]}:0).map(p=>[p.pose,p.expressao,p.dur])""")

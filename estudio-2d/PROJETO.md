@@ -15,3 +15,14 @@
 - `teste-episodio-mlp.py` (precisa do .fla real; `TWILIGHT_FLA=...`): importa a Twilight (113 partes em ~6 s), anima por texto, fala com áudio + sincronia labial, exporta e confere com ffprobe/ffmpeg (MP4 H.264, 640×360, ~4 s, áudio audível, quadros diferentes). Desenho: mediana ~2 ms, p95 ~5 ms por quadro sem GPU.
 - Exportação MP4: prefere H.264 + AAC (`avc1.640028,mp4a.40.2`); Chrome do Linux não codifica AAC e cai para Opus (Chrome/Edge do Windows e do Mac codificam AAC). Gravação em tempo real (limite do MediaRecorder).
 - Ally/Windows: `ffdec/instalar-ffdec.ps1` + `Abrir Estudio Pro.cmd` (servidor `mac-web/servir.js`, dados em `%LOCALAPPDATA%\Astra`).
+
+## Pele por pesos de esqueleto e MP4 acelerado (2026-12-23)
+- **Malha com pesos** (`malha.pesos`): `N.pesosAuto`, `N.pintarPeso`, `N.removerPesos`, `N.pele` em `estudio-pro.js`; UI na seção de malha ("Vincular ao esqueleto", pincel de pesos no palco). Teste: `node estudio-2d/teste-malha-pele.js` e bloco 4b de `teste-pro.py`.
+- **MP4 acelerado** (`estudio-mp4.js`): WebCodecs H.264 + mixagem offline + AAC (ou Opus se o navegador não tiver) + gravador MP4 próprio (faststart). Mais rápido que o tempo real (3 s de 720p em ~0,4 s no teste). Shift+clique em "Exportar vídeo" ou `localStorage['estudio.mp4.tempoReal']='1'` força o modo em tempo real; se o modo acelerado falhar, cai sozinho nele. Teste: `python3 estudio-2d/teste-mp4.py`.
+
+## Checklist de testes reais no Ally (Windows)
+1. Dar duplo clique em `ffdec/Instalar FFDec e dependencias.cmd` (pede confirmação; usa winget e GitHub oficial; instala só para o usuário).
+2. `Abrir Estudio Pro.cmd` abre o estúdio; em "Importar" escolha um SWF/FLA antigo e confira se o FFDec foi usado (indicador de progresso).
+3. `Validar Ollama.cmd` (ou `validar-ollama.html`) com o Ollama rodando: confere /api/tags e gera poses.
+4. Exportar vídeo: deve mostrar "Exportando MP4 (acelerado)"; abrir o .mp4 no Windows e conferir áudio AAC.
+5. Anotar qualquer falha e mandar a mensagem exibida.

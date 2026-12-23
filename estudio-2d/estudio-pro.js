@@ -36,7 +36,7 @@ N.aplicarIK=(o,e,ik)=>{const ids=ik.cadeia.map(id=>N.parte(o,id)).filter(Boolean
  for(let i=0;i<ps.length;i++){const p=ps[i],dir=Math.atan2(S[i+1].y-S[i].y,S[i+1].x-S[i].x),fi=i<ps.length-1?Math.atan2(ps[i+1].y,ps[i+1].x):0,a=dir-fi;let r=angD((a-pa)/D);const atual=e.partes[p.id]??p.rot,m=cl(ik.mistura??1,0,1);r=angD(atual+angD(r-atual)*m);out[p.id]=r;pa+=r*D}
  return out};
 const est1=N.estado;
-N.estado=(o,f)=>{const e=est1(o,f);e.t=f;if(o.iks&&o.iks.length&&o.tipo==='boneco'){for(const ik of o.iks){if(ik.ativo===false)continue;e['ikx:'+ik.nome]=N.v(o,'ikx:'+ik.nome,f);e['iky:'+ik.nome]=N.v(o,'iky:'+ik.nome,f);
+N.estado=(o,f)=>{const e=est1(o,f);e.t=f;Object.defineProperty(e,'__o',{value:o,configurable:true});if(o.iks&&o.iks.length&&o.tipo==='boneco'){for(const ik of o.iks){if(ik.ativo===false)continue;e['ikx:'+ik.nome]=N.v(o,'ikx:'+ik.nome,f);e['iky:'+ik.nome]=N.v(o,'iky:'+ik.nome,f);
   try{const r=N.aplicarIK(o,e,ik);if(r)Object.assign(e.partes,r)}catch(x){}}}return e};
 /** Grava o alvo do IK como chaves (px do espaço do objeto) */
 N.alvoIK=(o,nome,f,x,y,e)=>{N.chave(o,'ikx:'+nome,f,x,e);N.chave(o,'iky:'+nome,f,y,e)};
@@ -55,13 +55,38 @@ const tri=(c,img,s0,s1,s2,d0,d1,d2)=>{const [x0,y0]=s0,[x1,y1]=s1,[x2,y2]=s2,det
  c.beginPath();const A=gr(d0),B=gr(d1),C=gr(d2);c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.lineTo(C[0],C[1]);c.closePath();c.clip();
  c.transform(a,b,cc,dd,d0[0]-a*x0-cc*y0,d0[1]-b*x0-dd*y0);c.drawImage(img,0,0);c.restore()};
 /** Desenha a imagem com malha. Devolve false se não houver malha (desenho normal). */
-N.desenharMalha=(c,img,m,ix,iy,iw,ih,flex,onda,t)=>{if(!m||!img)return false;const sx=img.naturalWidth/iw,sy=img.naturalHeight/ih,V=[];
- for(let j=0;j<=m.ny;j++)for(let i=0;i<=m.nx;i++)V.push(N.vertice(m,i,j,iw,ih,flex,onda,t));const id=(i,j)=>j*(m.nx+1)+i;c.save();c.translate(ix,iy);
+N.desenharMalha=(c,img,m,ix,iy,iw,ih,flex,onda,t,sk)=>{if(!m||!img)return false;const sx=img.naturalWidth/iw,sy=img.naturalHeight/ih,V=[];
+ for(let j=0;j<=m.ny;j++)for(let i=0;i<=m.nx;i++){const v=N.vertice(m,i,j,iw,ih,flex,onda,t);V.push(sk?sk(v,j*(m.nx+1)+i):v)}const id=(i,j)=>j*(m.nx+1)+i;c.save();c.translate(ix,iy);
  for(let j=0;j<m.ny;j++)for(let i=0;i<m.nx;i++){const S=(a,b)=>[a/m.nx*img.naturalWidth,b/m.ny*img.naturalHeight];void sx;void sy;
   tri(c,img,S(i,j),S(i+1,j),S(i,j+1),V[id(i,j)],V[id(i+1,j)],V[id(i,j+1)]);tri(c,img,S(i+1,j),S(i+1,j+1),S(i,j+1),V[id(i+1,j)],V[id(i+1,j+1)],V[id(i,j+1)])}c.restore();return true};
+/* ---------- 3b) pele: pesos de esqueleto (linear blend skinning) sobre a malha ----------
+   malha.pesos = {ossos:[idParte,...] (o 1º é a própria parte), w:[[w0,w1,...] por vértice, soma 1]}.
+   O vértice acompanha os ossos que o influenciam: perto da articulação, a imagem dobra suave em vez de "quebrar". */
+const mat=(M)=>{const c=Math.cos(M.a)*M.s,s=Math.sin(M.a)*M.s;return[c,s,-s,c,M.x,M.y]};
+const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const inv=A=>{const d=A[0]*A[3]-A[1]*A[2]||1e-9,a=A[3]/d,b=-A[1]/d,c=-A[2]/d,dd=A[0]/d;return[a,b,c,dd,-(a*A[4]+c*A[5]),-(b*A[4]+dd*A[5])]};
+const REPOUSO={partes:{}};
+/** vértice (i,j) em coordenadas da parte (antes de flexão/onda) */
+const vRepouso=(m,i,j,iw,ih,ix,iy)=>{const v=N.vertice(m,i,j,iw,ih,0,0,0);return[ix+v[0],iy+v[1]]};
+/** Calcula pesos automáticos pela distância a cada osso (segmento articulação→ponta). dureza maior = transição mais curta. */
+N.pesosAuto=(o,p,opc={})=>{const d=p.desenho,m=d&&d.malha;if(!m)throw Error('A parte não tem malha.');const dureza=Math.max(1,opc.dureza??3),proprio=opc.proprio??4,ix=d.ix??0,iy=d.iy??-(d.w/2),iw=d.iw??p.comp,ih=d.ih??d.w;
+ let ossos=opc.ossos&&opc.ossos.length?opc.ossos.slice():[p.id,p.pai,...o.partes.filter(q=>q.pai===p.id).map(q=>q.id)].filter(Boolean);ossos=[p.id,...ossos.filter(x=>x!==p.id&&N.parte(o,x))];
+ const Mb=N.locais(o,REPOUSO),mp=mat(Mb[p.id]),W=[];
+ for(let j=0;j<=m.ny;j++)for(let i=0;i<=m.nx;i++){const[lx,ly]=vRepouso(m,i,j,iw,ih,ix,iy),X=mp[0]*lx+mp[2]*ly+mp[4],Y=mp[1]*lx+mp[3]*ly+mp[5],ws=ossos.map((id,n)=>{const b=Mb[id],vx=b.fx-b.x,vy=b.fy-b.y,l=vx*vx+vy*vy,t=l?Math.max(0,Math.min(1,((X-b.x)*vx+(Y-b.y)*vy)/l)):0,dist=Math.hypot(X-b.x-t*vx,Y-b.y-t*vy);return(n===0?proprio:1)/Math.pow(dist+4,dureza)});
+  const sm=ws.reduce((a,b)=>a+b,0)||1;W.push(ws.map(x=>Math.round(x/sm*1000)/1000))}
+ m.pesos={ossos,w:W,dureza};return m.pesos};
+/** pinta o peso do osso idx no vértice: move o peso para 'alvo' (0..1) com força f e reequilibra os outros (soma continua 1) */
+N.pintarPeso=(m,idx,i,j,alvo,f=1)=>{const P=m.pesos;if(!P)return;const k=j*(m.nx+1)+i,w=P.w[k];if(!w||idx<0||idx>=w.length)return;const novo=Math.max(0,Math.min(1,w[idx]+(alvo-w[idx])*f)),resto=1-novo,outros=w.reduce((a,x,n)=>n===idx?a:a+x,0);
+ for(let n=0;n<w.length;n++){if(n===idx)w[n]=Math.round(novo*1000)/1000;else w[n]=Math.round((outros>1e-6?w[n]/outros*resto:(n===(idx===0?1:0)?resto:0))*1000)/1000}return w};
+N.removerPesos=m=>{if(m)delete m.pesos};
+/** função de pele para desenharMalha: (vértice em coords da imagem, índice) → vértice deformado; null se a malha não tem pesos */
+N.pele=(p,m,e,ix,iy)=>{const P=m&&m.pesos,o=e&&e.__o;if(!P||!o||P.ossos[0]!==p.id)return null;
+ const Mn=e.__Mn||(Object.defineProperty(e,'__Mn',{value:N.locais(o,e),configurable:true}),e.__Mn),Mb=e.__Mb||(Object.defineProperty(e,'__Mb',{value:N.locais(o,REPOUSO),configurable:true}),e.__Mb);
+ if(!Mn[p.id]||!Mb[p.id])return null;const inP=inv(mat(Mn[p.id])),Bp=mat(Mb[p.id]),T=P.ossos.map(id=>Mn[id]&&Mb[id]?mul(inP,mul(mat(Mn[id]),mul(inv(mat(Mb[id])),Bp))):null);
+ return(v,k)=>{const w=P.w[k];if(!w)return v;const x=ix+v[0],y=iy+v[1];let X=0,Y=0,S=0;for(let n=0;n<w.length;n++){const t=T[n];if(!t||!w[n])continue;X+=w[n]*(t[0]*x+t[2]*y+t[4]);Y+=w[n]*(t[1]*x+t[3]*y+t[5]);S+=w[n]}return S?[X/S-ix,Y/S-iy]:v}};
 const dp0=N.desenharParte;
 N.desenharParte=(c,p,d,e)=>{if(dp0&&dp0(c,p,d,e))return true;if(d&&d.tipo==='imagem'&&d.malha&&N.imagemDe){const img=N.imagemDe(d.rec);if(!img)return false;const fl=e.pm&&e.pm[p.id]||0,on=e.pw&&e.pw[p.id]||0;
-  return N.desenharMalha(c,img,d.malha,d.ix??0,d.iy??-(d.w/2),d.iw??p.comp,d.ih??d.w,fl,on,e.t||0)}return false};
+  const ix=d.ix??0,iy=d.iy??-(d.w/2);return N.desenharMalha(c,img,d.malha,ix,iy,d.iw??p.comp,d.ih??d.w,fl,on,e.t||0,N.pele(p,d.malha,e,ix,iy))}return false};
 
 /* ---------- 4) caminhos vetoriais: nós Bézier {x,y,ax,ay,bx,by} (alças relativas), preenchimento, borda, pincéis ---------- */
 N.novoCaminho=(nos,extra)=>Object.assign({nos:nos||[],fechado:false,cor:'#7a5cd6',borda:'#222',esp:3,pincel:'liso',grad:null},extra||{});
