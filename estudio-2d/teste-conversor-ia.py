@@ -10,7 +10,7 @@ FLA=os.environ.get('TWILIGHT_FLA') or next((p for p in ['/tmp/tw/t.fla']+[os.pat
 if not FLA: print('Twilight FLA ausente: teste pulado');sys.exit(0)
 dados=tempfile.mkdtemp();MAPA='/tmp/mapa-pais.json';json.dump({},open(MAPA,'w'))
 OLL="""const fs=require('fs');require('http').createServer((q,s)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{s.setHeader('Content-Type','application/json');if(q.url==='/api/version')return s.end('{"version":"0.0-fake"}');if(q.url==='/api/tags')return s.end(JSON.stringify({models:[{name:'qwen2.5:3b'}]}));
-if(q.url==='/api/generate'){const p=JSON.parse(b).prompt||'';let r={};if(p.includes('TAREFA: hierarquia')){const o=JSON.parse(/orfas=(\\[.*\\])/.exec(p)[1]),m=JSON.parse(fs.readFileSync('/tmp/mapa-pais.json'));r={pais:Object.fromEntries(o.map(x=>[x.id,m[x.id]||'raiz']))}}else if(p.includes('TAREFA: explicar'))r={explicacao:'O arquivo parece corrompido ou em formato não suportado; tente reexportar do Animate.'};else if(p.includes('TAREFA: diagnostico'))r={acoes:[{acao:'reparentar',parte:'nao_existe',pai:'raiz'}]};return s.end(JSON.stringify({response:JSON.stringify(r)}))}s.statusCode=404;s.end('{}')})}).listen(11998,'127.0.0.1')"""
+if(q.url==='/api/generate'){const p=JSON.parse(b).prompt||'';let r={};if(p.includes('TAREFA: hierarquia')){const o=JSON.parse(/orfas=(\\[.*\\])/.exec(p)[1]),m=JSON.parse(fs.readFileSync('/tmp/mapa-pais.json'));r={pais:Object.fromEntries(o.map(x=>{const i=typeof x==='string'?x:x.id;return[i,m[i]||'raiz']}))}}else if(p.includes('TAREFA: explicar'))r={explicacao:'O arquivo parece corrompido ou em formato não suportado; tente reexportar do Animate.'};else if(p.includes('TAREFA: diagnostico'))r={acoes:[{acao:'reparentar',parte:'nao_existe',pai:'raiz'}]};return s.end(JSON.stringify({response:JSON.stringify(r)}))}s.statusCode=404;s.end('{}')})}).listen(11998,'127.0.0.1')"""
 oll=subprocess.Popen(['node','-e',OLL]);env=dict(os.environ,ASTRA_OLLAMA='http://127.0.0.1:11998')
 srv=subprocess.Popen(['node',SV,'--dados',dados,'--porta','8773'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=env);time.sleep(1.5)
 try:
@@ -114,6 +114,12 @@ try:
     ok('filtro não suportado (Bevel) é DECLARADO como perda, não escondido',any('BevelFilter' in x for x in fi['bev']),fi['bev'])
     ce=pg.evaluate("()=>{const F=Fla2D,l=[[0,0],[1/3,1/3],[2/3,2/3],[1,1]],io=[[0,0],[.6,0],[.4,1],[1,1]];return{lin:[.1,.5,.9].map(t=>F.easeCustom(l,t)),meio:F.easeCustom(io,.5),ini:F.easeCustom(io,.2),fim:F.easeCustom(io,.8)}}")
     ok('CustomEase: pontos lineares = identidade; ease in/out é simétrico e lento nas pontas (cálculo analítico)',all(abs(a-b)<.01 for a,b in zip(ce['lin'],[.1,.5,.9])) and abs(ce['meio']-.5)<.01 and ce['ini']<.2 and ce['fim']>.8,ce)
+    mv=pg.evaluate("""async(b64)=>{const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const rel=await __conversorIA.converter(u.buffer,'Twilight.fla',{ia:false,salvar:false,todasVistas:true});if(rel.erro)return{erro:rel.erro};const s=rel.similaridadePorAngulo;return{n:s&&s.n,min:s&&s.minimo,media:s&&s.media,ruins:s&&s.lista.filter(x=>x.pct<85).map(x=>x.nome+':'+x.pct)}}""",b64)
+    print('   comparação multi-vista (real):',mv)
+    ok('comparação visual de TODAS as vistas do Twilight real (≥ 10 vistas, média ≥ 90%)',mv.get('n',0)>=10 and (mv.get('media') or 0)>=90,mv)
+    qv=pg.evaluate("async()=>{const r=await __conversorIA.validarIA();return{simulado:r.simulado,modelo:r.modelo,ok:r.ok,hier:r.hierarquia&&r.hierarquia.total,json:r.json&&r.json.total,ver:r.veredito,aviso:r.aviso,ui:!![...document.querySelectorAll('button')].find(b=>/Validar Qwen/.test(b.textContent))}}")
+    print('   validarIA (servidor de TESTE):',qv)
+    ok('validarIA roda de ponta a ponta e marca o servidor simulado como SEM valor de validação',qv['simulado'] is True and qv['ok'] is False and qv['hier']>=10 and qv['json']==4 and qv['ui'],qv)
     # 3) reparo
     rp=pg.evaluate("""()=>{const C=__conversorIA,o=JSON.parse(JSON.stringify(window.__o));const ps=o.partes.filter(p=>p.id!=='raiz');ps[0].x=NaN;ps[1].pai=ps[2].id;ps[2].pai=ps[1].id;ps[3].pai='fantasma';ps[4].desenho.rec='nao_existe';const rel=[];const n=C.reparar(o,__estudio.P.recursos,rel);
       return{n,tipos:rel.map(r=>r.det),partes:o.partes.length,sem:o.partes.every(p=>p.id==='raiz'||o.partes.some(q=>q.id===p.pai)||p.pai==='raiz'),finito:o.partes.every(p=>isFinite(p.x))}}""")

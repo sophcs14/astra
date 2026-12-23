@@ -85,6 +85,27 @@ function pontuar(A,B){let uni=0,inter=0,dc=0;for(let i=0;i<A.data.length;i+=4){c
 async function comparar(o,F,prev){const R=o.__rast;if(!R||!R.lista)return{aplicavel:false,motivo:'sem referência vetorial (SWF achatado)'};const T=160,orig=await renderOriginal(o,R,F,360),pup=await renderPuppet(o,360);if(!orig)return{aplicavel:false,motivo:'sem original'};
  const A=normaliza(orig,T),B=normaliza(pup,T),s=pontuar(A,B);if(prev){const pc=prev.getContext('2d'),W=prev.width/3,H=prev.height;pc.fillStyle='#fff';pc.fillRect(0,0,prev.width,H);const put=(img,x)=>{const t=el('canvas',null,{width:T,height:T});t.getContext('2d').putImageData(img,0,0);pc.drawImage(t,x,0,W,H)};put(A,0);put(B,W);const df=pc.createImageData(T,T);for(let i=0;i<df.data.length;i+=4){const a=A.data[i+3]>40,b=B.data[i+3]>40;df.data[i]=a&&!b?230:0;df.data[i+1]=a&&b?180:0;df.data[i+2]=!a&&b?230:0;df.data[i+3]=a||b?255:0}put(df,2*W)}
  return{aplicavel:true,...s}}
+/** compara CADA vista (quadro-chave da linha do tempo do puppet) do original com o puppet convertido: mesma pontuação do comparar, por ângulo */
+async function compararAngulos(o,F){const r=[];for(const [k,ag] of(o.angulos||[]).entries()){if(!ag.__rast)continue;const oo={...o,partes:ag.partes};Object.defineProperty(oo,'__rast',{value:ag.__rast});try{const s=await comparar(oo,F,null);if(s.aplicavel)r.push({nome:ag.nome,pct:s.pct,iou:s.iou,cor:s.cor})}catch(e){r.push({nome:ag.nome,erro:e.message})}}
+ const ok=r.filter(x=>x.pct!=null);return{n:r.length,minimo:ok.length?Math.min(...ok.map(x=>x.pct)):null,media:ok.length?Math.round(ok.reduce((a,x)=>a+x.pct,0)/ok.length*10)/10:null,lista:r}}
+
+/* ---------- validação do modelo local (Qwen) no Ally: mede o que ele FAZ DE VERDADE, com gabarito semântico e ids neutros ---------- */
+async function validarIA({onProg=()=>{}}={}){const R={quando:new Date().toISOString()};const ia=await iaDisponivel();
+ if(!ia){R.ok=false;R.motivo='Ollama não respondeu ou não há modelo instalado. No Ally: instale o Ollama e rode "ollama pull qwen2.5:7b".';return R}
+ R.modelo=ia.modelo;try{R.versaoOllama=(await fetch(ia.base+'/api/version').then(r=>r.json())).version}catch(e){}
+ R.simulado=/fake|mock|simul/i.test(String(R.versaoOllama||''));if(R.simulado)R.aviso='Servidor de teste (simulado): NÃO vale como validação do modelo real.';
+ /* puppet de gabarito: Lumi (original da Astra) com ids neutros p1..pn; o pai certo é o do desenho original */
+ const base=N.alicornio('gabarito'),ps=base.partes.filter(p=>p.id!=='raiz'),neutro=new Map(ps.map((p,i)=>[p.id,'p'+(i+1)]));
+ const o=clone(base);for(const p of o.partes){if(p.id==='raiz')continue;p.id=neutro.get(p.id);p.pai=p.pai==='raiz'||!neutro.has(p.pai)?'raiz':neutro.get(p.pai)}
+ const certo={};for(const p of o.partes)if(p.id!=='raiz')certo[p.id]=p.pai;const ids=Object.keys(certo),filhos=ids.filter(id=>certo[id]!=='raiz');
+ const aval=o.partes.filter(p=>p.id!=='raiz');
+ for(const p of o.partes)if(p.id!=='raiz')reparentar(o,p.id,'raiz');   /* tudo solto */
+ onProg('Perguntando ao '+ia.modelo+'…');const t0=performance.now(),obj=clone(o);const n=await reconstruirIA(obj,ia,filhos,[]);R.latenciaMs=Math.round(performance.now()-t0);
+ const por={};obj.partes.forEach(p=>por[p.id]=p.pai);let c1=0;for(const id of filhos)if(por[id]===certo[id])c1++;R.hierarquia={total:filhos.length,aceitas:n,certas:c1,pct:filhos.length?Math.round(c1/filhos.length*1000)/10:null,nota:'ids neutros (p1…pn): a IA só tem geometria; o gabarito é o esqueleto original do desenho'};
+ /* taxa de JSON válido: 4 perguntas curtas com o formato exigido */
+ let v=0,tot=4,ms=[];for(let k=0;k<tot;k++){const sub=filhos.slice(k*3,k*3+6);const t=performance.now();const j=await perguntar(ia,'TAREFA: hierarquia\nResponda JSON: {"pais":{"<id>":"<idPai>"}} usando apenas os ids de "todas".\norfas='+JSON.stringify(sub)+'\ntodas='+JSON.stringify(ids),90000);ms.push(performance.now()-t);if(j&&j.pais&&typeof j.pais==='object'&&sub.every(id=>typeof j.pais[id]==='string'))v++}
+ R.json={validos:v,total:tot,latenciaMediaMs:Math.round(ms.reduce((a,b)=>a+b,0)/ms.length)};
+ R.ok=!R.simulado&&R.hierarquia.pct!=null&&R.json.validos>=Math.ceil(tot*.75);R.veredito=R.simulado?'simulado: sem valor de validação':R.ok?'modelo adequado para o conversor':'modelo fraco para o conversor: as sugestões continuam sendo validadas e descartadas se piorarem, mas use qwen2.5:7b ou maior';return R}
 /* ---------- verificar articulações e edição ---------- */
 async function verificar(o){const falhas=[],ps=o.partes.filter(p=>p.id!=='raiz'),art=ps.filter(p=>p.pai!=='raiz');const M0=mundo(o);let ok=0;
  for(const p of art){const c=clone({...o,trilhas:{}}),q=c.partes.find(x=>x.id===p.id);q.rot=(q.rot||0)+30;const est=N.estado(c,0),M=N.locais(c,est),m0=M0[p.id],m1=M[p.id];if(!m1||Math.hypot(m1.x-m0.x,m1.y-m0.y)>.5){falhas.push(p.id+': pivô se mexeu ao girar');continue}
@@ -131,6 +152,7 @@ async function converter(buf,nome,{ia=false,todasVistas=false,onProg=()=>{},prev
      else if(ac.acao==='pivo'){const p=c.partes.find(x=>x.id===ac.parte),d=p&&p.desenho;if(d&&d.tipo==='imagem'){const pt={topo:[d.ix+d.iw/2,d.iy],base:[d.ix+d.iw/2,d.iy+d.ih],esquerda:[d.ix,d.iy+d.ih/2],direita:[d.ix+d.iw,d.iy+d.ih/2],centro:[d.ix+d.iw/2,d.iy+d.ih/2]}[ac.ponto];if(pt&&mudarPivo(c,p.id,pt[0],pt[1]))n++}}}
     if(n){const s2=await comparar(c,F,null),v2=await verificar(c),melhorou=(!sim.aplicavel||s2.pct>=sim.pct-.5)&&v2.ok>=ver.ok&&v2.falhas.length<=ver.falhas.length;rel.ia.propostas=n;if(melhorou){o.partes=c.partes;sim=await comparar(o,F,prev);ver=v2;rel.ia.aceitas=(rel.ia.aceitas||0)+n;rel.reconstrucoes.push({tipo:'reconstrução (IA)',det:n+' ajuste(s) sugerido(s) por '+iaInfo.modelo+' aceitos após teste'})}else{rel.ia.recusadas=n;rel.avisos.push('A IA sugeriu '+n+' ajuste(s), mas o teste mostrou que piorariam: descartados.')}}}}
   rel.similaridade=sim.aplicavel?{pct:sim.pct,iou:Math.round(sim.iou*1000)/10,cor:Math.round(sim.cor*1000)/10}:{aplicavel:false,motivo:sim.motivo};rel.articulacoes=ver;if(sim.aplicavel&&sim.pct<80)rel.avisos.push('Aparência com '+sim.pct+'% de semelhança: confira a prévia.');if(ver.falhas.length)rel.avisos.push(ver.falhas.length+' articulação(ões) com problema.');
+  if(o.angulos&&o.angulos.length>1){try{const ca=await compararAngulos(o,window.Fla2D);rel.similaridadePorAngulo=ca;if(ca.minimo!=null)rel.avisos.push('Comparação em '+ca.n+' vistas (quadros-chave do puppet): média '+ca.media+'%, pior '+ca.minimo+'%.')}catch(e){}}
   rel.ia.chamadas=iaInfo&&iaInfo.chamadas||0;
   await passo(6,async()=>{if(!salvar){rel.salvo=null;return}rel.salvo=await salvarBiblioteca(o,nome,rel)});
   rel.nota='Suas cenas e animações não foram alteradas.';
@@ -149,11 +171,12 @@ function abrir(){if(painel){painel.style.display='flex';return}
  const arq=el('input',null,{type:'file',accept:'.fla,.xfl,.zip,.swf',hidden:true}),arqSwf=el('input',null,{type:'file',accept:'.swf',hidden:true});
  const barra=el('div');barra.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
  const bI=el('button','Importar FLA'),bC=el('button','Converter com IA'),ckV=el('input',null,{type:'checkbox'}),lV=el('label');lV.append(ckV,' todos os ângulos (mais lento)');lV.style.fontSize='12.5px';
- const bX=el('button','Fechar');bC.disabled=true;barra.append(bI,bC,lV,bX);
+ const bX=el('button','Fechar'),bQ=el('button','🧠 Validar Qwen');bQ.title='Mede o modelo local de verdade (hierarquia com ids neutros, JSON, latência)';bC.disabled=true;barra.append(bI,bC,lV,bQ,bX);
  const pb=el('div');pb.style.cssText='height:10px;background:#123;border-radius:6px;overflow:hidden';const pbi=el('div');pbi.style.cssText='height:100%;width:0;background:#2bd;transition:width .2s';pb.append(pbi);const txt=el('div','Escolha um .fla, .xfl, .zip ou .swf. O arquivo original não é alterado.');txt.style.cssText='font-size:13px;color:#8fe';
  const meio=el('div');meio.style.cssText='display:flex;gap:10px;flex-wrap:wrap;overflow:auto;min-height:60px';const prev=el('canvas',null,{width:960,height:320});prev.style.cssText='width:100%;max-width:520px;background:#fff;border-radius:6px;display:none';const relD=el('div');relD.style.cssText='flex:1;min-width:260px;font-size:12.5px;white-space:pre-wrap;overflow:auto;max-height:46vh';meio.append(prev,relD);
  const acoes=el('div');acoes.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
  c.append(h,barra,pb,txt,meio,acoes,arq,arqSwf);painel.append(c);document.body.append(painel);
+ bQ.onclick=async()=>{bQ.disabled=true;txt.textContent='Validando o modelo local…';try{const r=await validarIA({onProg:t=>txt.textContent=t});txt.textContent=r.motivo||('Modelo '+r.modelo+(r.simulado?' (SIMULADO — sem valor)':'')+': hierarquia '+r.hierarquia.certas+'/'+r.hierarquia.total+' ('+r.hierarquia.pct+'%), JSON '+r.json.validos+'/'+r.json.total+', '+r.json.latenciaMediaMs+' ms/resposta. '+r.veredito)}catch(e){txt.textContent='Erro: '+e.message}finally{bQ.disabled=false}};
  const prog=(f,t)=>{pbi.style.width=Math.round(f*100)+'%';txt.textContent=t};
  const mostrar=async(rel)=>{limparTemp(estado.rel);estado.rel=rel;const L=[];const a=rel.arquivo;L.push('Arquivo: '+a.nome+' ('+Math.round(a.bytes/1024)+' KB)\nFormato: '+(a.formato||'?')+' · '+(a.versao||''));L.push('Método: '+(rel.metodo||'—')+(rel.ia.usada?' + IA local ('+rel.ia.modelo+')':' (só regras)'));
   if(rel.erro)L.push('\n❌ '+rel.erro+(rel.explicacaoIA?'\n🧠 '+rel.explicacaoIA:''));const r=rel.recuperado;if(r.partes!=null)L.push('\nRecuperado: '+r.partes+' parte(s), '+r.articuladas+' articulada(s), '+r.angulos+' ângulo(s), '+r.variantesBocaOlhoExpressao+' variante(s) de boca/olho/expressão, '+r.chavesDeAnimacao+' chave(s) de animação');
@@ -177,5 +200,5 @@ function abrir(){if(painel){painel.style.display='flex';return}
  window.__conversorIAUI={ler,rodar,prog,bI,bC,prev}}
 {/* alterna entre desenhar o vetor original (SVG, nítido em qualquer zoom) e o PNG de reserva (mais rápido) */const bv=el('button','▱ Vetor: desligado');bv.id='bVetor';bv.title='Desenhar as peças importadas em vetor (SVG original) em vez de PNG';let vtr=false;try{vtr=localStorage.getItem('astra.vetor')==='1'}catch(e){}const ap=()=>{N.vetor=vtr;bv.textContent='▱ Vetor: '+(vtr?'ligado':'desligado');E.desenhar()};bv.onclick=()=>{vtr=!vtr;try{localStorage.setItem('astra.vetor',vtr?'1':'0')}catch(e){}ap()};const r0=$('bDesemp');if(r0)r0.parentNode.insertBefore(bv,r0);else document.body.append(bv);setTimeout(ap,0)}
 const bt=el('button','🧪 Conversor FLA');bt.id='bConvIA';bt.title='Importar FLA/SWF com conversão assistida por IA local';bt.onclick=abrir;const ref=$('bDesemp');if(ref)ref.parentNode.insertBefore(bt,ref);else document.body.append(bt);
-window.__conversorIA={analisar,converter,reparar,reconstruir,reconstruirIA,verificar,comparar,hierarquiaPlana,papelDe,reparentar,mundo,limparTemp,salvarBiblioteca,abrir,iaDisponivel};
+window.__conversorIA={validarIA,compararAngulos,analisar,converter,reparar,reconstruir,reconstruirIA,verificar,comparar,hierarquiaPlana,papelDe,reparentar,mundo,limparTemp,salvarBiblioteca,abrir,iaDisponivel};
 })();

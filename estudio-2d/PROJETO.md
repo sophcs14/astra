@@ -38,3 +38,19 @@
 - A IA só entra onde as regras não resolvem (partes órfãs, diagnóstico de falha, explicação de erro). Sugestões vão para uma CÓPIA, em lista branca de ações, e só valem se aparência e articulações não piorarem.
 - Proteção: o personagem convertido é retirado da cena; foto das cenas antes/depois e restauração automática; recursos temporários limpos ao fechar; original nunca alterado/executado (ActionScript ignorado).
 - Teste: `python3 estudio-2d/teste-conversor-ia.py` (Twilight real: 112 partes, 70 articuladas, semelhança 99,5%, 70/70 articulações; IA simulada).
+
+## Limitações do Astra FLA Converter (2026-12-23)
+**Resolvido e testado**
+- **Vetores originais**: cada peça guarda o SVG original (`desenho.vetor`) além do PNG de reserva. Botão `▱ Vetor` desenha em vetor (nítido em qualquer zoom). SVG só entra se passar em `N.svgSeguro` (sem script, eventos, `foreignObject`, `@import`, links externos); no Twilight real: 109 peças, 332 KB, IoU vetor×PNG 99,6 %. Salvar/abrir, biblioteca e cache carregam o vetor.
+- **Áudio**: XFL (`DOMSoundItem` + `soundName/soundSync/soundLoop/inPoint44/outPoint44`) e SWF (`DefineSound`, `StartSound`, fluxo MP3) viram faixas de áudio da cena, com corte e repetição. Sons dentro de símbolos/clipes são contados e declarados, não posicionados.
+- **FLA binário (CS4-)**: leitor real de Compound File (FAT, mini-FAT, diretório); extrai PNG/JPEG/WAV/MP3 gravados sem compressão; se houver `nome.swf` em `amostras`, oferece converter por ele.
+- **Filtros/mistura/easing**: Blur, Glow, DropShadow (externos) e AdjustColor viram filtros SVG; `blendMode` multiply/screen/overlay/darken/lighten/difference/hardlight/add; `CustomEase` (Bézier por pontos). O que não é suportado entra na lista de perdas do relatório.
+- **Comparação visual**: por vista (quadro‑chave do puppet) — Twilight real: 19 vistas, média 99,3 %, pior 98,5 %.
+- **IA**: `validarIA()` (botão 🧠 e Diagnóstico) mede hierarquia com ids neutros (gabarito = esqueleto da Lumi), JSON válido e latência; marca servidor simulado como “sem valor”. **Falta rodar com o Qwen real no Ally.**
+- Diagnóstico › amostras agora converte cada arquivo pelo conversor (semelhança, articulações, sons, perdas).
+
+**Pendências reais**
+- Linha do tempo/formas do FLA binário: formato proprietário não documentado (sem amostra CS4 real para engenharia reversa).
+- Só o Twilight real estava disponível; outras puppets: coloque em `amostras` e rode o Diagnóstico.
+- Efeitos de filtro interno/Bevel/Gradient, `blendMode` subtract/invert/alpha/erase; tween de cor (tint/brilho) e Motion Tween CC (`AnimationCore`) sem amostra real; clipes de filme ficam no quadro 0.
+- Testes de áudio/CFB/filtros usam arquivos sintéticos (provam o leitor, não a compatibilidade com arquivos do Animate).
