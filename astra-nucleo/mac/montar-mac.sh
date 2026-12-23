@@ -6,7 +6,7 @@
 # Precisa das Ferramentas de Linha de Comando da Apple (swiftc, lipo, codesign, hdiutil): xcode-select --install
 set -euo pipefail
 cd "$(dirname "$0")"
-MAC="$(pwd)"; N="$(cd .. && pwd)"; EL="$(cd ../.. && pwd)"; ID="${ASTRA_ASSINATURA:--}"; VER="1.0.0"
+MAC="$(pwd)"; N="$(cd .. && pwd)"; EL="$(cd ../.. && pwd)"; ID="${ASTRA_ASSINATURA:--}"; VER="$(sed -n 's/.*"versao"[^"]*"\([0-9.]*\)".*/\1/p' "$N/versao.json" 2>/dev/null | head -1)"; VER="${VER:-1.0.0}"
 for c in swiftc lipo codesign hdiutil shasum sips iconutil plutil; do command -v "$c" >/dev/null || { echo "Falta '$c'. Rode: xcode-select --install"; exit 1; }; done
 OUT="$MAC/saida/$(date +%Y%m%d-%H%M%S)"; APP="$OUT/Astra.app"; RES="$APP/Contents/Resources/EclipseLink"
 mkdir -p "$APP/Contents/MacOS" "$RES"; echo "Saida (nova, nada anterior e apagado): $OUT"

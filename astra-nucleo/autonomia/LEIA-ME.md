@@ -56,6 +56,21 @@ node astra-auto.js aplicar --confirmo
 - Na interface: Controle autônomo › "Atualizar a Astra" (ver → aplicar → desfazer).
 - Validar o Qwen real e a ponte PowerShell: `..\validar-autonomia.cmd` (Ally). Os portões Godot/Gradle têm testes com executáveis falsos (`teste-gates.js`).
 
+## Atualizador integrado (Configurações › Atualização da Astra)
+Botão **Verificar atualizações** (e verificação automática a cada 24 h, só consulta, nunca aplica), versão atual/nova, novidades, **Atualizar Astra** com barra de progresso por etapas
+(consultar → baixar → conferir assinatura → testar → backup → instalar → compilar no Mac → concluir), erros legíveis, histórico e **Voltar à versão anterior**.
+- **Fonte**: só `https://github.com/sophcs14/astra` (https; qualquer outra origem é recusada). O repositório é privado: usa o `git` do aparelho com as credenciais que você já tem (Git Credential Manager / Chaves do macOS). **Nenhum token é lido, guardado ou escrito.**
+- **Integridade, origem e assinatura**: `MANIFESTO-VERSAO.json` traz o SHA-256 de cada arquivo e é assinado com **Ed25519**. Arquivo alterado, arquivo extra ou faltando, versão do manifesto diferente → recusa. Na 1ª vez a Astra mostra a **impressão digital** da chave e só a fixa com a sua confirmação; depois, assinatura de outra chave é recusada. Sem assinatura válida só com a caixa "aceitar sem assinatura".
+- **Testes antes de trocar**: a versão nova é baixada para `dados/atualizacao/stage`, confere-se a sintaxe (JS/JSON) e rodam os testes listados em `versao.json`. Falhou → nada é trocado.
+- **Backup e restauração automática**: antes de trocar, copia os arquivos que serão substituídos para `dados/atualizacao/backups/<data>-<versão>`; troca por arquivo (atômico), confere SHA-256 e roda um teste real da versão instalada; se algo falhar, **restaura sozinho** (arquivo criado pela atualização é guardado em `novos-removidos`, não apagado). **Voltar** restaura um backup e guarda o estado de agora antes.
+- **Preserva** `dados/`, `projetos.json`, projetos, `puppets-baixados`, memórias, modelos de IA e configurações (nunca entram na lista). Nunca apaga arquivo.
+- **Partes independentes**: Núcleo, Motor de autonomia, Estúdios, Ferramentas (marque só o que quer).
+- **Mac**: reaproveita o que já funcionou: `mac/montar-mac.sh` (compila localmente, assinatura ad hoc) → `verificar-mac.sh` → `instalar-mac.sh` (com `ASTRA_SIM=1`, que só pula "continuar"/"abrir" porque você já autorizou na tela; a pergunta de reassinar continua sua). O Astra.app antigo fica como `Astra.app.anterior-<data>`. Não remove quarentena, não desliga Gatekeeper. Pede para fechar a Astra.
+- **Ally/Windows**: a Astra roda da pasta do repositório; troca os arquivos no lugar e, se o lançador (`lancador/*.cs`) mudou e você marcou, roda o `criar-exe.ps1` existente (que guarda o .exe antigo em backup; se falhar, o atual continua).
+- **Autorização**: `atualiza_iniciar` e `atualiza_voltar` exigem `autorizo:true` (caixa + botão); a parada de emergência vale. Verificar/atualizar rodam em segundo plano (`node astra-auto.js atualiza-rodar`); a tela consulta `atualiza_estado`.
+- **Dono (publicar versão)**: `node astra-auto.js liberar-versao --gerar-chave <arq.pem>` (uma vez; o arquivo fica FORA do repositório) e `node astra-auto.js liberar-versao --versao 1.1.0 --chave <arq.pem> --novidade "texto|outro"`; depois `git add -A`, commit e push. Sem isso o repositório não tem manifesto e a Astra só aceita com "sem assinatura".
+- Mac: rota `/api/auto` só local e só `atualiza_*` em `node/servidor.mjs`. Testes: `teste-atualizador.js` (24, repositórios git locais), `node/testes.mjs`, `teste-ui` (painel).
+
 ## Desafios de jogos e medição de autonomia (`desafios.js`)
 
 - `node astra-auto.js desafios listar|validar|rodar|aprendizado [--lang java|luau|godot] [--nivel N] [--nivel-max N] [--id x] [--modelo m]` (no Ally: `..\validar-jogos.cmd`).

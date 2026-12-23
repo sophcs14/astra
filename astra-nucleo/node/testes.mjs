@@ -104,3 +104,11 @@ test('ollama: caminhos fixos e origem', async () => {
   assert.equal((await pede({ path: '/ollama/api/tags', headers: { Origin: 'http://evil.com' } })).s, 403);
   assert.ok([200, 502].includes((await pede({ path: '/ollama/api/tags' })).s));
 });
+
+test('atualizador: rota /api/auto so com atualiza_*, so local, nunca devolve token; painel servido', async () => {
+  const e = await api('auto', { op: 'atualiza_estado' }); assert.equal(e.s, 200, e.t); assert.equal(e.j.ok, true); assert.match(e.j.dados.atual, /^\d+\.\d+\.\d+$/); assert.equal(e.j.dados.origem, 'https://github.com/sophcs14/astra.git'); assert.doesNotMatch(e.t, /ghp_|token/i);
+  assert.equal((await api('auto', { op: 'criar' })).s, 404); assert.equal((await api('auto', { op: 'atualiza_../x' })).s, 404);
+  const i = await api('auto', { op: 'atualiza_iniciar' }); assert.equal(i.j.ok, false); assert.match(i.j.erro, /autorizacao/);
+  const v = await api('auto', { op: 'atualiza_voltar', id: '20260101000000-1.0.0' }); assert.equal(v.j.ok, false); assert.match(v.j.erro, /autorizacao/);
+  const u = await pede({ path: '/atualizacao-ui.js' }); assert.equal(u.s, 200); assert.equal((await pede({ path: '/autonomia-ui.js' })).s, 404);
+});

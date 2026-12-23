@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { criar, Erro } from './projetos.mjs';
 import { criarRede, loopback } from './rede.mjs';
 import { criarSync } from './sync.mjs';
+import { createRequire } from 'node:module';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), NUCLEO = path.dirname(AQUI), RAIZ = path.dirname(NUCLEO);
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -26,7 +27,7 @@ const rede = criarRede({ dados: DADOS, registro, tratar: (q, s, r) => tratar(q, 
 let fim = Date.now() + MINUTOS * 60000;
 
 const TIPOS = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.fla': 'application/octet-stream' };
-const ESTATICOS = new Set(['nucleo.js', 'forja.js', 'executor.js', 'painel.js', 'app.html', 'app.js', 'testes.js', 'testes-modelo.js', 'testes.html', 'painel.html']);
+const ESTATICOS = new Set(['nucleo.js', 'forja.js', 'executor.js', 'painel.js', 'app.html', 'app.js', 'atualizacao-ui.js', 'testes.js', 'testes-modelo.js', 'testes.html', 'painel.html']);
 const PUBLICOS_REMOTOS = /^(parear\.html|parear\.js|manifest\.webmanifest|icone-\d+\.png|icone\.svg)$/;
 const SO_LOCAL_WEB = /^(rede\.html|rede\.js)$/;
 const CSP = (extra = '') => `default-src 'self'; script-src 'self'${extra}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:11434; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'`;
@@ -75,6 +76,11 @@ async function tratar(q, s, remoto) {
       }
       if (rota.startsWith('sync/')) { const S = SY.rotas[chavRota]; if (!S) throw new Erro(404, 'rota desconhecida'); return json(s, 200, S(arg, d, quem)); }
       if (chavRota === 'POST encerrar') { if (remoto) throw new Erro(403, 'so no proprio computador'); json(s, 200, { ok: true }); setTimeout(() => sair(), 200); return; }
+      if (rota === 'auto') {                                // atualizador (so no proprio computador; so as operacoes atualiza_*)
+        if (remoto) throw new Erro(403, 'so no proprio computador');
+        const op = String(d?.op ?? 'atualiza_estado'); if (!/^atualiza_[a-z]{3,12}$/.test(op)) throw new Erro(404, 'operacao desconhecida neste aparelho');
+        const API = createRequire(import.meta.url)('../autonomia/api.js'); return json(s, 200, await API.executar(op, d, { dados: DADOS, projetos: PROJETOS, repo: RAIZ }));
+      }
       const f = P.rotas[chavRota]; if (!f) throw new Erro(404, 'rota desconhecida'); if (remoto && P.soLocal.has(chavRota)) throw new Erro(403, 'esta acao so pode ser feita no proprio computador');
       const r = f(arg, d, corpo); return json(s, 200, r);
     }

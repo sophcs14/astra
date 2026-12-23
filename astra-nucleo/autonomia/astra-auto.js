@@ -18,6 +18,8 @@ const AJUDA = `Astra autonomia (so em copias, so IA local, parada de emergencia 
   node astra-auto.js aplicar --confirmo [--aceito-seguranca]   (so depois de revisar 'diferencas')
   node astra-auto.js atualizar --de <pasta com a versao nova do repositorio> [--confirmo]    (mostra o que muda; aplica so com --confirmo; backup e desfazer)
   node astra-auto.js desfazer-aplicacao <pasta do lote>
+  node astra-auto.js atualiza-rodar --repo <pasta>                                                    (segundo plano; usado pelo botao Atualizar)
+  node astra-auto.js liberar-versao ...                                                               (so o dono: assina a versao; ver liberar-versao.js)
 Opcoes gerais: --dados <pasta> (padrao astra-nucleo/dados), --base http://127.0.0.1:11434`;
 
 function args(av) {
@@ -56,6 +58,8 @@ const saida = o => console.log(typeof o === 'string' ? o : JSON.stringify(o, nul
         const corpo = o.entrada ? JSON.parse(fs.readFileSync(o.entrada, 'utf8').replace(/^\uFEFF/, '')) : (o.json ? JSON.parse(o.json) : {});
         const r = await API.executar(o._[1], corpo, { dados, base: o.base, ferramentas: o.ferramentas, projetos: path.resolve(o.projetos || path.join(__dirname, '..', 'projetos.json')) }); console.log(JSON.stringify(r)); process.exitCode = r.ok ? 0 : 1; break;
       }
+      case 'atualiza-rodar': { try { await require('./atualizador').rodarJob(dados, path.resolve(o.repo || path.join(__dirname, '..', '..'))); saida({ ok: true }); } catch (e) { saida({ erro: e.message }); process.exitCode = 1; } break; }
+      case 'liberar-versao': saida(require('./liberar-versao').cli(o, path.resolve(__dirname, '..', '..'))); break;
       case 'tarefa-rodar': { const r = await T.rodar(dados, o._[1], { dados, base: o.base, ferramentas: o.ferramentas }, o.ate === 'planejar' ? 'planejar' : 'tudo'); saida({ id: r.id, estado: r.estado, motivo: r.motivo }); process.exitCode = r.estado === 'concluida' || r.estado === 'planejada' ? 0 : 1; break; }
       case 'tarefas': saida(T.listar(dados)); break;
       case 'memoria': saida(T.lerMemoria(dados)); break;

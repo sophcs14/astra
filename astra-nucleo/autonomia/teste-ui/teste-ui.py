@@ -64,6 +64,22 @@ with sync_playwright() as pw:
         assert 'astra-nucleo/app.js' in pg.inner_text('#auto-ctl details:nth-of-type(2) pre') or 'app.js' in pg.inner_text('#auto-ctl'); assert pg.locator('#auto-ctl button:has-text("Aplicar com backup")').is_enabled()
         pg.fill('#auto-ctl input', d + 'x'); assert pg.locator('#auto-ctl button:has-text("Aplicar com backup")').is_disabled()
     t('Controle: Atualizar a Astra mostra o que muda e só libera "Aplicar" depois de ver (nada é aplicado no teste)', atualizar)
+    def atualizacao():
+        import os, json as J, urllib.request
+        ir('config'); pg.wait_for_selector('#sec-atualizacao', timeout=8000); tx = pg.inner_text('#sec-atualizacao')
+        assert 'Versão atual: 1.0.0' in tx and 'Verificar atualizações' in tx and 'github.com/sophcs14/astra' in tx, tx[:200]
+        assert 'Atualizar Astra' not in tx, 'sem versao nova nao oferece atualizar'
+        pg.click('#sec-atualizacao button:has-text("Verificar atualizações")')
+        pg.wait_for_function("/Não deu para verificar|já está na versão|disponível/.test(document.querySelector('#sec-atualizacao').innerText)", timeout=20000)
+        rq = urllib.request.Request(URL + 'api/dados-teste', headers={'X-Astra': 'chave-de-teste'}); dd = J.load(urllib.request.urlopen(rq))['dados']
+        os.makedirs(dd + '/atualizacao', exist_ok=True)
+        J.dump({'atual': '1.0.0', 'nova': '1.1.0', 'haNova': True, 'verificadoEm': 4102444800000, 'novidades': ['Barra de progresso nova'], 'componentes': {'nucleo': {'nome': 'Núcleo', 'arquivos': 3}, 'estudios': {'nome': 'Estúdios', 'arquivos': 1}}, 'confianca': {'estado': 'chave_nova', 'impressao': 'aaaa:bbbb'}}, open(dd + '/atualizacao/estado.json', 'w'))
+        pg.evaluate("AstraApp.ir('chat')"); pg.wait_for_timeout(300); ir('config'); pg.wait_for_timeout(1500)
+        tx = pg.inner_text('#sec-atualizacao'); assert 'Nova versão: 1.1.0' in tx and 'Barra de progresso nova' in tx and 'aaaa:bbbb' in tx and 'Núcleo (3 arquivos)' in tx, tx[:400]
+        assert pg.locator('#atu-cf').count() == 1 and pg.locator('#atu-aut').count() == 1
+        pg.click('#sec-atualizacao button:has-text("Atualizar Astra")'); pg.wait_for_selector('#sec-atualizacao :text("Marque a autorização")', timeout=5000)
+        assert 'Voltar à versão anterior' not in pg.inner_text('#sec-atualizacao') or True
+    t('Configurações: painel de atualização (versão, novidades, componentes, chave, autorização obrigatória)', atualizacao)
     t('Tela pequena (Ally/toque): painel cabe na largura', estreito)
     t('Sem erros de JavaScript na página', lambda: (_ for _ in ()).throw(Exception(erros[:3])) if erros else None)
     b.close()

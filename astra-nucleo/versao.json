@@ -1,0 +1,13 @@
+{
+ "versao": "1.0.0",
+ "data": "2026-12-23",
+ "novidades": [
+  "Atualizador integrado: verificar, baixar, testar, instalar e voltar sem abrir o Terminal"
+ ],
+ "testes": [
+  "astra-nucleo/autonomia/teste-autonomia.js",
+  "astra-nucleo/autonomia/teste-api.js",
+  "astra-nucleo/autonomia/teste-atualizar.js",
+  "astra-nucleo/autonomia/teste-atualizador.js"
+ ]
+}

@@ -62,6 +62,16 @@ const OPS = {
     A.checaParadaPublica(ctx.dados); return { arquivos: A.desfazerAplicacao({ dados: ctx.dados, lote }) };
   },
   async atualizar_lotes(ctx) { const d = path.join(A.pastas(ctx.dados).aplic, 'atualizacao'); try { return { lotes: fs.readdirSync(d).sort().reverse().slice(0, 5).map(n => ({ lote: path.join(d, n), quando: n })) }; } catch { return { lotes: [] }; } },
+  /* Atualizador integrado (ver atualizador.js). Verificar/atualizar rodam em segundo plano; a interface consulta atualiza_estado. */
+  async atualiza_estado(ctx) { return require('./atualizador').estado(ctx.dados, ctx.repo || REPO); },
+  async atualiza_verificar(ctx, c) { const U = require('./atualizador'); const r = ctx.repo || REPO; if (c.auto === true && !U.devidaAuto(ctx.dados)) return { pulou: true }; return { pid: U.iniciarJob(ctx.dados, r, { tipo: 'verificar' }) }; },
+  async atualiza_iniciar(ctx, c) {
+    if (c.autorizo !== true) throw new Recusa('atualizar exige a sua autorizacao (botao "Atualizar Astra")', 1);
+    const U = require('./atualizador'), comp = c.componentes === undefined ? undefined : [].concat(c.componentes).map(String).filter(k => Object.prototype.hasOwnProperty.call(U.COMPONENTES, k));
+    if (comp && !comp.length) throw new Recusa('componente invalido', 1); A.checaParadaPublica(ctx.dados);
+    return { pid: U.iniciarJob(ctx.dados, ctx.repo || REPO, { tipo: 'atualizar', autorizo: true, componentes: comp, confiarChave: typeof c.confiarChave === 'string' ? c.confiarChave.slice(0, 80) : undefined, aceitoSemAssinatura: c.aceitoSemAssinatura === true, recompilar: c.recompilar === true }) };
+  },
+  async atualiza_voltar(ctx, c) { return require('./atualizador').voltar(ctx.dados, ctx.repo || REPO, { autorizo: c.autorizo === true, id: c.id }); },
   async esquecer(ctx, c) { if (!/^[0-9a-f]{12}$/.test(String(c.k))) throw new Recusa('chave invalida', 1); return { removidas: T.esquecer(ctx.dados, c.k) }; }
 };
 
@@ -71,6 +81,6 @@ async function executar(op, corpo, ctx) {
     if (!Object.prototype.hasOwnProperty.call(OPS, op)) throw new Recusa('operacao invalida: ' + op, 1);
     const c = corpo && typeof corpo === 'object' ? corpo : {};
     return { ok: true, dados: await OPS[op]({ ...ctx, dados: path.resolve(ctx.dados) }, c) };
-  } catch (e) { if (!e.recusa) A.registrar(ctx.dados, 'erro na API: ' + e.message); return { ok: false, erro: e.recusa ? e.message : 'erro interno: ' + e.message, codigo: e.codigo || 1 }; }
+  } catch (e) { if (!e.recusa) A.registrar(ctx.dados, 'erro na API: ' + e.message); return { ok: false, erro: e.recusa ? e.message : 'erro interno: ' + e.message, codigo: e.codigo || 1, ...(e.extra ? { extra: e.extra } : {}) }; }
 }
 module.exports = { executar, resolverProjeto, OPS, CLI };

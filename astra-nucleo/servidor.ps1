@@ -273,7 +273,7 @@ if($tipo -cnotin 'godot','roblox'){Stop-Pedido 400 'tipo de projeto invalido'}
 
 try{ . "$PSScriptRoot\servidor-auto.ps1" }catch{ Write-Registro "autonomia indisponivel: $($_.Exception.Message)" }
 $tipos=@{'.js'='text/javascript; charset=utf-8';'.html'='text/html; charset=utf-8'}
-$estaticos=@('nucleo.js','forja.js','executor.js','painel.js','app.html','app.js','autonomia-ui.js','testes.js','testes-modelo.js','testes.html')
+$estaticos=@('nucleo.js','forja.js','executor.js','painel.js','app.html','app.js','autonomia-ui.js','atualizacao-ui.js','testes.js','testes-modelo.js','testes.html')
 $l=New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$Porta/"); $l.Start(); Write-Registro "ABRIU painel na porta $Porta"; "Painel da Astra: http://localhost:$Porta/"
 # Antes fechava $Minutos depois de abrir, mesmo em uso (a pagina aberta ficava com ERR_CONNECTION_REFUSED). Agora conta so o tempo sem uso;
 # 0 = sem limite. Com -Pai (o Astra.exe), fecha junto com a janela do app.

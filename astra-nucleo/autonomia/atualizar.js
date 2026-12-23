@@ -43,4 +43,13 @@ function atualizar({ de, repo, dados, confirmo = false }) {
   A.registrar(dados, `ATUALIZOU a Astra com ${info.itens.length} arquivo(s) de ${nova} (backup em ${lote}); mexeu em seguranca/scripts: ${seg.length}`);
   return { ...rel, aplicado: true, lote, aviso: 'Feche e abra a Astra para valer. Para voltar: node astra-auto.js desfazer-aplicacao "' + lote + '"' };
 }
-module.exports = { atualizar, comparar, lista };
+const FORA_REL = rel => FORA.test(rel) || /(^|\/)(saida|__pycache__)(\/|$)|\.pyc$|\.novo-\d+$/.test(rel);
+/** Lista COMPLETA para releases/atualizador: inclui autonomia, mac, lancador, central (que a lista da IA esconde). Sem links simbolicos, sem dados do usuario, sem segredos. */
+function listaTudo(raiz, max = 20000) {
+  const out = [];
+  const anda = (abs, rel) => { for (const e of fs.readdirSync(abs, { withFileTypes: true })) { if (e.isSymbolicLink() || out.length > max) continue; const r = rel + '/' + e.name; if (FORA_REL(r) || A.SENSIVEL.test(r)) continue; if (e.isDirectory()) anda(path.join(abs, e.name), r); else if (e.isFile()) out.push(r); } };
+  for (const p of PASTAS) { const d = path.join(raiz, p); if (fs.existsSync(d) && fs.statSync(d).isDirectory()) anda(d, p); }
+  for (const f of PAREDE) if (fs.existsSync(path.join(raiz, f))) out.push(f);
+  return out;
+}
+module.exports = { atualizar, comparar, lista, listaTudo, FORA_REL };

@@ -33,7 +33,7 @@ const lerJson = (f, pad) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')
 const gravaJson = (f, o) => { mkdir(path.dirname(f)); const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(o, null, 1)); fs.renameSync(t, f); };
 const barra = p => p.split(path.sep).join('/');
 
-class Recusa extends Error { constructor(m, codigo = 3) { super(m); this.recusa = true; this.codigo = codigo; } }
+class Recusa extends Error { constructor(m, codigo = 3, extra = null) { super(m); this.recusa = true; this.codigo = codigo; this.extra = extra; } }
 
 /* ---------- pastas, registro e parada ---------- */
 const DADOS_PADRAO = path.resolve(__dirname, '..', 'dados');
