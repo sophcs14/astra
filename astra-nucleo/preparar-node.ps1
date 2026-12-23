@@ -4,16 +4,16 @@
 #       powershell -ExecutionPolicy Bypass -File preparar-node.ps1 -Verificar   (so diz se ja existe)
 param([switch]$Verificar,[switch]$Sim)
 $ErrorActionPreference='Stop'
-$EL=$PSScriptRoot
+$EL=Split-Path $PSScriptRoot -Parent   # pasta do repositorio (a mesma que o servidor usa em $EL\ferramentas)
 $destino=Join-Path $EL 'ferramentas\node'
-$reg=Join-Path $EL 'dados\registro.txt'
+$reg=Join-Path $PSScriptRoot 'dados\registro.txt'
 function Reg($m){ try{ $d=Split-Path $reg; if(-not(Test-Path $d)){New-Item -ItemType Directory -Force $d|Out-Null}; Add-Content -Path $reg -Value ("{0} [node] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'),$m) -Encoding UTF8 }catch{} }
 function Versao($exe){ try{ (& $exe --version) 2>$null }catch{ $null } }
 
 $local=Join-Path $destino 'node.exe'
 if(Test-Path $local){ $v=Versao $local; Write-Host "Node portatil ja existe: $v ($local)"; Reg "ja existe $v"; exit 0 }
 $noPath=Get-Command node.exe -ErrorAction SilentlyContinue
-if($noPath){ $v=Versao $noPath.Source; $maj=[int](($v -replace '^v','').Split('.')[0]); if($maj -ge 18){ Write-Host "Node ja instalado no sistema: $v ($($noPath.Source)). Nada a baixar."; Reg "node do sistema $v"; exit 0 } }
+if($noPath){ $v=Versao $noPath.Source; $maj=[int](($v -replace '^v','').Split('.')[0]); if($maj -ge 22){ Write-Host "Node ja instalado no sistema: $v ($($noPath.Source)). Nada a baixar."; Reg "node do sistema $v"; exit 0 }else{ Write-Host "Node do sistema ($v) e antigo demais (so LTS suportada: 22 ou mais); vou preparar um portatil." } }
 if($Verificar){ Write-Host 'Node NAO encontrado (nem portatil, nem no PATH).'; exit 2 }
 
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12

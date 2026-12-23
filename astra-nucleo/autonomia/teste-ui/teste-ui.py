@@ -55,6 +55,15 @@ with sync_playwright() as pw:
         pg.set_viewport_size({'width': 800, 'height': 1280}); pg.evaluate("AstraApp.ir('alteracoes')"); pg.wait_for_timeout(500); pg.select_option('#proj', 'astra'); pg.wait_for_timeout(1200); pg.evaluate("AstraApp.ir('alteracoes')"); pg.wait_for_timeout(500)
         w = pg.evaluate("document.querySelector('#auto-alt').scrollWidth <= document.querySelector('#v-alteracoes').clientWidth + 2"); assert w, 'estoura a largura (tela do Ally)'
         pg.screenshot(path='/tmp/ui-estreito.png')
+    def atualizar():
+        import tempfile, os
+        d = tempfile.mkdtemp(); os.makedirs(d + '/astra-nucleo'); open(d + '/astra-nucleo/app.js', 'w').write('const nova=1;\n')
+        pg.evaluate("AstraApp.ir('controle')"); pg.wait_for_timeout(600); pg.click('#auto-ctl summary:has-text("Atualizar a Astra")')
+        assert pg.locator('#auto-ctl button:has-text("Aplicar com backup")').is_disabled()
+        pg.fill('#auto-ctl input', d); pg.click('#auto-ctl button:has-text("Ver o que muda")'); pg.wait_for_selector('#auto-ctl :text("1 arquivo(s) mudariam")', timeout=8000)
+        assert 'astra-nucleo/app.js' in pg.inner_text('#auto-ctl details:nth-of-type(2) pre') or 'app.js' in pg.inner_text('#auto-ctl'); assert pg.locator('#auto-ctl button:has-text("Aplicar com backup")').is_enabled()
+        pg.fill('#auto-ctl input', d + 'x'); assert pg.locator('#auto-ctl button:has-text("Aplicar com backup")').is_disabled()
+    t('Controle: Atualizar a Astra mostra o que muda e só libera "Aplicar" depois de ver (nada é aplicado no teste)', atualizar)
     t('Tela pequena (Ally/toque): painel cabe na largura', estreito)
     t('Sem erros de JavaScript na página', lambda: (_ for _ in ()).throw(Exception(erros[:3])) if erros else None)
     b.close()

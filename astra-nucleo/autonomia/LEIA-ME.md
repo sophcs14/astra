@@ -53,4 +53,5 @@ node astra-auto.js aplicar --confirmo
 
 - `node astra-auto.js atualizar --de <pasta nova>` (mostra) → `--confirmo` (aplica com backup) → `desfazer-aplicacao <lote>` (volta). Detalhes em `atualizar.js`; testes em `teste-atualizar.js`.
 - Delegar: aba Alterações/Início › "Planejar e executar" (ou `api criar`). A IA local planeja e edita a cópia; você só lê "Ver o que mudou" e aprova em "Revisar e aplicar". Nenhum token externo é usado.
-- Validar o Qwen real: `..\validar-autonomia.cmd` (Ally).
+- Na interface: Controle autônomo › "Atualizar a Astra" (ver → aplicar → desfazer).
+- Validar o Qwen real e a ponte PowerShell: `..\validar-autonomia.cmd` (Ally). Os portões Godot/Gradle têm testes com executáveis falsos (`teste-gates.js`).

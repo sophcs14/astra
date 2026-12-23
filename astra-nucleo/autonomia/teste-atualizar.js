@@ -1,7 +1,7 @@
 'use strict';
 /* Testes da atualização por versão nova + defesa em profundidade do aplicar. Uso: node teste-atualizar.js */
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
-const A = require('./autonomia'), U = require('./atualizar');
+const A = require('./autonomia'), U = require('./atualizar'), API = require('./api');
 const R = []; let falhou = 0;
 const t = async (n, f) => { try { await f(); R.push('ok     ' + n); } catch (e) { falhou++; R.push('FALHOU ' + n + ' · ' + e.message); } };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'astra-upd-')); let seq = 0;
@@ -31,5 +31,16 @@ const mundo = () => { const b = path.join(tmp, 'm' + (++seq)), repo = path.join(
     fs.writeFileSync(path.join(c, 'astra-nucleo', 'app.js'), "const k=2;\nif(h['X-Astra']!==chave)negar();\n"); const r = A.aplicar({ copia: c, dados, confirmo: true }); assert.deepStrictEqual(r.aplicados, ['astra-nucleo/app.js']);
     fs.writeFileSync(path.join(c, 'astra-nucleo', 'REGRAS-SEGURANCA.md'), 'afrouxada\n'); assert.throws(() => A.aplicar({ copia: c, dados, confirmo: true }), /protegido/);
   });
+  await t('API: ver → aplicar só com confirmo:true → listar lotes → desfazer (e recusa lote de fora)', async () => {
+    const m = mundo(); w(m.nova, 'astra-nucleo/app.js', 'const a=2;\n'); const ctx = { dados: m.dados, repo: m.repo };
+    let r = await API.executar('atualizar_ver', { de: m.nova }, ctx); assert(r.ok && r.dados.mudancas.length === 1 && !r.dados.aplicado);
+    r = await API.executar('atualizar_aplicar', { de: m.nova }, ctx); assert(!r.ok, 'sem confirmo nao pode aplicar'); assert.strictEqual(fs.readFileSync(path.join(m.repo, 'astra-nucleo/app.js'), 'utf8'), 'const a=1;\n');
+    r = await API.executar('atualizar_aplicar', { de: m.nova, confirmo: true }, ctx); assert(r.ok && r.dados.aplicado, r.erro);
+    const l = (await API.executar('atualizar_lotes', {}, ctx)).dados.lotes; assert.strictEqual(l.length, 1);
+    r = await API.executar('atualizar_desfazer', { lote: path.join(tmp, 'qualquer') }, ctx); assert(!r.ok);
+    r = await API.executar('atualizar_desfazer', { lote: l[0].lote }, ctx); assert(r.ok, r.erro); assert.strictEqual(fs.readFileSync(path.join(m.repo, 'astra-nucleo/app.js'), 'utf8'), 'const a=1;\n');
+    r = await API.executar('atualizar_ver', { de: path.join(tmp, 'nao-existe') }, ctx); assert(!r.ok);
+  });
+  await t('todo nome de operação da API passa no filtro do servidor.ps1 (^[a-z_]{3,24}$)', async () => { const ps = fs.readFileSync(path.join(__dirname, '..', 'servidor-auto.ps1'), 'ascii'), re = /-notmatch '(\^\[a-z_\]\{3,24\}\$)'/.exec(ps); assert(re, 'filtro nao encontrado'); const f = new RegExp(re[1]); for (const op of Object.keys(API.OPS)) assert(f.test(op), op); });
   console.log(R.join('\n')); console.log(falhou ? `\nFALHARAM ${falhou} de ${R.length}` : `\nTODOS PASSARAM de ${R.length}`); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(falhou ? 1 : 0);
 })();

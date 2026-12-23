@@ -84,6 +84,18 @@ lib.onclick=async()=>{try{await chamar('liberar');aviso('ctl','Parada liberada.'
 emerg.append(pare,lib,pg);ctl.insertBefore(emerg,ctl.children[1].nextSibling);
 const memo=el('details'),ms=el('summary','Memória da autonomia (o que ela aprendeu em cada projeto)'),mp=el('div');memo.append(ms,mp);ctl.append(memo);
 memo.ontoggle=async()=>{if(!memo.open)return;try{const r=await chamar('memoria');mp.replaceChildren(...(r.licoes.length?r.licoes.map(l=>{const d=el('div',null,'lin'),b=el('button','esquecer');b.onclick=async()=>{await chamar('esquecer',{k:l.k});memo.ontoggle()};d.append(el('span',`${l.ok?'✔':'✘'} ${l.projeto}${l.arquivo?' · '+l.arquivo:''}: ${l.resumo}`,'s'),b);return d}):[el('p','Ainda não aprendeu nada.','s')]))}catch(e){mp.textContent=e.message}};
+/* Atualizar a Astra com uma versão nova do repositório (pasta baixada por você): mostra, pede confirmação, guarda backup e dá para desfazer. */
+const atu=el('details'),as=el('summary','Atualizar a Astra (versão nova do repositório)'),ap=el('div'),ai=el('input'),ao=el('pre');atu.append(as,ap);ctl.append(atu);
+ai.placeholder='Pasta com a versão nova (ex.: C:\\Users\\voce\\Downloads\\astra-main)';ai.style.cssText='width:100%;box-sizing:border-box';ao.style.cssText='max-height:220px;overflow:auto;white-space:pre-wrap';
+const bVer=el('button','Ver o que muda'),bApl=el('button','Aplicar com backup','p'),bDes=el('button','Desfazer a última atualização');bApl.disabled=true;let verPara='';
+const nota=el('p','Nada é baixado: você coloca a pasta nova no computador. "Ver" não altera nada. "Aplicar" guarda backup de cada arquivo trocado, respeita a parada de emergência e nunca mexe em dados nem apaga arquivos. Depois, feche e abra a Astra.','s');
+const mostra=r=>{const l=[`${r.mudancas.length} arquivo(s) mudariam:`,...r.mudancas.map(m=>`  ${m.tipo==='novo'?'+':'~'} ${m.rel}`)];if(r.tocaSegurancaOuScripts.length)l.push('','⚠ mexe em scripts/segurança/autonomia (revise com cuidado):',...r.tocaSegurancaOuScripts.map(x=>'  '+x));if(r.errosDeSintaxe.length)l.push('','✘ erro de sintaxe (não será aplicado):',...r.errosDeSintaxe);ao.textContent=l.join('\n')};
+bVer.onclick=async()=>{try{const r=await chamar('atualizar_ver',{de:ai.value});mostra(r);verPara=ai.value;bApl.disabled=!r.mudancas.length||!!r.errosDeSintaxe.length}catch(e){ao.textContent=e.message;bApl.disabled=true}};
+ai.oninput=()=>{bApl.disabled=ai.value!==verPara||!verPara};
+bApl.onclick=async()=>{if(!confirm('Aplicar a atualização? Os arquivos trocados ficam com backup e você pode desfazer.'))return;try{const r=await chamar('atualizar_aplicar',{de:ai.value,confirmo:true});mostra(r);ao.textContent+=`\n\nAPLICADO. Backup: ${r.lote}\nFeche e abra a Astra para valer.`;bApl.disabled=true}catch(e){ao.textContent=e.message}};
+bDes.onclick=async()=>{try{const l=(await chamar('atualizar_lotes')).lotes[0];if(!l){ao.textContent='Nenhuma atualização para desfazer.';return}if(!confirm('Desfazer a atualização de '+l.quando+'?'))return;const r=await chamar('atualizar_desfazer',{lote:l.lote});ao.textContent=`Desfeito (${r.arquivos.length} arquivo(s)). Feche e abra a Astra.`}catch(e){ao.textContent=e.message}};
+ap.append(nota,ai,el('div',null,'lin'),ao);ap.children[2].append(bVer,bApl,bDes);
+
 $('v-controle').prepend(ctl);
 
 /* ---------- atualização ---------- */

@@ -31,6 +31,8 @@ function iniciar(ctx, id, ate) {
 }
 const tarefaDe = (ctx, c) => { if (!ID_TAREFA.test(String(c.id || ''))) throw new Recusa('id de tarefa invalido', 1); return T.ler(ctx.dados, c.id); };
 
+const REPO = path.resolve(__dirname, '..', '..');
+function pastaDe(x) { const v = String(x || '').trim(); if (!v || v.length > 300 || /[\u0000-\u001f]/.test(v)) throw new Recusa('informe a pasta com a versao nova', 1); const r = path.resolve(v); if (!fs.existsSync(r) || !fs.statSync(r).isDirectory()) throw new Recusa('pasta nao encontrada: ' + r, 1); return r; }
 const OPS = {
   async estado(ctx) {
     const rec = T.recuperar(ctx.dados);
@@ -51,6 +53,15 @@ const OPS = {
   async parar(ctx) { A.parar(ctx.dados); return { parada: true }; },
   async liberar(ctx) { A.liberar(ctx.dados); return { parada: false }; },
   async memoria(ctx) { return { licoes: T.lerMemoria(ctx.dados).licoes.slice(-40).reverse().map(l => ({ k: l.k, projeto: l.projeto, arquivo: l.arquivo, ok: l.ok, resumo: l.resumo, quando: l.quando })) }; },
+  /* Atualizar a Astra por uma versão nova do repositório (pasta baixada por você). Só vira ação com confirmo:true (o botão), com backup e desfazer. */
+  async atualizar_ver(ctx, c) { return require('./atualizar').atualizar({ de: pastaDe(c.de), repo: ctx.repo || REPO, dados: ctx.dados, confirmo: false }); },
+  async atualizar_aplicar(ctx, c) { if (c.confirmo !== true) throw new Recusa('aplicar a atualizacao exige a confirmacao do botao', 1); return require('./atualizar').atualizar({ de: pastaDe(c.de), repo: ctx.repo || REPO, dados: ctx.dados, confirmo: true }); },
+  async atualizar_desfazer(ctx, c) {
+    const lote = path.resolve(String(c.lote || '')), raizLotes = path.resolve(A.pastas(ctx.dados).aplic, 'atualizacao') + path.sep;
+    if (!lote.startsWith(raizLotes) || lote === raizLotes.slice(0, -1)) throw new Recusa('lote invalido', 1);
+    A.checaParadaPublica(ctx.dados); return { arquivos: A.desfazerAplicacao({ dados: ctx.dados, lote }) };
+  },
+  async atualizar_lotes(ctx) { const d = path.join(A.pastas(ctx.dados).aplic, 'atualizacao'); try { return { lotes: fs.readdirSync(d).sort().reverse().slice(0, 5).map(n => ({ lote: path.join(d, n), quando: n })) }; } catch { return { lotes: [] }; } },
   async esquecer(ctx, c) { if (!/^[0-9a-f]{12}$/.test(String(c.k))) throw new Recusa('chave invalida', 1); return { removidas: T.esquecer(ctx.dados, c.k) }; }
 };
 

@@ -32,7 +32,7 @@ async function casoReal(c, tmp) {
   fs.writeFileSync(alvo, src.replace(c.de, c.para));
   const antes = await G.portao({ raiz, original: ORIG, perfil: 'estudio' }); if (antes.codigo === 0) return { caso: c.nome, ok: false, estado: 'pulado', motivo: 'o bug plantado nao quebra nenhum teste; caso inutil', tokens: 0, passos: 0, segundos: 0 };
   const t0 = Date.now(); let r;
-  try { const x = T.criar(dados, { projeto: 'estudio2d', raiz, original: ORIG, perfil: 'estudio', tipo: 'bug', objetivo: c.objetivo, modelo, modo: 'astra' }); r = await T.rodar(dados, x.id, { dados, base, portao: G.portao, ferramentas: path.join(REPO, 'astra-nucleo', 'dados', 'ferramentas') }, 'tudo'); }
+  try { const x = T.criar(dados, { projeto: 'estudio2d', raiz, original: ORIG, perfil: 'estudio', tipo: 'bug', objetivo: c.objetivo, modelo, modo: 'astra' }); r = await T.rodar(dados, x.id, { dados, base, portao: G.portao, ferramentas: path.join(REPO, 'ferramentas') }, 'tudo'); }
   catch (e) { r = { estado: 'erro', motivo: e.message, tokens: 0, plano: [] }; }
   const depois = await G.portao({ raiz, original: ORIG, perfil: 'estudio' });
   return { caso: c.nome, ok: r.estado === 'concluida' && depois.codigo === 0, estado: r.estado, motivo: r.motivo, tokens: r.tokens, passos: (r.plano || []).length, segundos: Math.round((Date.now() - t0) / 1000), falhasAntes: antes.falhas.length, falhasDepois: depois.falhas.length };
