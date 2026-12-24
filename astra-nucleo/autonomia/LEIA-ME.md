@@ -81,3 +81,6 @@ Botão **Verificar atualizações** (e verificação automática a cada 24 h, s�
 - Relatório (`dados\autonomia\desafios-*.json`): resolvido, tokens (externos sempre 0), tentativas, reparos, arquivos tocados, tempo, ms dos testes, qualidade do código, autonomia ponderada por nível.
 - `lua-shim.lua`: confere só a LÓGICA dos desafios Luau num Lua comum quando não há `luau.exe` (não confere tipos). Godot e `luau-analyze` só no Ally.
 - Testes: `node teste-desafios.js` (javac real + modelo-oráculo).
+
+## Teste de "jogo profissional" (l5-rpg-completo)
+Nível 8, Luau: 6 módulos integrados (inventário com pilhas, combate com RNG determinístico e crítico, loja tudo-ou-nada, missões, save com versão e checksum, ciclo de jogo), 5 arquivos a completar e 23 testes de comportamento. Conferido aqui em Lua comum (começo falha 22, solução passa 23) e `node teste-mutantes.js` prova que os testes pegam 20 de 20 erros plausíveis (`mutantes.json`). Quem resolve é o Qwen no Ally: `validar-jogos.cmd --id l5` (o padrão `--nivel-max 3` não inclui o l5).
