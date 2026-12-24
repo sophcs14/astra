@@ -1,0 +1,22 @@
+{
+ "id": "l5-rpg-completo",
+ "lang": "luau",
+ "nivel": 8,
+ "titulo": "Núcleo de um RPG completo (inventário, combate, loja, missões, save)",
+ "categorias": [
+  "inventário",
+  "combate",
+  "economia",
+  "progressão",
+  "salvamento",
+  "integração",
+  "multi-arquivo"
+ ],
+ "tipo": "funcionalidade",
+ "objetivo": "Complete o nucleo de um RPG de acao em 6 modulos (src/). NAO mude Config.luau nem Rng.luau (dados e gerador prontos: Rng.entre(n) devolve 1..n). Cada modulo usa os outros; faltam/estao errados Inventario, Combate, Loja, Missoes e Jogo.\nINVENTARIO: Inventario.new(capacidade) com slots {id,qtd}; Config.itens[id].pilha e o maximo por slot. adicionar(id,qtd) empilha primeiro nos slots do mesmo item, depois abre slots novos ate a capacidade, e DEVOLVE A SOBRA (0 se coube tudo); item desconhecido ou qtd nao inteira/<1 e error. remover(id,qtd): true so se houver o bastante (senao false e nada muda), tira dos ultimos slots e slot vazio some; qtd invalida e error. contar(id), livres(), cabe(id) = quantas unidades ainda cabem (slots livres*pilha + folgas das pilhas parciais). serializar() = \"inv1;\" + ids em ordem alfabetica \"id=total\" separados por virgula (vazio = \"inv1;\"); Inventario.ler(texto,capacidade) devolve o inventario, ou nil + motivo: \"versao\" (nao comeca com inv1; ou nao e texto), \"formato\" (par fora de id=digitos), \"item\" (id desconhecido), \"quantidade\" (<1), \"capacidade\" (nao coube).\nCOMBATE: dano(atacante,defensor,rng) = max(1, atk-def); gasta SEMPRE exatamente um sorteio rng:entre(100) e e critico se <= 20 (dano dobrado); devolve dano, critico. aplicar(alvo,dano): hp nunca abaixo de 0; devolve true se hp chegou a 0.\nLOJA: comprar(jogador,id,qtd) com jogador {ouro,inv}: \"inexistente\", \"ouro\" (ouro < preco*qtd), \"espaco\" (inv:cabe(id) < qtd) ou \"ok\" (cobra e adiciona); tudo ou nada. vender: \"inexistente\", \"faltam\" (nao tem qtd; nada muda) ou \"ok\" (remove e paga floor(preco*qtd/2)).\nMISSOES: Missoes.new(lista de {id,alvo,quantidade,ouro}); evento(\"matar:<alvo>\") soma 1 ao progresso das missoes daquele alvo (nunca acima de quantidade) e devolve a lista dos ids que COMPLETARAM nesse evento (cada missao completa uma unica vez); progresso(id) devolve progresso, completa (nil se a missao nao existe).\nJOGO: Jogo.new(seed) (ja existe o basico) ganha self.missoes = Missoes.new({{id=\"cacada\",alvo=\"goblin\",quantidade=2,ouro=30}}). gerar(tipo) cria o inimigo {tipo,hp,hpMax,atk,def} copiando Config.inimigos, ids \"i1\",\"i2\",... e devolve o id (tipo desconhecido e error). vivo() = jogador.hp > 0. atacar(id): nil,\"inexistente\" se o inimigo nao existe; nil,\"jogador_morto\" se o jogador morreu (sem gastar sorteio). Ordem dos sorteios: 1) dano do jogador no inimigo; 2a) se o inimigo sobreviveu, o contra-ataque dele no jogador (result.contra); 2b) se morreu: um sorteio rng:entre(100) por item de loot, NA ORDEM do Config, <= chance dropa 1 unidade (inv:adicionar; se nao coube vai para result.perdidos, senao result.drops), depois jogador.ouro += ouro do inimigo, xp += hp maximo do inimigo, o inimigo some e a missao recebe \"matar:<tipo>\" (cada missao completa paga seu ouro ao jogador e entra em result.missoes). Devolve {dano,critico,morto,contra,drops,perdidos,missoes}. salvar() = \"jogo1|hp|ouro|xp|<inv:serializar()>|cacada=<progresso>|<checksum>\" onde checksum = soma de byte(i)*i (i de 1) do texto SEM o ultimo campo, modulo 65521. Jogo.carregar(texto,seed) devolve o jogo ou nil + motivo: \"formato\" (nao e texto ou campos errados), \"versao\" (nao comeca com jogo1|), \"checksum\" (nao confere), \"inventario: <motivo>\" (Inventario.ler falhou). Salvar e carregar sao ida e volta.",
+ "orcamento": {
+  "tokens": 220000,
+  "passos": 8,
+  "minutos": 90
+ }
+}

@@ -1,0 +1,122 @@
+[
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "if s.id == id and s.qtd < pilha then",
+  "para": "if false then",
+  "nome": "nao empilha"
+ },
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "    return qtd\nend\n\n-- true",
+  "para": "    return 0\nend\n\n-- true",
+  "nome": "sobra sempre 0"
+ },
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "if self:contar(id) < qtd then return false end",
+  "para": "",
+  "nome": "remover sem checar saldo"
+ },
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "if s.qtd == 0 then table.remove(self.slots, i) end",
+  "para": "",
+  "nome": "slot vazio nao some"
+ },
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "table.sort(ids)",
+  "para": "",
+  "nome": "serializar sem ordem"
+ },
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "if inv:adicionar(id, q) > 0 then return nil, \"capacidade\" end",
+  "para": "inv:adicionar(id, q)",
+  "nome": "ler ignora capacidade"
+ },
+ {
+  "arquivo": "src/Inventario.luau",
+  "de": "if Config.itens[id] == nil then return nil, \"item\" end",
+  "para": "",
+  "nome": "ler aceita item desconhecido"
+ },
+ {
+  "arquivo": "src/Combate.luau",
+  "de": "math.max(1, atacante.atk - defensor.def)",
+  "para": "atacante.atk - defensor.def",
+  "nome": "dano pode ser <1"
+ },
+ {
+  "arquivo": "src/Combate.luau",
+  "de": "rng:entre(100) <= 20",
+  "para": "rng:entre(100) < 20",
+  "nome": "limite do critico"
+ },
+ {
+  "arquivo": "src/Combate.luau",
+  "de": "alvo.hp = math.max(0, alvo.hp - dano)",
+  "para": "alvo.hp = alvo.hp - dano",
+  "nome": "hp negativo"
+ },
+ {
+  "arquivo": "src/Loja.luau",
+  "de": "if jogador.inv:cabe(id) < qtd then return \"espaco\" end",
+  "para": "",
+  "nome": "compra sem checar espaco"
+ },
+ {
+  "arquivo": "src/Loja.luau",
+  "de": "math.floor(item.preco * qtd / 2)",
+  "para": "item.preco * qtd",
+  "nome": "vende pelo preco cheio"
+ },
+ {
+  "arquivo": "src/Loja.luau",
+  "de": "jogador.ouro = jogador.ouro - item.preco * qtd\n    jogador.inv:adicionar(id, qtd)",
+  "para": "jogador.inv:adicionar(id, qtd)",
+  "nome": "compra nao cobra"
+ },
+ {
+  "arquivo": "src/Missoes.luau",
+  "de": "if self.prog[id] < d.quantidade and",
+  "para": "if",
+  "nome": "missao paga de novo"
+ },
+ {
+  "arquivo": "src/Jogo.luau",
+  "de": "if not self:vivo() then return nil, \"jogador_morto\" end",
+  "para": "",
+  "nome": "morto ainda ataca"
+ },
+ {
+  "arquivo": "src/Jogo.luau",
+  "de": "r.contra = Combate.dano(inimigo, j, self.rng)",
+  "para": "r.contra = Combate.dano(inimigo, j, self.rng)\n        self.rng:proximo()",
+  "nome": "sorteio extra"
+ },
+ {
+  "arquivo": "src/Jogo.luau",
+  "de": "j.xp = j.xp + cfg.hp",
+  "para": "j.xp = j.xp + cfg.ouro",
+  "nome": "xp errado"
+ },
+ {
+  "arquivo": "src/Jogo.luau",
+  "de": "if checksum(corpo) ~= tonumber(chk) then return nil, \"checksum\" end",
+  "para": "",
+  "nome": "carregar sem checksum"
+ },
+ {
+  "arquivo": "src/Jogo.luau",
+  "de": "t = (t + s:byte(i) * i) % 65521",
+  "para": "t = (t + s:byte(i)) % 65521",
+  "nome": "checksum sem posicao"
+ },
+ {
+  "arquivo": "src/Jogo.luau",
+  "de": "j.ouro = j.ouro + self.missoes.defs[mid].ouro",
+  "para": "",
+  "nome": "missao nao paga"
+ }
+]
